@@ -6,7 +6,8 @@ will see differently:
 
   - drugs added or removed (a removed drug erases students' progress for it)
   - changed answers: formula, MW, logP, H-bond donors/acceptors,
-    stereocenters, groups found, and the "most basic nitrogen" answer
+    stereocenters, groups found (with each group's category, acid/base
+    answer and pKa note), and the "most basic nitrogen" answer and choices
   - how many drawings moved (harmless, but worth knowing)
 
 Usage (from the project folder):
@@ -28,18 +29,27 @@ def load_committed():
 
 def summarize(d):
     """The parts of a drug record that are answers, without drawing positions."""
-    basic = [o["label"] for o in (d.get("basicNOptions") or []) if o.get("correct")]
+    n_options = d.get("basicNOptions") or []
+    basic = [o["label"] for o in n_options if o.get("correct")]
     return {
         "formula": d.get("formula"),
         "molecular weight": d.get("mw"),
         "logP": d.get("logp"),
         "H-bond donors": d.get("hbd"),
         "H-bond acceptors": d.get("hba"),
-        "stereocenters": len((d.get("stereocenters") or [])),
+        "stereocenters": len(d.get("stereocenters") or []),
+        # Each group with everything students are shown about it: how many
+        # times it occurs, its category, the acid/base answer and the pKa note.
         "groups found": sorted(
-            f"{m['label']} x{len(m.get('boxes', []))}" for m in (d.get("matches") or [])),
+            f"{m['label']} x{len(m.get('boxes') or [])} "
+            f"[{m.get('category')}; {m.get('acidBase')}; {m.get('pka')}]"
+            for m in (d.get("matches") or [])),
         "most basic nitrogen answer": basic[0] if basic else "(no question)",
-        "nitrogens offered as choices": len((d.get("basicNOptions") or [])),
+        # The wording of every nitrogen choice, right or wrong, since students
+        # read the explanation for whichever one they pick.
+        "nitrogen choices": sorted(
+            ("CORRECT: " if o.get("correct") else "") + o.get("label", "")
+            for o in n_options),
     }
 
 
@@ -71,7 +81,17 @@ if changed:
     for name, diffs in changed:
         print(f"  {name}")
         for k, a, b in diffs:
-            print(f"      {k}: {a}  ->  {b}")
+            if isinstance(a, list):
+                # Show only the entries that changed, not the whole list.
+                print(f"      {k}:")
+                for item in a:
+                    if item not in b:
+                        print(f"          was: {item}")
+                for item in b:
+                    if item not in a:
+                        print(f"          now: {item}")
+            else:
+                print(f"      {k}: {a}  ->  {b}")
 print(f"\nDrawings that moved but answers unchanged: {redrawn}")
 if not (removed or added or changed or redrawn):
     print("No differences from the last commit.")
