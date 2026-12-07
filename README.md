@@ -116,7 +116,7 @@ This reads `requirements.txt` and installs RDKit, version 2026.9.1 exactly. *Why
 | `data.json`, `svgs.json`, `svgs_min.json` | Intermediate files made by steps 2a–2b. |
 | `requirements.txt` | Lists the Python tools to install (RDKit), pinned to one exact version. |
 | `.nojekyll` | Tells GitHub Pages to publish files as-is. |
-| `CLAUDE.md`, `.claude/` | Instructions and safety checks for Claude Code: project notes, the `/rebuild` command, a chemistry-checker reviewer, a guard that blocks hand edits to built files, and an automatic rebuild of `index.html` whenever `app_template.html` changes. Students never see these. |
+| `CLAUDE.md`, `.claude/` | Instructions and safety checks for Claude Code: project notes, the `/rebuild` command, a chemistry-checker reviewer, a student-view tester that clicks through the site at phone and laptop sizes, a guard that blocks hand edits to built files, and an automatic rebuild of `index.html` whenever `app_template.html` changes. Students never see these. |
 
 ### How some answers are worked out
 
