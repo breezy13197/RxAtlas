@@ -68,6 +68,9 @@ Using the output of `compare_answers.py`:
 - **Changed answers on drugs they did edit:** sanity-check the chemistry.
 - **Moved drawings:** harmless. Just give the count.
 
+If any answers changed, have the **chemistry-checker** subagent review them
+before reporting, and include its verdict.
+
 ## 5. Report
 
 End with a short summary:
