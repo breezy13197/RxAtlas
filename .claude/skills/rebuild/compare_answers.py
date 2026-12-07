@@ -12,18 +12,26 @@ will see differently:
 
 Usage (from the project folder):
     python3 .claude/skills/rebuild/compare_answers.py
+    python3 .claude/skills/rebuild/compare_answers.py --base origin/main
+        (compare with another version instead of the last commit; the
+        automatic check on pull requests uses this to compare with main)
 """
 import json
 import subprocess
 import sys
 
 
+BASE = "HEAD"
+if "--base" in sys.argv:
+    BASE = sys.argv[sys.argv.index("--base") + 1]
+
+
 def load_committed():
     try:
-        raw = subprocess.check_output(["git", "show", "HEAD:data.json"],
+        raw = subprocess.check_output(["git", "show", f"{BASE}:data.json"],
                                       stderr=subprocess.DEVNULL)
     except Exception:
-        sys.exit("No committed data.json to compare with (is this a git repository?).")
+        sys.exit(f"No data.json in {BASE} to compare with (is this a git repository?).")
     return {d["name"]: d for d in json.loads(raw)["drugs"]}
 
 
@@ -94,4 +102,4 @@ if changed:
                 print(f"      {k}: {a}  ->  {b}")
 print(f"\nDrawings that moved but answers unchanged: {redrawn}")
 if not (removed or added or changed or redrawn):
-    print("No differences from the last commit.")
+    print("No differences from " + ("the last commit." if BASE == "HEAD" else f"{BASE}."))

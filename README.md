@@ -97,6 +97,24 @@ This reads `requirements.txt` and installs RDKit, version 2026.9.1 exactly. *Why
    This combines everything into `index.html`.
 5. **Publish.** Upload the changed files to GitHub (or commit and push them). Students see the update within a few minutes.
 
+### Automatic checks on GitHub
+
+Every pull request into `main` is checked automatically. GitHub runs two
+checks, and their results appear in the **Checks** section of the pull
+request (a green ✓ or a red ✗):
+
+- **Rebuild and validate** rebuilds the whole site from the spreadsheets and
+  runs `validate.py`. It fails if the committed `index.html` (or the data
+  files) doesn't match what the spreadsheets and template produce. That
+  usually means something was changed without rebuilding, so students would
+  never see it. Its summary page also lists every answer students would see
+  differently.
+- **Student view** opens the site in a real browser at phone and laptop size,
+  clicks through every tab, answers quiz questions, and makes sure progress
+  is saved. Its screenshots can be downloaded from the run's summary page.
+
+If a check fails, click **Details** next to it to see why.
+
 > **Tip:** don't rename a drug in `drugs.csv` unless you need to. Students' saved progress and question banks refer to drugs by name, so a renamed drug looks like a deleted one, and their history for it is dropped.
 
 ---
@@ -116,6 +134,7 @@ This reads `requirements.txt` and installs RDKit, version 2026.9.1 exactly. *Why
 | `data.json`, `svgs.json`, `svgs_min.json` | Intermediate files made by steps 2a–2b. |
 | `requirements.txt` | Lists the Python tools to install (RDKit), pinned to one exact version. |
 | `.nojekyll` | Tells GitHub Pages to publish files as-is. |
+| `.github/workflows/check.yml` | The automatic checks GitHub runs on every pull request. |
 | `CLAUDE.md`, `.claude/` | Instructions and safety checks for Claude Code: project notes, the `/rebuild` command, a chemistry-checker reviewer, a student-view tester that clicks through the site at phone and laptop sizes, a guard that blocks hand edits to built files, and an automatic rebuild of `index.html` whenever `app_template.html` changes. Students never see these. |
 
 ### How some answers are worked out
