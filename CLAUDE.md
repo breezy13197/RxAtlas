@@ -25,8 +25,12 @@ anything (in chat, commit messages, PR descriptions, or the README):
 | How structures are analyzed | `process.py` | `data.json` |
 
 `index.html`, `data.json`, `svgs.json` and `svgs_min.json` are **built files**:
-the scripts below recreate them from scratch, so hand edits are lost. A hook in
-`.claude/settings.json` blocks direct edits to them.
+the scripts below recreate them from scratch, so hand edits are lost. Hooks in
+`.claude/settings.json`:
+
+- block direct edits to these files
+- run `build.py` automatically after every edit to `app_template.html`, so
+  `index.html` stays current (a failed build is reported back to you)
 
 ## The build steps (always in this order)
 
@@ -39,10 +43,20 @@ the scripts below recreate them from scratch, so hand edits are lost. A hook in
 4. `python3 build.py`: inserts the JSON into `app_template.html` (replacing
    `__DATA_JSON__` and `__SVGS_JSON__`) and writes `index.html`.
 
-- After changing **only** `app_template.html`, just run step 4.
+- The maintainer can type `/rebuild` (`.claude/skills/rebuild/`) to run the
+  steps, explain the results, and list every answer students will see
+  differently.
+- After changing **only** `app_template.html`, just run step 4. The hook
+  already does this.
 - After changing a CSV or `process.py`, run all four steps.
 - Steps 1 and 3 need RDKit (`pip install -r requirements.txt`). Step 4 needs only
   plain Python. If RDKit isn't installed, say so rather than skipping steps.
+- RDKit is pinned to **2026.9.1** because that version reproduces the committed
+  files exactly. Other versions redraw many molecules and change some answers.
+  For example, 2026.9.3 gives Vanzacaftor 2 stereocenters (wrong; its
+  dispiroheptane carbon isn't stereogenic) and 2025.3.6 changes Sonrotoclax.
+  Don't upgrade RDKit without running
+  `.claude/skills/rebuild/compare_answers.py` and checking every changed answer.
 - Commit the rebuilt files together with the source change. GitHub Pages serves
   `index.html` directly, so a source change pushed without a rebuild never
   reaches students.

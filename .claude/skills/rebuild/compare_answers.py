@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""
+Used by the /rebuild skill. Compares the freshly built data.json with the
+version in the last commit and reports, in plain language, what students
+will see differently:
+
+  - drugs added or removed (a removed drug erases students' progress for it)
+  - changed answers: formula, MW, logP, H-bond donors/acceptors,
+    stereocenters, groups found (with each group's category, acid/base
+    answer and pKa note), and the "most basic nitrogen" answer and choices
+  - how many drawings moved (harmless, but worth knowing)
+
+Usage (from the project folder):
+    python3 .claude/skills/rebuild/compare_answers.py
+"""
+import json
+import subprocess
+import sys
+
+
+def load_committed():
+    try:
+        raw = subprocess.check_output(["git", "show", "HEAD:data.json"],
+                                      stderr=subprocess.DEVNULL)
+    except Exception:
+        sys.exit("No committed data.json to compare with (is this a git repository?).")
+    return {d["name"]: d for d in json.loads(raw)["drugs"]}
+
+
+def summarize(d):
+    """The parts of a drug record that are answers, without drawing positions."""
+    n_options = d.get("basicNOptions") or []
+    basic = [o["label"] for o in n_options if o.get("correct")]
+    return {
+        "formula": d.get("formula"),
+        "molecular weight": d.get("mw"),
+        "logP": d.get("logp"),
+        "H-bond donors": d.get("hbd"),
+        "H-bond acceptors": d.get("hba"),
+        "stereocenters": len(d.get("stereocenters") or []),
+        # Each group with everything students are shown about it: how many
+        # times it occurs, its category, the acid/base answer and the pKa note.
+        "groups found": sorted(
+            f"{m['label']} x{len(m.get('boxes') or [])} "
+            f"[{m.get('category')}; {m.get('acidBase')}; {m.get('pka')}]"
+            for m in (d.get("matches") or [])),
+        "most basic nitrogen answer": basic[0] if basic else "(no question)",
+        # The wording of every nitrogen choice, right or wrong, since students
+        # read the explanation for whichever one they pick.
+        "nitrogen choices": sorted(
+            ("CORRECT: " if o.get("correct") else "") + o.get("label", "")
+            for o in n_options),
+    }
+
+
+old = load_committed()
+new = {d["name"]: d for d in json.load(open("data.json"))["drugs"]}
+
+removed = sorted(set(old) - set(new))
+added = sorted(set(new) - set(old))
+changed, redrawn = [], 0
+for name in sorted(set(old) & set(new)):
+    a, b = summarize(old[name]), summarize(new[name])
+    diffs = [(k, a[k], b[k]) for k in a if a[k] != b[k]]
+    if diffs:
+        changed.append((name, diffs))
+    elif old[name] != new[name]:
+        redrawn += 1
+
+print(f"Drugs before: {len(old)}   Drugs now: {len(new)}")
+if removed:
+    print(f"\nREMOVED ({len(removed)}) - students lose saved progress for these:")
+    for n in removed:
+        print(f"  - {n}")
+if added:
+    print(f"\nADDED ({len(added)}):")
+    for n in added:
+        print(f"  + {n}")
+if changed:
+    print(f"\nANSWERS CHANGED for {len(changed)} existing drug(s) - check the chemistry:")
+    for name, diffs in changed:
+        print(f"  {name}")
+        for k, a, b in diffs:
+            if isinstance(a, list):
+                # Show only the entries that changed, not the whole list.
+                print(f"      {k}:")
+                for item in a:
+                    if item not in b:
+                        print(f"          was: {item}")
+                for item in b:
+                    if item not in a:
+                        print(f"          now: {item}")
+            else:
+                print(f"      {k}: {a}  ->  {b}")
+print(f"\nDrawings that moved but answers unchanged: {redrawn}")
+if not (removed or added or changed or redrawn):
+    print("No differences from the last commit.")
