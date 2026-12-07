@@ -343,7 +343,7 @@
   .drug-modal-box{ max-width:640px; }
   .drug-modal-layout{ display:flex; gap:20px; flex-wrap:wrap; }
   .drug-modal-struct{
-    flex:1 1 280px; min-width:240px; background:#fffef9; border:1px solid var(--paper-line);
+    flex:1 1 280px; min-width:240px; max-width:100%; background:#fffef9; border:1px solid var(--paper-line);
     border-radius:8px; aspect-ratio:260/200; position:relative;
   }
   .drug-modal-struct .struct-wrap{ border:none; border-radius:8px; }
@@ -354,6 +354,10 @@
   .drug-modal-info .add-btn{ margin-top:12px; align-self:flex-start; }
   @media (max-width: 520px){
     .drug-modal-layout{ flex-direction:column; }
+    /* Stacked in a column, the 280px flex size would become a height and the
+       frame's fixed shape would then push its width past the window. Size the
+       frame from the window's width instead. */
+    .drug-modal-struct{ flex:none; width:100%; }
   }
 
   .bank-panel-card{
