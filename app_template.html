@@ -215,6 +215,11 @@
     background:var(--sage-soft); color:var(--sage); border:1px solid transparent; cursor:pointer;
     white-space:nowrap;
   }
+  /* Cards are narrow on small phones: let a long drug name, group name or a
+     word joined by a slash (e.g. "Hydrazide/hydrazine") wrap instead of
+     being cut off. Only kicks in when a word doesn't fit on its own. */
+  .card .body{ overflow-wrap:anywhere; }
+  .card .tag{ white-space:normal; max-width:100%; }
   .tag.fg{ background:var(--clay-soft); color:var(--clay); }
   .tag.current{ background:var(--amber); color:#fff; font-weight:700; }
   .tag.ab-acidic{ border-color:var(--acid); }
@@ -578,6 +583,8 @@
     #grid{ grid-template-columns:1fr 1fr; }
     .quiz-mode-toggle{ justify-content:stretch; }
     .quiz-mode-toggle .mode-btn{ flex:1 1 auto; text-align:center; }
+    /* Two narrow card columns: hyphenate long drug names ("Hydroxychloro-quine"). */
+    .card .body{ hyphens:auto; -webkit-hyphens:auto; }
   }
 </style>
 </head>
@@ -1250,6 +1257,10 @@ function isInBank(name,label){
   return bank.some(b=>b.name===name && b.label===label);
 }
 
+// Mark the spot after each "/" as a good place to wrap a long word on a
+// narrow card (e.g. "Hydrazide/hydrazine"). <wbr> is invisible otherwise.
+function breakAfterSlash(html){ return html.replace(/\//g, '/<wbr>'); }
+
 function cardHtml(d){
   const label = activeFilter || (d.matches[0] && d.matches[0].label);
   const shownMatch = d.matches.find(m=>m.label===label);
@@ -1257,7 +1268,7 @@ function cardHtml(d){
     const cls = m.category==="Functional group" ? "fg" : "";
     const cur = (m.label===activeFilter) ? "current":"";
     const abCls = m.acidBase==='acidic' ? 'ab-acidic' : m.acidBase==='basic' ? 'ab-basic' : '';
-    return `<span class="tag ${cls} ${cur} ${abCls}" data-label="${escAttr(m.label)}" title="${escAttr(m.acidBase)} — ${escAttr(m.pka)}">${m.label}</span>`;
+    return `<span class="tag ${cls} ${cur} ${abCls}" data-label="${escAttr(m.label)}" title="${escAttr(m.acidBase)} — ${escAttr(m.pka)}">${breakAfterSlash(m.label)}</span>`;
   }).join("");
   const added = isInBank(d.name, label);
   const abNote = shownMatch ? `<div class="ab-note ${shownMatch.acidBase}">${shownMatch.acidBase==='neutral'?'Neutral':shownMatch.acidBase.charAt(0).toUpperCase()+shownMatch.acidBase.slice(1)} — ${escHtml(shownMatch.pka)}</div>` : "";
@@ -1266,7 +1277,7 @@ function cardHtml(d){
     <div class="body">
       <div class="name">${escHtml(d.name)}</div>
       <div class="brand">${escHtml(d.brand)}</div>
-      <div class="cls">${escHtml(d.class)}</div>
+      <div class="cls">${breakAfterSlash(escHtml(d.class))}</div>
       <div class="meta">${d.formula} · MW ${d.mw} · LogP ${d.logp} · HBD ${d.hbd} · HBA ${d.hba}</div>
       ${abNote}
       <div class="tags">${tagsHtml}</div>
