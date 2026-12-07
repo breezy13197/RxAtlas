@@ -107,4 +107,13 @@ button. When changing SMARTS patterns, acid/base labels, pKa notes,
   (`.claude/agents/student-view-tester.md`) check the rebuilt site. It runs
   `.claude/scripts/student_view_check.js` (needs Playwright), looks at the
   screenshots and explores the change. It's read-only.
-- There are no automated tests; `validate.py` is the main safety net.
+- GitHub runs automatic checks on every pull request into `main`
+  (`.github/workflows/check.yml`):
+  - **Rebuild and validate:** runs the four build steps with the pinned RDKit,
+    fails if the committed built files don't match the rebuild, and lists
+    changed answers.
+  - **Student view:** runs `student_view_check.js` on the committed
+    `index.html`.
+
+  Read a failing check's summary before changing anything. Never weaken a
+  check to make it pass.
