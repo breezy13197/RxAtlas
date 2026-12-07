@@ -43,6 +43,13 @@ const VIEWS = [
 const TABS = ['browse', 'learn', 'quiz', 'progress', 'bank'];
 const QUESTIONS = 6;
 
+// Where the site saves each answered question (STORE_KEY in
+// app_template.html). If that name ever changes, update it here too.
+const PROGRESS_KEY = 'rxatlas.progress.v1';
+const readAnswerLog = new Function(`
+  try { const p = JSON.parse(localStorage.getItem('${PROGRESS_KEY}') || 'null'); return (p && p.log) || []; }
+  catch (e) { return []; }`);
+
 const problems = [];   // { view, step, kind, detail }
 const shots = [];
 const notes = [];
@@ -155,13 +162,18 @@ async function main() {
     // 3. Flip a flashcard
     step = 'flipping a flashcard on Learn';
     await showTab('learn');
-    await page.click('#flash-card').catch(() => {});
+    const flipped = await page.click('#flash-flip', { timeout: 5000 }).then(() => true).catch(() => false);
     await page.waitForTimeout(300);
+    const backShown = await page.locator('.flash-back.show').isVisible().catch(() => false);
+    if (!flipped || !backShown) problems.push({ view: view.name, step, kind: 'flashcard',
+      detail: !flipped ? 'could not find or click the "Show answer" button' : 'clicked "Show answer" but the answer side did not appear' });
+    await page.locator('.flash-back').scrollIntoViewIfNeeded().catch(() => {});
     await checkLayout();
     await shot('flashcard-flipped');
 
     // 4. Answer quiz questions (first offered answer each time)
     await showTab('quiz');
+    const logStart = await page.evaluate(readAnswerLog);
     let answered = 0;
     for (let i = 0; i < QUESTIONS * 2 && answered < QUESTIONS; i++) {
       step = `answering quiz question ${answered + 1}`;
@@ -196,18 +208,22 @@ async function main() {
     await showTab('progress');
     await checkLayout();
     await shot('progress-after-quiz');
-    const before = await page.evaluate(() => Object.keys(localStorage).filter(k => !k.endsWith('.test')).length);
+    // Every answer should add one entry to the saved answer log...
+    const before = await page.evaluate(readAnswerLog);
+    const added = before.length - logStart.length;
+    if (added !== answered) problems.push({ view: view.name, step, kind: 'progress not saved',
+      detail: `answered ${answered} questions but ${added} were saved to the answer log (${PROGRESS_KEY})` });
+    // ...and exactly the same entries should still be there after a reload.
     step = 'reloading the page';
     await page.reload();
     await page.waitForSelector('#grid .card', { state: 'attached', timeout: 15000 });
     await showTab('progress');
-    const after = await page.evaluate(() => Object.keys(localStorage).filter(k => !k.endsWith('.test')).length);
-    const progressText = (await page.textContent('#progress-content')) || '';
+    const after = await page.evaluate(readAnswerLog);
     await shot('progress-after-reload');
-    if (!before || after < before) problems.push({ view: view.name, step, kind: 'progress not saved',
-      detail: `saved items before reload: ${before}, after: ${after}` });
-    notes.push(`${view.name}: answered ${answered} questions; ${after} saved item(s) in the browser after reload; ` +
-      `My Progress shows ${progressText.replace(/\s+/g, ' ').trim().length} characters of content.`);
+    if (JSON.stringify(after) !== JSON.stringify(before)) problems.push({ view: view.name, step, kind: 'progress lost on reload',
+      detail: `${before.length} saved answers before reloading, ${after.length} after` +
+        (after.length === before.length ? ' (same number, but the entries changed)' : '') });
+    notes.push(`${view.name}: answered ${answered} questions; ${after.length} answers in the saved log after reload.`);
 
     await context.close();
   }
