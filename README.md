@@ -70,7 +70,9 @@ You need [Python 3](https://www.python.org/downloads/) and RDKit (the chemistry 
 pip install -r requirements.txt
 ```
 
-This reads `requirements.txt` and installs RDKit.
+This reads `requirements.txt` and installs RDKit, version 2026.9.1 exactly. *Why that version:* different RDKit versions draw molecules differently and sometimes count stereocenters differently. For example, 2026.9.3 wrongly gives Vanzacaftor 2 stereocenters instead of 1. Version 2026.9.1 reproduces the current site exactly, so a rebuild changes only what you changed.
+
+> **Using Claude Code?** Type `/rebuild` and Claude runs steps 2–4 below for you in the right order. It explains any problems in plain language and lists which answers students will see differently.
 
 ### Every update
 
@@ -112,8 +114,9 @@ This reads `requirements.txt` and installs RDKit.
 | `validate.py` | Step 3: checks the data for problems. |
 | `build.py` | Step 4: produces `index.html`. |
 | `data.json`, `svgs.json`, `svgs_min.json` | Intermediate files made by steps 2a–2b. |
-| `requirements.txt` | Lists the Python tools to install (RDKit). |
+| `requirements.txt` | Lists the Python tools to install (RDKit), pinned to one exact version. |
 | `.nojekyll` | Tells GitHub Pages to publish files as-is. |
+| `CLAUDE.md`, `.claude/` | Instructions and safety checks for Claude Code: project notes, the `/rebuild` command, a guard that blocks hand edits to built files, and an automatic rebuild of `index.html` whenever `app_template.html` changes. Students never see these. |
 
 ### How some answers are worked out
 
