@@ -102,5 +102,9 @@ button. When changing SMARTS patterns, acid/base labels, pKa notes,
 - `index.html` is large (about 4 MB) because every drawing is embedded. Search
   it rather than reading it whole; read `app_template.html` instead.
 - Test layout changes at both phone and laptop widths. Past bugs included mobile
-  overflow on My Progress and quiz buttons reflowing.
+  overflow on My Progress and quiz buttons reflowing. After changing
+  `app_template.html`, have the **student-view-tester** subagent
+  (`.claude/agents/student-view-tester.md`) check the rebuilt site. It runs
+  `.claude/scripts/student_view_check.js` (needs Playwright), looks at the
+  screenshots and explores the change. It's read-only.
 - There are no automated tests; `validate.py` is the main safety net.
