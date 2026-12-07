@@ -85,6 +85,10 @@ button. When changing SMARTS patterns, acid/base labels, pKa notes,
 `classify_nitrogen()` in `process.py`, or any explanation text students see:
 
 - Double-check the chemistry and say how sure you are.
+- Before calling a chemistry change finished, have the **chemistry-checker**
+  subagent (`.claude/agents/chemistry-checker.md`) review it. It's read-only
+  and reports findings with a confidence level; fix what it finds or pass its
+  report to the maintainer.
 - "Most basic nitrogen" is a rule-of-thumb ranking, not a calculated pKa. A
   question is only made when the winner is genuinely basic and clearly beats
   every other nitrogen. `validate.py` stops the build if a non-basic nitrogen
