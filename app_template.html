@@ -586,6 +586,14 @@
     /* Two narrow card columns: hyphenate long drug names ("Hydroxychloro-quine"). */
     .card .body{ hyphens:auto; -webkit-hyphens:auto; }
   }
+  @media (max-width: 359px){
+    /* Smallest phones (e.g. iPhone SE): no room for the name and the score
+       side by side on My Progress, so stack them: name and status, then the
+       score and "Practice" link, then the bar. */
+    .mastery-row{ grid-template-columns:minmax(0,1fr); }
+    .mastery-meta{ justify-content:flex-start; text-align:left; }
+    .mastery-row .status-chip{ white-space:nowrap; }
+  }
 </style>
 </head>
 <body>
