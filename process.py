@@ -211,7 +211,7 @@ def classify_nitrogen(mol, idx):
             if b.GetIdx() == idx or b.GetIsAromatic():
                 continue
             if _has_double(mol, b, 'O'):
-                return ('Amine next to a carbonyl (α-amino carbonyl) — less basic than a simple amine (pKaH ~5–8)', 7)
+                return ('Amine next to a carbonyl (α-amino carbonyl) — less basic than a simple amine (pKaH ~5–9)', 7)
             if any(x.GetSymbol() == 'F' for x in b.GetNeighbors()) or any(bb.GetBondTypeAsDouble() == 3 for bb in b.GetBonds()):
                 return ('Amine next to a CF3/CF2 or nitrile — much less basic than a simple amine', 4)
     return ('Simple aliphatic amine — strongly basic, lone pair fully available', 10)
