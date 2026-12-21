@@ -2768,7 +2768,7 @@ function seeAllLink(label){
 function groupFacts(label){
   const info = catIndex[label];
   if(!info) return '';
-  return `<b>${escHtml(label)}</b> (${info.category.toLowerCase()}): ${abDisplayLabel(info.acidBase).toLowerCase()}, ${escHtml(info.pka)}.`;
+  return `<b>${escHtml(label)}</b> (${info.category.toLowerCase()}): ${abDisplayLabel(info.acidBase).toLowerCase()}, ${escHtml(info.pka.replace(/\.$/, ''))}.`;
 }
 
 function showExplanation(q, chosen, isRight){
