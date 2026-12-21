@@ -80,7 +80,7 @@ Acyclovir,Zovirax,Antiviral (guanine),Nc1nc2c(ncn2COCCO)c(=O)[nH]1
 Mercaptopurine,Purinethol,Antineoplastic,S=c1[nH]cnc2[nH]cnc12
 Chloroquine,Aralen,Antimalarial,CCN(CC)CCCC(C)Nc1ccnc2cc(Cl)ccc12
 Hydroxychloroquine,Plaquenil,Antimalarial/DMARD,CCN(CCO)CCCC(C)Nc1ccnc2cc(Cl)ccc12
-Quinine,Qualaquin,Antimalarial (also quinuclidine),COc1ccc2nccc([C@@H](O)[C@H]3C[C@@H]4CCN3C[C@@H]4C=C)c2c1
+Quinine,Qualaquin,Antimalarial (also quinuclidine),COc1ccc2nccc([C@@H](O)[C@@H]3C[C@@H]4CCN3C[C@@H]4C=C)c2c1
 Primaquine,generic,Antimalarial,COc1ccc2nccc(NC(C)CCCN)c2c1
 Montelukast,Singulair,Leukotriene antagonist (also carboxylic acid),CC(C)(O)c1ccccc1CCC(SCC1(CC(=O)O)CC1)c1cccc(/C=C/c2ccc3cc(Cl)ccc3n2)c1
 Mefloquine,Lariam,Antimalarial,OC(C1CCCCN1)c1cc(nc2ccccc12)C(F)(F)F
