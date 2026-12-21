@@ -319,8 +319,8 @@ def stereoisomer_count(mol, center_atoms):
         rings allow only 8 of the 16 combinations its 4 centers suggest).
         test_stereo.py double-checks every counted drug by building a 3D model
         of each isomer.
-      - drugs where find_stereocenters() removed a cage bridgehead are left
-        out too: RDKit still treats that bridgehead as a stereo element, so its
+      - drugs where find_stereocenters() removed a cage bridgehead or amine
+        nitrogen are left out too: RDKit still treats that bridgehead as a stereo element, so its
         list no longer matches the counted stereocenters (and its enumeration
         overcounts: 4 stereoisomers for aceclidine instead of 2).
     """
@@ -381,44 +381,56 @@ def find_stereocenters(mol):
       - fused-ring junction atoms (cis/trans-decalin), which RDKit does not
         call bridgeheads;
       - bridgeheads whose groups all differ (cocaine's C1 and C5, quinine's
-        N1 and C4), as textbooks count them.
+        C4), as textbooks count them.
 
-    Returns (kept, dropped): the counted centers as (atom index, R/S/?) pairs,
-    and the indices of the bridgeheads left out.
+    Also left out: a neutral amine nitrogen (three bonds and a lone pair), as
+    in most textbooks and quinine's IUPAC name. Most amines, open-chain or
+    ring, invert rapidly; in quinine's cage N1 cannot invert, but its
+    arrangement is tied to C4 at the other end of the cage, so it gives no
+    extra stereoisomer (quinine: 4, not 5). A few nitrogens are genuinely
+    stereogenic (Troger's base); validate.py warns if any drug other than
+    quinine loses a nitrogen here.
+    Quaternary N+ centers (ipratropium) are still counted.
+
+    Returns (kept, cage, amine_n): the counted centers as (atom index, R/S/?)
+    pairs, and the indices of the cage bridgeheads and amine nitrogens left out.
     """
     centers = FindMolChiralCenters(mol, includeUnassigned=True, useLegacyImplementation=False)
     bridgeheads = []
     rdMolDescriptors.CalcNumBridgeheadAtoms(mol, bridgeheads)
-    if not bridgeheads:
-        return centers, []
     ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False))
-    kept, dropped = [], []
+    kept, cage, amine_n = [], [], []
     for idx, label in centers:
+        atom = mol.GetAtomWithIdx(idx)
         if idx in bridgeheads:
-            neighbor_ranks = [ranks[n.GetIdx()] for n in mol.GetAtomWithIdx(idx).GetNeighbors()]
+            neighbor_ranks = [ranks[n.GetIdx()] for n in atom.GetNeighbors()]
             if len(set(neighbor_ranks)) != len(neighbor_ranks):
-                dropped.append(idx)
+                cage.append(idx)
                 continue
+        if (atom.GetSymbol() == "N" and atom.GetFormalCharge() == 0
+                and atom.GetDegree() + atom.GetTotalNumHs() == 3):
+            amine_n.append(idx)
+            continue
         kept.append((idx, label))
-    return kept, dropped
+    return kept, cage, amine_n
 
-def tap_safe(mol, center_atoms, cage_bridgeheads=()):
+def tap_safe(mol, center_atoms, left_out=()):
     """Whether "Tap the Stereocenters" may ask about this drug. It is left out
     when any counted stereocenter is not a plain "four different groups" atom:
-      - a nitrogen (quaternary or cage N, e.g. quinine N1, ipratropium N+),
+      - a nitrogen (quaternary N+, e.g. ipratropium),
         where textbooks disagree;
       - an atom with two neighbors that are symmetry-equivalent: cis/trans
         ring carbons (glimepiride's 1,4-cyclohexane) that are stereogenic
         without four different groups, which would contradict the explanation
         students see. (Cage bridgeheads of this kind, which are not
         stereocenters at all, are already removed by find_stereocenters().)
-      - a stereocenter inside a cage that find_stereocenters() removed a
-        bridgehead from (aceclidine, solifenacin): the flat drawing of the
-        cage puts the real stereocenter where bonds cross and a plain CH2
-        corner on the bond to its O, so students would tap the wrong atom.
+      - a stereocenter inside a cage that find_stereocenters() removed an
+        atom from (aceclidine, solifenacin, quinine): the flat drawing of the
+        quinuclidine cage puts a real stereocenter where bonds cross, so
+        students would tap the wrong atom.
     """
     for system in ring_systems(mol):
-        if (system["atoms"] & set(cage_bridgeheads)) and (system["atoms"] & set(center_atoms)):
+        if len(system["rings"]) > 1 and (system["atoms"] & set(left_out)) and (system["atoms"] & set(center_atoms)):
             return False
     ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False))
     for i in center_atoms:
@@ -477,7 +489,7 @@ for name, brand, cls, smi in DRUGS:
             "boxes": boxes,
         })
 
-    stereo_centers, cage_bridgeheads = find_stereocenters(mol)
+    stereo_centers, cage_bridgeheads, amine_n = find_stereocenters(mol)
     stereo_points = []
     for atom_idx, chirality in stereo_centers:
         pt = drawer.GetDrawCoords(atom_idx)
@@ -549,7 +561,7 @@ for name, brand, cls, smi in DRUGS:
         "stereocenters": stereo_points,
         "atoms": atom_points,
         "tapRadius": tap_radius,
-        "tapSafe": tap_safe(mol, [i for i, _ in stereo_centers], cage_bridgeheads),
+        "tapSafe": tap_safe(mol, [i for i, _ in stereo_centers], cage_bridgeheads + amine_n),
         "stereoisomers": isomers,
         "basicNOptions": basic_n_options,
         "slug": slug,
@@ -559,6 +571,8 @@ for name, brand, cls, smi in DRUGS:
         # how many cage bridgeheads RDKit marked that are not counted, so the
         # explanation can say why (find_stereocenters)
         results[-1]["cageBridgeheads"] = len(cage_bridgeheads)
+    if amine_n:
+        results[-1]["amineN"] = len(amine_n)  # explanation says why it isn't counted
 
 print(f"Processed {len(results)} drugs OK, {len(errors)} failed to parse.", file=sys.stderr)
 for n, s in errors:
