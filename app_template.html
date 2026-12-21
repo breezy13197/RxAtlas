@@ -1641,7 +1641,7 @@ function ro5Violations(d){
 // on a phone (very large molecules are drawn too small: tapRadius is 60% of a
 // typical bond length, in drawing units)
 function stereoTapEligible(d){
-  // tapSafe (process.py) leaves out nitrogen and cis/trans ring centers
+  // tapSafe (process.py) leaves out N/S/P centers and confusing cage drawings
   if(!(d.stereocenters.length >= 1 && d.stereocenters.length <= 8 && d.tapRadius >= 7 && d.tapSafe)) return false;
   // leave out drawings where another atom sits almost on top of a stereocenter
   // (closer than about half a bond), where a correct tap could snap to the wrong atom
@@ -1996,13 +1996,13 @@ function renderQuiz(){
         const propName = currentQuiz.property==='hbd' ? 'H-bond donors' : 'H-bond acceptors';
         document.getElementById('quiz-struct').innerHTML = structSvgWithHBondDots(drug, true, currentQuiz.property);
         feedback = isRight
-          ? `Correct — ${drug.name} has ${correct} ${propName} (marked above).`
-          : `Not quite — ${drug.name} has ${correct} ${propName} (marked above).`;
+          ? `Correct — ${drug.name} has ${correct} ${propName}${correct==='0'?'':' (marked above)'}.`
+          : `Not quite — ${drug.name} has ${correct} ${propName}${correct==='0'?'':' (marked above)'}.`;
       } else if(type==='stereo'){
         document.getElementById('quiz-struct').innerHTML = structSvgWithStereoDots(drug, true);
         feedback = isRight
-          ? `Correct — ${drug.name} has ${correct} stereocenter${correct==='1'?'':'s'} (marked above).`
-          : `Not quite — ${drug.name} has ${correct} stereocenter${correct==='1'?'':'s'} (marked above).`;
+          ? `Correct — ${drug.name} has ${correct} stereocenter${correct==='1'?'':'s'}${correct==='0'?'':' (marked above)'}.`
+          : `Not quite — ${drug.name} has ${correct} stereocenter${correct==='1'?'':'s'}${correct==='0'?'':' (marked above)'}.`;
       } else if(type==='isomers'){
         document.getElementById('quiz-struct').innerHTML = structSvgWithIsomerMarks(drug);
         feedback = `${isRight ? 'Correct' : 'Not quite'} — ${isomerSummary(drug)} (marked above).`;
@@ -2727,10 +2727,14 @@ const HBOND_DEFS = {
   hbd: 'Counted here: each N, O, or S atom that carries at least one H (an –NH₂ counts once, not twice).',
   hba: 'Counted here: O and S atoms (except the OH of acids like –COOH), nitrogens not attached to a C=O or similar group (so amide N’s are not counted), aromatic N without an H, and F. Some courses use the simpler “count every N and O” rule, which can differ by 1–2.',
 };
-const STEREO_DEF = 'Counted here: tetrahedral stereocenters (usually a carbon with four different groups attached), including ones whose R/S configuration is not specified. E/Z double bonds are not counted.';
+const STEREO_DEF = 'Counted here: atoms with four different groups attached (usually carbon; a lone pair can be one of the four, as on a sulfoxide S), whether or not R/S is shown. Not counted: ring atoms whose two ring paths are identical (as in a 1,4-disubstituted cyclohexane), and E/Z double bonds.';
 // Shown after a stereocenter question on a drug with a quinuclidine or DABCO
 // cage (only Maralixibat reaches the tap question) (process.py find_stereocenters() leaves these bridgeheads out)
-const CAGE_NOTE = 'The bridgehead atoms of this drug\'s cage are not stereocenters: at least two of the bridges joined at each bridgehead are identical, and the rigid cage allows only one arrangement there, so a bridgehead cannot give a different stereoisomer (unlike a cis/trans ring carbon, which can).';
+const CAGE_NOTE = 'The bridgehead atoms of this drug\'s cage are not stereocenters: at least two of the bridges joined at each bridgehead are identical, so no bridgehead has four different groups (and the rigid cage allows each only one arrangement).';
+// Shown after a stereocenter question on a drug with cis/trans-type atoms that
+// fail the four-different-groups test, or an acidic phosphate P
+// (process.py find_stereocenters(), sameGroups)
+const SAME_GROUPS_NOTE = 'Some atoms in this drug are not counted as stereocenters here because two of their attached groups are identical, so they fail the four-different-groups test. For a ring atom, the two paths around the ring are the same; it can still point either way, giving cis/trans-type isomers. A phosphorus with both P=O and P\u2013OH also fails: the H moves between those oxygens, so they are not different groups.';
 // Shown after a stereocenter question on a drug whose amine nitrogen RDKit
 // marks but process.py find_stereocenters() leaves out (quinine's N1)
 const AMINE_N_NOTE = 'The cage nitrogen (N1) is not counted. Amine nitrogens are normally not counted as stereocenters, because in most amines, open-chain or ring, the nitrogen flips (inverts) rapidly. Quinine\'s N1 cannot flip, but the cage ties its arrangement to the bridgehead carbon at the other end of the cage (C4), so it gives no extra stereoisomer.';
@@ -2785,11 +2789,13 @@ function showExplanation(q, chosen, isRight){
   } else if(q.type === 'stereo'){
     parts.push(STEREO_DEF);
     if(q.drug.cageBridgeheads) parts.push(CAGE_NOTE);
+    if(q.drug.sameGroups) parts.push(SAME_GROUPS_NOTE);
     if(q.drug.amineN) parts.push(AMINE_N_NOTE);
     if(q.drug.adamantane) parts.push(ADAMANTANE_NOTE);
   } else if(q.type === 'stereotap'){
     parts.push('Quick ways to rule atoms out: a CH₂ or CH₃ carbon, a carbon in a C=C or C=O, and an aromatic carbon can never be a stereocenter, because they cannot carry four different groups.');
     if(q.drug.cageBridgeheads) parts.push(CAGE_NOTE);
+    if(q.drug.sameGroups) parts.push(SAME_GROUPS_NOTE);
     if(q.drug.amineN) parts.push(AMINE_N_NOTE);
     if(q.drug.adamantane) parts.push(ADAMANTANE_NOTE);
   } else if(q.type === 'isomers'){
