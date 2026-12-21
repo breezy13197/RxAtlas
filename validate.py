@@ -209,6 +209,31 @@ def main():
                       f"The marked correct answer is: {o['label']!r}. Students would be told a "
                       f"non-basic nitrogen is the most basic. Check classify_nitrogen() in process.py.")
 
+    # ---- 5c. stereochemistry answers (Tap the Stereocenters, Stereoisomer Count)
+    # Each stereocenter must point at a real atom, so taps on it are marked right;
+    # each stereoisomer count must follow the 2^n rule or the meso exception.
+    for d in drugs:
+        atoms = d.get("atoms") or []
+        for pt in d["stereocenters"]:
+            if not 0 <= pt.get("atom", -1) < len(atoms) or atoms[pt["atom"]] is None:
+                error(f"{d['name']}: a stereocenter is not linked to an atom",
+                      "'Tap the Stereocenters' could never mark it correct. Re-run process.py.")
+        s = d.get("stereoisomers")
+        if s:
+            n = s["centers"] + s["doubleBonds"]
+            if s["centers"] != len(d["stereocenters"]):
+                error(f"{d['name']}: stereoisomer count uses {s['centers']} stereocenters, "
+                      f"but the Stereocenters quiz counts {len(d['stereocenters'])}",
+                      "The two questions would contradict each other. Check stereoisomer_count() in process.py.")
+            expected = 3 if s["kind"] == "meso" else 2 ** n
+            if s["count"] != expected or (s["kind"] == "meso" and (s["centers"], s["doubleBonds"]) != (2, 0)):
+                error(f"{d['name']}: stereoisomer count {s['count']} does not fit the {s['kind']!r} rule",
+                      "Students would be given an unexplained count. Check stereoisomer_count() in process.py.")
+    isomer_drugs = [d for d in drugs if d.get("stereoisomers")]
+    meso = [d["name"] for d in isomer_drugs if d["stereoisomers"]["kind"] == "meso"]
+    if meso:
+        note(f"{len(meso)} drug(s) are asked about as meso exceptions (3 stereoisomers, not 4)", ", ".join(meso))
+
     # ---- 6. coverage summary ---------------------------------------------
     basic_n = sum(1 for d in drugs if d.get("basicNOptions"))
     stereo = sum(1 for d in drugs if d["stereocenters"])
@@ -220,7 +245,7 @@ def main():
     print(f"  {len(drugs)} drugs | {len(labels)} patterns "
           f"({sum(1 for p in patterns_csv if p.get('category','').strip()=='Heterocycle')} heterocycles, "
           f"{sum(1 for p in patterns_csv if p.get('category','').strip()=='Functional group')} functional groups)")
-    print(f"  quiz pools: {basic_n} basic-N | {stereo} stereo | {ro5_eligible} Rule-of-5")
+    print(f"  quiz pools: {basic_n} basic-N | {stereo} stereo | {len(isomer_drugs)} stereoisomer count | {ro5_eligible} Rule-of-5")
     print(f"  payload: {payload:.2f} MB uncompressed ({payload/max(len(drugs),1)*1000:.1f} KB per drug)")
     print(f"{'='*66}")
 

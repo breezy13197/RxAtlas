@@ -46,6 +46,8 @@ def summarize(d):
         "H-bond donors": d.get("hbd"),
         "H-bond acceptors": d.get("hba"),
         "stereocenters": len(d.get("stereocenters") or []),
+        "stereoisomer count": (f"{d['stereoisomers']['count']} ({d['stereoisomers']['kind']})"
+                               if d.get("stereoisomers") else "(no question)"),
         # Each group with everything students are shown about it: how many
         # times it occurs, its category, the acid/base answer and the pKa note.
         "groups found": sorted(
@@ -61,6 +63,16 @@ def summarize(d):
     }
 
 
+def common(x, other):
+    """x with only the fields that `other` also has, so a field added in this
+    update (such as atom positions) doesn't count as a moved drawing."""
+    if isinstance(x, dict) and isinstance(other, dict):
+        return {k: common(v, other[k]) for k, v in x.items() if k in other}
+    if isinstance(x, list) and isinstance(other, list) and len(x) == len(other):
+        return [common(v, o) for v, o in zip(x, other)]
+    return x
+
+
 old = load_committed()
 new = {d["name"]: d for d in json.load(open("data.json"))["drugs"]}
 
@@ -72,7 +84,7 @@ for name in sorted(set(old) & set(new)):
     diffs = [(k, a[k], b[k]) for k in a if a[k] != b[k]]
     if diffs:
         changed.append((name, diffs))
-    elif old[name] != new[name]:
+    elif common(old[name], new[name]) != common(new[name], old[name]):
         redrawn += 1
 
 print(f"Drugs before: {len(old)}   Drugs now: {len(new)}")
