@@ -134,7 +134,7 @@ Hydralazine,Apresoline,Antihypertensive (phthalazine hydrazide),NNc1nnc2ccccc2c1
 Phenelzine,Nardil,MAOI antidepressant,NNCCc1ccccc1
 Citalopram,Celexa,SSRI antidepressant,CN(C)CCCC1(c2ccc(F)cc2)OCc2cc(C#N)ccc21
 Bicalutamide,Casodex,"Antiandrogen (also sulfonyl, amide)",O=C(Nc1ccc(C#N)c(C(F)(F)F)c1)C(C)(Cc1ccc(S(=O)(=O)c2ccccc2)cc1)O
-Vildagliptin,Galvus,DPP-4 inhibitor (also pyrrolidine),OC12CC3CC(CC(O)(C3)C1)C2NCC(=O)N1CCC[C@H]1C#N
+Vildagliptin,Galvus,DPP-4 inhibitor (also pyrrolidine),N#C[C@@H]1CCCN1C(=O)CNC12CC3CC(CC(O)(C3)C1)C2
 Aspirin,Bayer,NSAID (also carboxylic acid),CC(=O)Oc1ccccc1C(=O)O
 Cocaine,generic (illicit/topical anesthetic),Local anesthetic (ester),COC(=O)C1C(OC(=O)c2ccccc2)CC2CCC1N2C
 Oseltamivir,Tamiflu,Antiviral (ester prodrug),CCC(CC)OC1C=C(C(=O)OCC)CC(N)C1NC(C)=O

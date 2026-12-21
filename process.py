@@ -319,8 +319,8 @@ def stereoisomer_count(mol, center_atoms):
         rings allow only 8 of the 16 combinations its 4 centers suggest).
         test_stereo.py double-checks every counted drug by building a 3D model
         of each isomer.
-      - drugs where find_stereocenters() removed a cage bridgehead or amine
-        nitrogen are left out too: RDKit still treats that bridgehead as a stereo element, so its
+      - drugs where find_stereocenters() removed a cage bridgehead, amine
+        nitrogen or adamantane bridgehead are left out too: RDKit still treats that bridgehead as a stereo element, so its
         list no longer matches the counted stereocenters (and its enumeration
         overcounts: 4 stereoisomers for aceclidine instead of 2).
     """
@@ -362,6 +362,9 @@ def stereoisomer_count(mol, center_atoms):
     return {"count": count, "centers": len(tet), "doubleBonds": len(dbl), "kind": kind,
             "bonds": [e.centeredOn for e in dbl]}
 
+# tricyclo[3.3.1.1]decane, the adamantane cage, as carbons of any kind
+ADAMANTANE = Chem.MolFromSmarts('[#6]1[#6]2[#6][#6]3[#6][#6]1[#6][#6]([#6]2)[#6]3')
+
 def find_stereocenters(mol):
     """The tetrahedral stereocenters counted by every stereocenter question:
     RDKit's list (unspecified centers included), minus cage bridgeheads it
@@ -392,16 +395,30 @@ def find_stereocenters(mol):
     quinine loses a nitrogen here.
     Quaternary N+ centers (ipratropium) are still counted.
 
-    Returns (kept, cage, amine_n): the counted centers as (atom index, R/S/?)
-    pairs, and the indices of the cage bridgeheads and amine nitrogens left out.
+    Also left out: the four bridgehead carbons of an adamantane cage
+    (vildagliptin). RDKit marks them, but the rigid cage allows each only one
+    arrangement, so none can give a different stereoisomer (IUPAC names and
+    RDKit's own R/S labeler give them none). The other cage carbons (2, 4, 6,
+    9, 10) are kept, since they can be real stereocenters (1-methyl-2-
+    adamantanol); validate.py warns if any drug other than vildagliptin
+    loses an adamantane carbon here.
+
+    Returns (kept, cage, amine_n, adamantane): the counted centers as (atom
+    index, R/S/?) pairs, then the indices left out by each rule above.
     """
     centers = FindMolChiralCenters(mol, includeUnassigned=True, useLegacyImplementation=False)
     bridgeheads = []
     rdMolDescriptors.CalcNumBridgeheadAtoms(mol, bridgeheads)
     ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False))
-    kept, cage, amine_n = [], [], []
+    # the four bridgeheads of each adamantane cage: bonded to three cage atoms
+    in_adamantane = {i for match in mol.GetSubstructMatches(ADAMANTANE) for i in match
+                     if sum(n.GetIdx() in match for n in mol.GetAtomWithIdx(i).GetNeighbors()) == 3}
+    kept, cage, amine_n, adamantane = [], [], [], []
     for idx, label in centers:
         atom = mol.GetAtomWithIdx(idx)
+        if idx in in_adamantane:
+            adamantane.append(idx)
+            continue
         if idx in bridgeheads:
             neighbor_ranks = [ranks[n.GetIdx()] for n in atom.GetNeighbors()]
             if len(set(neighbor_ranks)) != len(neighbor_ranks):
@@ -412,7 +429,7 @@ def find_stereocenters(mol):
             amine_n.append(idx)
             continue
         kept.append((idx, label))
-    return kept, cage, amine_n
+    return kept, cage, amine_n, adamantane
 
 def tap_safe(mol, center_atoms, left_out=()):
     """Whether "Tap the Stereocenters" may ask about this drug. It is left out
@@ -489,7 +506,7 @@ for name, brand, cls, smi in DRUGS:
             "boxes": boxes,
         })
 
-    stereo_centers, cage_bridgeheads, amine_n = find_stereocenters(mol)
+    stereo_centers, cage_bridgeheads, amine_n, adamantane = find_stereocenters(mol)
     stereo_points = []
     for atom_idx, chirality in stereo_centers:
         pt = drawer.GetDrawCoords(atom_idx)
@@ -561,7 +578,7 @@ for name, brand, cls, smi in DRUGS:
         "stereocenters": stereo_points,
         "atoms": atom_points,
         "tapRadius": tap_radius,
-        "tapSafe": tap_safe(mol, [i for i, _ in stereo_centers], cage_bridgeheads + amine_n),
+        "tapSafe": tap_safe(mol, [i for i, _ in stereo_centers], cage_bridgeheads + amine_n + adamantane),
         "stereoisomers": isomers,
         "basicNOptions": basic_n_options,
         "slug": slug,
@@ -573,6 +590,8 @@ for name, brand, cls, smi in DRUGS:
         results[-1]["cageBridgeheads"] = len(cage_bridgeheads)
     if amine_n:
         results[-1]["amineN"] = len(amine_n)  # explanation says why it isn't counted
+    if adamantane:
+        results[-1]["adamantane"] = len(adamantane)  # explanation says why they aren't counted
 
 print(f"Processed {len(results)} drugs OK, {len(errors)} failed to parse.", file=sys.stderr)
 for n, s in errors:
