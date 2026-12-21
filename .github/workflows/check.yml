@@ -1,0 +1,141 @@
+# Automatic checks for the Rx Substructure Atlas.
+#
+# GitHub runs these on every pull request into main (and after every change
+# to main). Each job starts a fresh computer, so it sees only what is in the
+# repository. Results appear in the "Checks" section of the pull request; a
+# red X means something needs fixing before merging.
+#
+#   rebuild    Rebuilds the site from drugs.csv, patterns.csv and
+#              app_template.html with the pinned RDKit version, runs
+#              validate.py, makes sure the committed built files match the
+#              rebuild, and lists every answer students would see differently.
+#   student-view
+#              Opens the committed index.html in a real browser at phone and
+#              laptop size, clicks through every tab, answers quiz questions,
+#              and makes sure progress is saved (.claude/scripts/student_view_check.js).
+#
+# The third-party steps below are pinned to exact versions (the long codes),
+# so a change someone else makes to them can't silently change what runs here.
+
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only: these checks never change the repository.
+permissions:
+  contents: read
+
+# If a pull request is updated while its checks are running, stop the old run.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    name: Rebuild and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # full history, so answers can be compared with main
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install RDKit (the version pinned in requirements.txt)
+        run: pip install -r requirements.txt
+
+      - name: "Step 1: analyze the structures (process.py)"
+        run: python process.py > process.log 2>&1 || { cat process.log; exit 1; }
+
+      - name: "Step 2: shrink the drawings (minify_svg.py)"
+        run: python minify_svg.py
+
+      - name: "Step 3: check for mistakes (validate.py)"
+        run: python validate.py
+
+      - name: "Step 4: build the page (build.py)"
+        run: python build.py
+
+      - name: Make sure the committed built files match the rebuild
+        run: |
+          if git diff --quiet -- index.html data.json svgs.json svgs_min.json; then
+            echo "The committed built files are up to date."
+            exit 0
+          fi
+          {
+            echo "## Built files are out of date"
+            echo
+            echo "Rebuilding from the source files gives a different result from the committed copies of:"
+            echo
+            git diff --name-only -- index.html data.json svgs.json svgs_min.json | sed 's/^/- `/; s/$/`/'
+            echo
+            echo "Usually this means a source file (\`drugs.csv\`, \`patterns.csv\`, \`process.py\` or"
+            echo "\`app_template.html\`) was changed without rebuilding, so students would never see the change;"
+            echo "or a built file was edited by hand, which the next rebuild would erase."
+            echo "Fix: run \`/rebuild\` in Claude Code (or the four steps in the README) and commit the results."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: List answers students would see differently
+        if: always()
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="HEAD~1"
+          fi
+          {
+            echo "## Answers compared with main"
+            echo '```'
+            python .claude/skills/rebuild/compare_answers.py --base "$BASE" 2>&1 || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  student-view:
+    name: Student view (phone and laptop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install the test browser (Playwright and Chromium)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Click through the site like a student
+        run: |
+          node .claude/scripts/student_view_check.js index.html screenshots 2>&1 | tee student-view.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "## Student view check"
+            echo '```'
+            cat student-view.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Save the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: student-view-screenshots
+          path: screenshots/
+          retention-days: 14
