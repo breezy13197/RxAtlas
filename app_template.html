@@ -1902,6 +1902,12 @@ function attachStereoTapHandler(){
 
 function renderQuiz(){
   const {type, drug, correct, options} = currentQuiz;
+  // Every showing is a fresh attempt. Retaking a quiz set shows the same
+  // question objects again, so clear what the last attempt left behind:
+  // otherwise a tap question would show its answer and refuse a new one, and
+  // "I'm guessing" would change the old attempt's saved answer.
+  currentQuiz.answered = false;
+  currentQuiz.logEntry = null;
   document.getElementById('quiz-next').textContent = takingQuizSet
     ? (quizSetIndex + 1 >= quizSet.length ? 'Finish quiz →' : 'Next question →')
     : 'New question →';
