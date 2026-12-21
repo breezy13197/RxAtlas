@@ -67,7 +67,7 @@ Fluvastatin,Lescol,Statin,CC(C)n1c(/C=C/[C@@H](O)C[C@@H](O)CC(=O)O)c(-c2ccccc2)c
 Sunitinib,Sutent,Tyrosine kinase inhibitor (oxindole),CCN(CC)CCNC(=O)c1c(C)[nH]c(/C=C2\C(=O)Nc3ccc(F)cc32)c1C
 Zafirlukast,Accolate,Leukotriene antagonist,COc1ccc(Cc2c(C)n(Cc3ccc(cc3)C(=O)NS(=O)(=O)c3ccccc3)c3ccc(NC(=O)OC4CCCC4)cc23)cc1
 Omeprazole,Prilosec,"PPI (also pyridine, sulfoxide)",COc1ccc2[nH]c(nc2c1)S(=O)Cc1ncc(C)c(OC)c1C
-Esomeprazole,Nexium,PPI,COc1ccc2[nH]c(nc2c1)S(=O)Cc1ncc(C)c(OC)c1C
+Esomeprazole,Nexium,PPI,COc1ccc2[nH]c(nc2c1)[S@@](=O)Cc1ncc(C)c(OC)c1C
 Pantoprazole,Protonix,PPI,COc1ccc2[nH]c(nc2c1OC)S(=O)Cc1ncc(OC(F)F)c(OC)c1
 Albendazole,Albenza,Anthelmintic (also carbamate),CCCSc1ccc2[nH]c(NC(=O)OC)nc2c1
 Mebendazole,Vermox,Anthelmintic (also carbamate),COC(=O)Nc1nc2ccc(cc2[nH]1)C(=O)c1ccccc1
