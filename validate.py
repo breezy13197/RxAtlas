@@ -229,6 +229,14 @@ def main():
             if s["count"] != expected or (s["kind"] == "meso" and (s["centers"], s["doubleBonds"]) != (2, 0)):
                 error(f"{d['name']}: stereoisomer count {s['count']} does not fit the {s['kind']!r} rule",
                       "Students would be given an unexplained count. Check stereoisomer_count() in process.py.")
+    # An amine nitrogen is left out of the stereocenters (process.py
+    # find_stereocenters). That is right for quinine's cage N1, but a few
+    # nitrogens are real stereocenters (Troger's base), so a new case needs a look.
+    for d in drugs:
+        if d.get("amineN") and d["name"] != "Quinine":
+            warn(f"{d['name']}: an amine nitrogen was left out of its stereocenters",
+                 "Check that this nitrogen really can't be a stereocenter (it isn't one only if "
+                 "it flips rapidly or is tied to another stereocenter, as in quinine).")
     isomer_drugs = [d for d in drugs if d.get("stereoisomers")]
     meso = [d["name"] for d in isomer_drugs if d["stereoisomers"]["kind"] == "meso"]
     if meso:
