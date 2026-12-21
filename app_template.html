@@ -1641,7 +1641,7 @@ function ro5Violations(d){
 // on a phone (very large molecules are drawn too small: tapRadius is 60% of a
 // typical bond length, in drawing units)
 function stereoTapEligible(d){
-  // tapSafe (process.py) leaves out cage nitrogens/bridgeheads and cis/trans ring centers
+  // tapSafe (process.py) leaves out nitrogen and cis/trans ring centers
   if(!(d.stereocenters.length >= 1 && d.stereocenters.length <= 8 && d.tapRadius >= 7 && d.tapSafe)) return false;
   // leave out drawings where another atom sits almost on top of a stereocenter
   // (closer than about half a bond), where a correct tap could snap to the wrong atom
@@ -2722,6 +2722,9 @@ const HBOND_DEFS = {
   hba: 'Counted here: O and S atoms (except the OH of acids like –COOH), nitrogens not attached to a C=O or similar group (so amide N’s are not counted), aromatic N without an H, and F. Some courses use the simpler “count every N and O” rule, which can differ by 1–2.',
 };
 const STEREO_DEF = 'Counted here: tetrahedral stereocenters (usually a carbon with four different groups attached), including ones whose R/S configuration is not specified. E/Z double bonds are not counted.';
+// Shown after a stereocenter question on a drug with a quinuclidine or DABCO
+// cage (only Maralixibat reaches the tap question) (process.py find_stereocenters() leaves these bridgeheads out)
+const CAGE_NOTE = 'The bridgehead atoms of this drug\'s cage are not stereocenters: at least two of the bridges joined at each bridgehead are identical, and the rigid cage allows only one arrangement there, so a bridgehead cannot give a different stereoisomer (unlike a cis/trans ring carbon, which can).';
 const ISOMER_DEF = 'Count each stereocenter and each C=C double bond that can be E or Z. Watch for a molecule made of two identical halves.';
 // e.g. "Treosulfan has 2 stereocenters, but ... : 3 stereoisomers"
 function isomerSummary(d){
@@ -2769,8 +2772,10 @@ function showExplanation(q, chosen, isRight){
     parts.push(HBOND_DEFS[q.property]);
   } else if(q.type === 'stereo'){
     parts.push(STEREO_DEF);
+    if(q.drug.cageBridgeheads) parts.push(CAGE_NOTE);
   } else if(q.type === 'stereotap'){
     parts.push('Quick ways to rule atoms out: a CH₂ or CH₃ carbon, a carbon in a C=C or C=O, and an aromatic carbon can never be a stereocenter, because they cannot carry four different groups.');
+    if(q.drug.cageBridgeheads) parts.push(CAGE_NOTE);
   } else if(q.type === 'isomers'){
     parts.push(q.drug.stereoisomers.kind === 'meso'
       ? 'Normally n stereocenters give up to 2ⁿ stereoisomers. When a molecule is made of two identical halves, the (R,S) and (S,R) combinations are one and the same compound: it has an internal mirror plane, so it is achiral (a meso form). That leaves 3 instead of 4.'

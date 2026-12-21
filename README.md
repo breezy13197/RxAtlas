@@ -143,16 +143,21 @@ If a check fails, click **Details** next to it to see why.
 
 - **H-bond donors:** each N, O, or S atom with at least one H attached.
 - **H-bond acceptors:** O and S atoms (except the OH of acids), nitrogens not attached to a C=O-type group, aromatic N without an H, and F. This can run 1–2 higher than the simpler "count every N and O" rule. Students see this definition with every question.
-- **Stereocenters:** tetrahedral stereocenters only, including unspecified ones. E/Z double bonds aren't counted.
+- **Stereocenters:** tetrahedral stereocenters only, including unspecified ones. E/Z double bonds aren't counted. RDKit finds them, with one correction: a bridgehead atom of a cage where two of its bridges are identical is *not* counted, because two of its groups are identical and the rigid cage allows only one arrangement there, so it can't give a different stereoisomer (a cis/trans ring carbon can). RDKit marks these by mistake (the N1 and C4 of the quinuclidine cage in aceclidine and solifenacin, and both nitrogens of maralixibat's DABCO cage). Students answering about these three drugs are told why. Still counted:
+  - cis/trans ring carbons such as glimepiride's 1,4-cyclohexane carbons, which give genuinely different cis and trans compounds;
+  - bridgeheads whose four groups all differ (cocaine's C1 and C5; quinine's C4 and its N1, so quinine counts 5, as some textbooks do; IUPAC and PubChem give quinine 4, because N1's arrangement is locked to C4's);
+  - ipratropium's N8 and C3, which can each point either way relative to the rest of the tropane ring (ipratropium counts 5).
 - **Tap the Stereocenters:** uses the same stereocenters. A tap snaps to the nearest atom; the answer is right only when every stereocenter, and nothing else, is marked. About 200 drugs are asked. Left out:
   - drugs with more than 8 stereocenters, drawn too small to tap accurately on a phone (7 very large molecules), or drawn with another atom almost on top of a stereocenter (3 drugs);
-  - drugs with a stereocenter that isn't a plain "carbon with four different groups": sulfoxide S, phosphorus and nitrogen centers, cage bridgeheads (RDKit wrongly counts maralixibat's cage nitrogens and the quinuclidine C4 of aceclidine and solifenacin), and cis/trans ring carbons such as glimepiride's. The explanation students see after answering teaches the four-different-groups test, and these would contradict it.
+  - drugs with a stereocenter inside a quinuclidine cage (aceclidine, solifenacin): the flat drawing of the cage puts the real stereocenter where bonds cross, so students would tap the wrong atom;
+  - drugs with a stereocenter that isn't a plain "carbon with four different groups": sulfoxide S, phosphorus and nitrogen centers, and cis/trans ring carbons such as glimepiride's. The explanation students see after answering teaches the four-different-groups test, and these would contradict it.
 - **Stereoisomer Count:** *n* stereocenters plus E/Z double bonds give 2ⁿ stereoisomers. RDKit lists every possible stereoisomer to confirm the count. A drug is only asked about when the answer is clear-cut:
   - every stereocenter is a carbon (no sulfoxides or chiral N/P);
   - each double bond is an ordinary C=C outside a ring, with at most one per drug;
   - there are 1 to 4 stereo elements in all;
   - no two stereocenters share a fused, bridged or spiro ring system, where strain can rule out some combinations (cocaine's 4 centers allow only 8 of 16);
   - every stereo element is in the drug itself, not in a salt partner;
+  - no cage bridgehead was removed from the stereocenter list (aceclidine, solifenacin and maralixibat), because RDKit's list of possible stereoisomers still includes those bridgeheads and overcounts;
   - not rilzabrutinib, whose cyanoacrylamide double bond switches between E and Z in the body (it is registered as an E/Z mixture).
 
   The only exception to 2ⁿ that is asked about is the classic meso case: two identical halves, so (R,S) and (S,R) are one achiral compound and there are 3 stereoisomers, not 4 (Iomeprol, Vorasidenib and Treosulfan). `test_stereo.py` double-checks every count by building a 3D model of each stereoisomer. 150 drugs qualify.
