@@ -19,8 +19,11 @@
       <option value="1">1 · Same or different?</option>
       <option value="2">2 · Identical or enantiomers?</option>
       <option value="3">3 · Two stereocenters</option>
+      <option value="4">4 · Rings: cis and trans</option>
+      <option value="5">5 · Double bonds: E and Z</option>
+      <option value="6">6 · Meso compounds</option>
     </select>
-    <p class="hint">Compare configuration, not the direction of the drawing. Solid wedges point toward you; dashed wedges point away. Numbers label corresponding stereocenters, not CIP priorities. These practice molecules are not necessarily drugs.</p>
+    <p class="hint">Compare configuration, not the direction of the drawing. Solid wedges point toward you; dashed wedges point away. Numbers label corresponding stereocenters or double bonds, not CIP priorities. These practice molecules are not necessarily drugs.</p>
     <p id="stereo-status" role="status"></p>
     <h2 id="stereo-stem" tabindex="-1">How are these two structures related?</h2>
     <div class="stereo-pair" id="stereo-pair"></div>
@@ -32,8 +35,8 @@
       <button class="btn ghost" id="stereo-reveal" hidden>Show R/S labels</button>
       <button class="btn" id="stereo-next" hidden>Next pair →</button>
     </div>
-    <p id="stereo-hint-text" hidden>Compare each numbered center with its counterpart. Assign priorities and orient the lowest-priority group away before comparing R/S. Rotating a drawing preserves configuration.</p>
+    <p id="stereo-hint-text" hidden></p>
     <div id="stereo-feedback" role="status" aria-live="polite"></div>
-    <p class="hint">Classification results are saved in My Progress. Center selections give additional feedback. Hinted answers count as assisted. This activity does not add questions to the quiz review list or question bank.</p>
+    <p class="hint">Classification results are saved in My Progress. On levels 1–5, center and double-bond selections give additional feedback. Hinted answers count as assisted. This activity does not add questions to the quiz review list or question bank.</p>
   </div>
 </div>

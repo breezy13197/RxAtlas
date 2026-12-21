@@ -197,6 +197,25 @@
   }
   .letter-dot.correct-reveal{ background:var(--sage); box-shadow:0 0 0 1.5px #3a5439; }
   .letter-dot.wrong-reveal{ background:var(--clay); box-shadow:0 0 0 1.5px #7a2f26; opacity:.6; }
+  /* "Tap the stereocenters": atoms the student marked, then the answer */
+  /* hollow before checking so the atom underneath stays visible; sized as a
+     share of the drawing so marks stay readable on a wide laptop drawing */
+  .tap-mark{
+    position:absolute; width:clamp(16px, 4.5%, 30px); aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
+    border:2.5px solid var(--ink); background:transparent; pointer-events:none; box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:clamp(9px, 1.3vw, 15px); font-weight:700; color:#fff;
+  }
+  .tap-mark.found{ background:var(--sage); border-color:#3a5439; }
+  .tap-mark.extra{ background:var(--clay); border-color:#7a2f26; }
+  .tap-mark.missed{ background:transparent; border:2.5px dashed var(--amber-deep); width:clamp(20px, 5.5%, 36px); }
+  .ez-mark{
+    position:absolute; padding:1px 4px; border-radius:4px; transform:translate(-50%,-50%);
+    background:#6b4e8e; color:#fff; border:1.5px solid var(--white); pointer-events:none;
+    font-family:var(--mono); font-size:8px; font-weight:700;
+  }
+  .tap-tools{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .tap-count{ font-size:13px; color:var(--ink-soft); }
   .click-marker{
     position:absolute; width:14px; height:14px; border-radius:50%;
     border:2px solid var(--white); transform:translate(-50%,-50%); pointer-events:none;
@@ -682,6 +701,8 @@
             <button class="mode-btn active" data-cat="degree">Degree of Substitution</button>
             <button class="mode-btn active" data-cat="basicn">Most Basic Nitrogen</button>
             <button class="mode-btn active" data-cat="locate">Click the Group</button>
+            <button class="mode-btn active" data-cat="stereotap">Tap the Stereocenters</button>
+            <button class="mode-btn active" data-cat="isomers">Stereoisomer Count</button>
           </div>
         </div>
 
@@ -723,7 +744,7 @@
             </div>
           </div>
           <div class="quiz-explain" id="quiz-explain"></div>
-          <div class="kbd-hint">Keyboard: <kbd>1</kbd>–<kbd>4</kbd> answer · <kbd>G</kbd> mark as a guess · <kbd>Enter</kbd> next question</div>
+          <div class="kbd-hint">Keyboard: <kbd>1</kbd>–<kbd>4</kbd> pick an answer choice · <kbd>G</kbd> mark as a guess · <kbd>Enter</kbd> next question</div>
         </div>
 
         <div class="quiz-card" id="quiz-summary-card" style="display:none;">
@@ -851,6 +872,7 @@ function saveProgress(){
 function savePrefs(){
   prefs.tab = currentTab;
   prefs.cats = [...selectedCategories];
+  prefs.knownCats = Object.keys(QUIZ_CAT_NAMES);
   prefs.deck = flashDeck;
   saveJSON(PREFS_KEY, prefs);
 }
@@ -1233,6 +1255,25 @@ function structSvgWithStereoDots(d, showDots){
   return `<div class="struct-wrap" role="img" aria-label="${structLabel(d)}">${svg}${dotsHtml}</div>`;
 }
 
+// stereocenters (with R/S) and E/Z double bonds, shown after a stereoisomer-count answer
+function structSvgWithIsomerMarks(d){
+  const pct = (v, total) => (v/total*100).toFixed(2);
+  const dots = d.stereocenters.map(pt => `<div class="stereo-dot" style="left:${pct(pt.x,CW)}%; top:${pct(pt.y,CH)}%;" title="${escAttr(pt.chirality==='?' ? 'stereocenter (unassigned)' : pt.chirality)}">${pt.chirality === '?' ? '' : pt.chirality}</div>`).join('');
+  const bonds = (d.stereoisomers ? d.stereoisomers.bonds : []).map(b => `<div class="ez-mark" style="left:${pct(b.x,CW)}%; top:${pct(b.y,CH)}%;" title="E/Z double bond">E/Z</div>`).join('');
+  return `<div class="struct-wrap" role="img" aria-label="${structLabel(d)}">${SVGS[d.slug]}${dots}${bonds}</div>`;
+}
+
+// "Tap the stereocenters": draws the atoms the student has marked; after
+// checking, also which were right (green), wrong (red) and missed (dashed).
+function tapMarksHtml(d, chosen, reveal){
+  const pct = (v, total) => (v/total*100).toFixed(2);
+  const centers = new Set(d.stereocenters.map(pt => pt.atom));
+  const mark = (i, cls, text) => `<div class="tap-mark ${cls}" style="left:${pct(d.atoms[i][0],CW)}%; top:${pct(d.atoms[i][1],CH)}%;">${text}</div>`;
+  if(!reveal) return [...chosen].map(i => mark(i, '', '')).join('');
+  return [...chosen].map(i => centers.has(i) ? mark(i, 'found', '✓') : mark(i, 'extra', '✗')).join('') +
+    [...centers].filter(i => !chosen.has(i)).map(i => mark(i, 'missed', '')).join('');
+}
+
 function structSvgWithHBondDots(d, showDots, property){
   const svg = SVGS[d.slug];
   let dotsHtml = "";
@@ -1463,7 +1504,7 @@ document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeDrugModa
 // ---------- Tabs ----------
 const TABS = ['browse','learn','quiz','stereopairs','progress','bank'];
 const TAB_TEXT = {
-  stereopairs: ['Same or different?', 'Compare curated structures with one or two stereocenters. Classify the pair, then explain which centers changed.'],
+  stereopairs: ['Same or different?', 'Compare curated pairs of structures: stereocenters, rings, E/Z double bonds and meso compounds. Classify each pair, then explain what changed.'],
   browse: ['Find drugs by functional group or ring system',
            'Pick a group on the left, or search by name. Click any drug for details, or add it to your <b>question bank</b>.'],
   learn: ['Flashcards: learn the groups',
@@ -1502,7 +1543,7 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
 
 // ---------- Quiz ----------
 let currentQuiz = null;
-let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate']); // all on by default
+let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereotap','isomers']); // all on by default
 let quizSet = []; // batch-generated questions, populated by generateQuizSet()
 let takingQuizSet = false;
 let quizSetIndex = 0;
@@ -1518,6 +1559,8 @@ function categoryForQuestion(q){
   if(q.type === 'acidbase') return 'Acid / Base';
   if(q.type === 'hbond') return 'H-Bond Count';
   if(q.type === 'stereo') return 'Stereocenters';
+  if(q.type === 'stereotap') return 'Tap the Stereocenters';
+  if(q.type === 'isomers') return 'Stereoisomer Count';
   if(q.type === 'ro5') return 'Rule of 5';
   if(q.type === 'degree') return 'Degree of Substitution';
   if(q.type === 'basicn') return 'Most Basic Nitrogen';
@@ -1553,6 +1596,18 @@ function numericDistractors(correct, count){
   return shuffle([...pool]).slice(0, count);
 }
 
+// Wrong answers that reflect real mistakes: counting stereocenters instead of
+// isomers, doubling instead of 2^n, being off by one power of 2, or (for meso
+// compounds) forgetting that the meso form removes one.
+function isomerDistractors(info){
+  const n = info.centers + info.doubleBonds;
+  const tempting = info.kind === 'meso' ? [4, 2, 6, 1] : [n, 2*n, 2**(n+1), 2**(n-1), n+1];
+  const picks = [];
+  shuffle(tempting).forEach(v => { if(v >= 1 && v !== info.count && !picks.includes(v) && picks.length < 3) picks.push(v); });
+  numericDistractors(info.count, 6).forEach(v => { if(v >= 1 && !picks.includes(v) && picks.length < 3) picks.push(v); });
+  return picks;
+}
+
 function showEmptyQuiz(msg, title){
   currentQuiz = null;
   quizShowingEmpty = true;
@@ -1582,6 +1637,18 @@ function ro5Violations(d){
   return v;
 }
 
+// "Tap the stereocenters": 1-8 plain carbon stereocenters, and a drawing roomy enough to tap
+// on a phone (very large molecules are drawn too small: tapRadius is 60% of a
+// typical bond length, in drawing units)
+function stereoTapEligible(d){
+  // tapSafe (process.py) leaves out cage nitrogens/bridgeheads and cis/trans ring centers
+  if(!(d.stereocenters.length >= 1 && d.stereocenters.length <= 8 && d.tapRadius >= 7 && d.tapSafe)) return false;
+  // leave out drawings where another atom sits almost on top of a stereocenter
+  // (closer than about half a bond), where a correct tap could snap to the wrong atom
+  return d.stereocenters.every(pt => d.atoms.every((a, i) => !a || i === pt.atom ||
+    Math.hypot(a[0] - d.atoms[pt.atom][0], a[1] - d.atoms[pt.atom][1]) >= d.tapRadius * 0.8));
+}
+
 function buildCandidatePool(kind){
   if(kind === 'acidbase'){
     return DRUGS.flatMap(d => d.matches.map(m => ({kind:'acidbase', d, m})));
@@ -1591,6 +1658,13 @@ function buildCandidatePool(kind){
   }
   if(kind === 'stereo'){
     return DRUGS.filter(d => d.stereocenters.length <= 10).map(d => ({kind:'stereo', d}));
+  }
+  if(kind === 'stereotap'){
+    return DRUGS.filter(stereoTapEligible).map(d => ({kind:'stereotap', d}));
+  }
+  if(kind === 'isomers'){
+    // process.py only gives a count for clear-cut drugs (see stereoisomer_count)
+    return DRUGS.filter(d => d.stereoisomers).map(d => ({kind:'isomers', d}));
   }
   if(kind === 'ro5'){
     // only pool drugs with 0 or exactly 1 violation — 2+ violations has no single
@@ -1653,6 +1727,14 @@ function buildQuestion(recipe){
     const distractors = numericDistractors(correctVal, 3);
     const options = shuffle([correctVal, ...distractors]).map(String);
     return {type:'stereo', drug:recipe.d, correct:String(correctVal), options, highlightLabel:null};
+  }
+  if(recipe.kind === 'stereotap'){
+    return {type:'stereotap', drug:recipe.d, correct:String(recipe.d.stereocenters.length), options:[], highlightLabel:null};
+  }
+  if(recipe.kind === 'isomers'){
+    const correctVal = recipe.d.stereoisomers.count;
+    const options = shuffle([correctVal, ...isomerDistractors(recipe.d.stereoisomers)]).map(String);
+    return {type:'isomers', drug:recipe.d, correct:String(correctVal), options, highlightLabel:null};
   }
   if(recipe.kind === 'ro5'){
     const violations = ro5Violations(recipe.d);
@@ -1758,8 +1840,74 @@ function attachLocateClickHandler(){
   wrap.addEventListener('click', handler);
 }
 
+function attachStereoTapHandler(){
+  const q = currentQuiz, d = q.drug;
+  const wrap = document.querySelector('#quiz-struct .struct-wrap');
+  if(!wrap) return;
+  q.chosen = new Set();
+  wrap.style.cursor = 'pointer';
+  const layer = document.createElement('div');
+  wrap.appendChild(layer);
+  const countEl = document.getElementById('tap-count');
+  const redraw = () => {
+    layer.innerHTML = tapMarksHtml(d, q.chosen, q.answered);
+    if(!q.answered) countEl.textContent = `${q.chosen.size} atom${q.chosen.size === 1 ? '' : 's'} marked`;
+  };
+  wrap.addEventListener('click', e => {
+    if(q.answered) return;
+    const rect = wrap.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * CW;
+    const y = ((e.clientY - rect.top) / rect.height) * CH;
+    // snap to the nearest atom, if the tap was reasonably close to one
+    let best = -1, bestDist = Infinity;
+    d.atoms.forEach((pt, i) => {
+      if(!pt) return; // a lone ion such as Br-
+      const dist = Math.hypot(pt[0] - x, pt[1] - y);
+      if(dist < bestDist){ best = i; bestDist = dist; }
+    });
+    if(best < 0 || bestDist > Math.max(d.tapRadius * 1.25, 12)) return;
+    if(q.chosen.has(best)) q.chosen.delete(best); else q.chosen.add(best);
+    redraw();
+  });
+  document.getElementById('tap-clear').addEventListener('click', () => { q.chosen.clear(); redraw(); });
+  document.getElementById('tap-check').addEventListener('click', () => {
+    if(q.answered) return;
+    const centers = new Set(d.stereocenters.map(pt => pt.atom));
+    const found = [...q.chosen].filter(i => centers.has(i)).length;
+    const extra = q.chosen.size - found;
+    const missed = centers.size - found;
+    const isRight = extra === 0 && missed === 0;
+    if(takingQuizSet) quizSetResults.push({category: categoryForQuestion(q), correct: isRight});
+    q.answered = true;
+    recordAnswer(q, isRight);
+    redraw();
+    document.querySelectorAll('#quiz-options button').forEach(b => b.disabled = true);
+    const total = centers.size, plural = total === 1 ? '' : 's';
+    if(isRight){
+      document.getElementById('quiz-feedback').textContent = total === 1
+        ? `Correct — you found the stereocenter in ${d.name} (green).`
+        : `Correct — you found ${total === 2 ? 'both' : 'all ' + total} stereocenters in ${d.name} (green).`;
+    } else {
+      const parts = [`you found ${found} of ${total}`];
+      if(missed) parts.push(`missed ${missed} (dashed orange ring${missed === 1 ? '' : 's'})`);
+      if(extra) parts.push(`marked ${extra} atom${extra === 1 ? '' : 's'} that ${extra === 1 ? 'is' : 'are'} not a stereocenter (red)`);
+      document.getElementById('quiz-feedback').textContent = `Not quite — ${d.name} has ${total} stereocenter${plural}: ${parts.join(', ')}.`;
+    }
+    countEl.textContent = '';
+    showExplanation(q, null, isRight);
+    document.getElementById('quiz-add-bank').disabled = false;
+  });
+  redraw();
+}
+
 function renderQuiz(){
   const {type, drug, correct, options} = currentQuiz;
+  // Every showing is a fresh attempt. Retaking a quiz set shows the same
+  // question objects again, so clear what the last attempt left behind:
+  // otherwise a tap question would show its answer and refuse a new one, and
+  // "I'm guessing" would change the old attempt's saved answer.
+  currentQuiz.answered = false;
+  currentQuiz.logEntry = null;
   document.getElementById('quiz-next').textContent = takingQuizSet
     ? (quizSetIndex + 1 >= quizSet.length ? 'Finish quiz →' : 'Next question →')
     : 'New question →';
@@ -1777,6 +1925,10 @@ function renderQuiz(){
     stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>How many ${propName} does this molecule have?</b><span class="stem-note">${HBOND_DEFS[currentQuiz.property]}</span>`;
   } else if(type==='stereo'){
     stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>How many stereocenters does this molecule have?</b><span class="stem-note">${STEREO_DEF}</span>`;
+  } else if(type==='stereotap'){
+    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Tap (or click) every stereocenter in this structure, then check your answer.</b><span class="stem-note">${STEREO_DEF} Tap a marked atom again to unmark it.</span>`;
+  } else if(type==='isomers'){
+    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>How many stereoisomers are possible for this structure, counting ${escHtml(drug.name)} itself?</b><span class="stem-note">${ISOMER_DEF}</span>`;
   } else if(type==='ro5'){
     stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Does this molecule violate Lipinski's Rule of Five? If so, which criterion?</b>`;
   } else if(type==='degree'){
@@ -1787,7 +1939,7 @@ function renderQuiz(){
     stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Click on the ${escHtml(correct)} in this structure.</b>`;
   }
   if(currentQuiz.isRetry) stem.innerHTML = `<span class="retry-tag">↻ A question you missed earlier</span><br>` + stem.innerHTML;
-  document.getElementById('quiz-struct').innerHTML = type==='stereo'
+  document.getElementById('quiz-struct').innerHTML = (type==='stereo' || type==='stereotap' || type==='isomers')
     ? structSvgWithStereoDots(drug, false)
     : type==='basicn'
     ? structSvgWithLetterDots(drug, currentQuiz.letterData, null)
@@ -1802,6 +1954,14 @@ function renderQuiz(){
     document.getElementById('quiz-feedback').textContent = "";
     document.getElementById('quiz-add-bank').disabled = true;
     attachLocateClickHandler();
+    return;
+  }
+  if(type==='stereotap'){
+    // "Check" comes first so keyboard and automated checks reach it first
+    optBox.innerHTML = `<div class="tap-tools"><button class="btn" id="tap-check">Check my answer</button><button class="btn ghost" id="tap-clear">Clear marks</button><span class="tap-count" id="tap-count" role="status"></span></div>`;
+    document.getElementById('quiz-feedback').textContent = "";
+    document.getElementById('quiz-add-bank').disabled = true;
+    attachStereoTapHandler();
     return;
   }
   optBox.innerHTML = type==='basicn'
@@ -1843,6 +2003,9 @@ function renderQuiz(){
         feedback = isRight
           ? `Correct — ${drug.name} has ${correct} stereocenter${correct==='1'?'':'s'} (marked above).`
           : `Not quite — ${drug.name} has ${correct} stereocenter${correct==='1'?'':'s'} (marked above).`;
+      } else if(type==='isomers'){
+        document.getElementById('quiz-struct').innerHTML = structSvgWithIsomerMarks(drug);
+        feedback = `${isRight ? 'Correct' : 'Not quite'} — ${isomerSummary(drug)} (marked above).`;
       } else if(type==='ro5'){
         const stats = `MW ${drug.mw}, LogP ${drug.logp}, HBD ${drug.hbd}, HBA ${drug.hba}`;
         feedback = isRight
@@ -1903,6 +2066,12 @@ function stemTextFor(q){
   if(q.type === 'stereo'){
     return `How many stereocenters does ${q.drug.name} (${q.drug.brand}) have?`;
   }
+  if(q.type === 'stereotap'){
+    return `Circle every stereocenter in ${q.drug.name} (${q.drug.brand}).`;
+  }
+  if(q.type === 'isomers'){
+    return `How many stereoisomers are possible for the structure of ${q.drug.name} (${q.drug.brand}), counting the drug itself?`;
+  }
   if(q.type === 'ro5'){
     return `Does ${q.drug.name} (${q.drug.brand}) violate Lipinski's Rule of Five? If so, which criterion?`;
   }
@@ -1927,6 +2096,9 @@ function answerLineFor(q, n){
   if(q.type === 'locate'){
     return `${n}. ${q.correct || q.answerText} (free-response — no lettered choice for this question type)`;
   }
+  if(q.type === 'stereotap'){
+    return `${n}. ${stereotapAnswerText(q.drug)} (free-response — no lettered choice for this question type)`;
+  }
   if(q.type === 'acidbase'){
     const idx = q.options.indexOf(q.correct);
     return `${n}. ${letters[idx]} — ${abDisplayLabel(q.correct)} (${q.pka})`;
@@ -1944,6 +2116,7 @@ function answerLineFor(q, n){
   let displayCorrect = q.correct;
   if(q.type === 'hbond') displayCorrect = `${q.correct} ${q.property==='hbd' ? 'H-bond donors' : 'H-bond acceptors'}`;
   if(q.type === 'stereo') displayCorrect = `${q.correct} stereocenter${q.correct==='1'?'':'s'}`;
+  if(q.type === 'isomers') displayCorrect = isomerSummary(q.drug);
   if(q.type === 'basicn'){
     const info = (q.letterData || []).find(c => c.letter === q.correct);
     displayCorrect = `Nitrogen ${q.correct}` + (info ? ` — ${info.label}` : '');
@@ -2163,6 +2336,10 @@ document.getElementById('quiz-add-bank').addEventListener('click', ()=>{
     bank.push({type:'quiz-hbond', name:drug.name, brand:drug.brand, cls:drug.class, property:propName, answer:correct, options, formula:drug.formula, mw:drug.mw, smiles:drug.smiles});
   } else if(type==='stereo'){
     bank.push({type:'quiz-stereo', name:drug.name, brand:drug.brand, cls:drug.class, answer:correct, options, formula:drug.formula, mw:drug.mw, smiles:drug.smiles});
+  } else if(type==='stereotap'){
+    bank.push({type:'quiz-stereotap', name:drug.name, brand:drug.brand, cls:drug.class, answer:correct, formula:drug.formula, mw:drug.mw, smiles:drug.smiles});
+  } else if(type==='isomers'){
+    bank.push({type:'quiz-isomers', name:drug.name, brand:drug.brand, cls:drug.class, answer:correct, options, formula:drug.formula, mw:drug.mw, smiles:drug.smiles});
   } else if(type==='ro5'){
     bank.push({type:'quiz-ro5', name:drug.name, brand:drug.brand, cls:drug.class, answer:correct, options, mw:drug.mw, logp:drug.logp, hbd:drug.hbd, hba:drug.hba, formula:drug.formula, smiles:drug.smiles});
   } else if(type==='degree'){
@@ -2198,12 +2375,14 @@ function renderBankPanel(){
       if(b.type==='quiz-acidbase') sub = `${b.label} — ${b.acidBase}`;
       else if(b.type==='quiz-hbond') sub = `${b.property}: ${b.answer}`;
       else if(b.type==='quiz-stereo') sub = `stereocenters: ${b.answer}`;
+      else if(b.type==='quiz-stereotap') sub = `tap ${b.answer} stereocenter${b.answer==='1'?'':'s'}`;
+      else if(b.type==='quiz-isomers') sub = `stereoisomers: ${b.answer}`;
       else if(b.type==='quiz-ro5') sub = RO5_CRITERIA[b.answer];
       else if(b.type==='quiz-degree') sub = `${b.label} — ${b.answer}`;
       else if(b.type==='quiz-basicn') sub = `most basic: N${b.answer}`;
       else if(b.type==='quiz-locate') sub = `click: ${b.answer}`;
       else sub = b.label;
-      const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : '';
+      const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-stereotap' ? '· Tap stereo' : b.type==='quiz-isomers' ? '· Isomers' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : '';
       return `<div class="bank-row">
       <div class="info"><b>${escHtml(b.name)}</b> — ${escHtml(sub)}<br><span>${escHtml(b.brand)} · ${escHtml(b.cls)} ${tag}</span></div>
       <button class="rm" data-i="${i}">remove</button>
@@ -2257,6 +2436,16 @@ function bankEntryToQuizData(b){
     return {drug, stem, options: b.options, correctIdx: b.options.map(String).indexOf(String(b.answer)),
       answerText: `${b.answer} stereocenter${b.answer==='1'?'':'s'}`, highlightLabel: null};
   }
+  if(b.type === 'quiz-stereotap'){
+    const stem = `Circle every stereocenter in ${b.name} (${b.brand}).`;
+    return {drug, type:'stereotap', stem, options: [], correctIdx: -1,
+      answerText: drug ? stereotapAnswerText(drug) : `${b.answer} stereocenter${b.answer==='1'?'':'s'}`, highlightLabel: null};
+  }
+  if(b.type === 'quiz-isomers'){
+    const stem = `How many stereoisomers are possible for the structure of ${b.name} (${b.brand}), counting the drug itself?`;
+    return {drug, stem, options: b.options, correctIdx: b.options.map(String).indexOf(String(b.answer)),
+      answerText: drug && drug.stereoisomers ? isomerSummary(drug) : `${b.answer} stereoisomers`, highlightLabel: null};
+  }
   if(b.type === 'quiz-ro5'){
     const stem = `Does ${b.name} (${b.brand}) violate Lipinski's Rule of Five? If so, which criterion?`;
     const stats = `MW ${b.mw}, LogP ${b.logp}, HBD ${b.hbd}, HBA ${b.hba}`;
@@ -2289,6 +2478,10 @@ function buildExportText(){
       s += `\n   Question: How many ${b.property} does this molecule have?\n   Answer choices: ${b.options.join(" / ")}\n   Correct answer: ${b.answer}`;
     } else if(b.type==='quiz-stereo'){
       s += `\n   Question: How many stereocenters does this molecule have?\n   Answer choices: ${b.options.join(" / ")}\n   Correct answer: ${b.answer}`;
+    } else if(b.type==='quiz-stereotap'){
+      s += `\n   Question: Circle every stereocenter in this structure.\n   Answer: ${b.answer} stereocenter${b.answer==='1'?'':'s'}`;
+    } else if(b.type==='quiz-isomers'){
+      s += `\n   Question: How many stereoisomers are possible for this structure, counting the drug itself?\n   Answer choices: ${b.options.join(" / ")}\n   Correct answer: ${b.answer}`;
     } else if(b.type==='quiz-ro5'){
       s += `\n   Question: Does this molecule violate Lipinski's Rule of Five? If so, which criterion?\n   Stats: MW ${b.mw}, LogP ${b.logp}, HBD ${b.hbd}, HBA ${b.hba}\n   Answer: ${RO5_CRITERIA[b.answer]}`;
     } else if(b.type==='quiz-degree'){
@@ -2328,7 +2521,9 @@ async function exportBankToDocx(){
       const pngBytes = await svgToPngBytes(svgStr);
       imageFiles.push({name:`word/media/image${i+1}.png`, data:pngBytes});
       questions.push({stem: qd.stem, options: qd.options, imageRelId: i+1});
-      answerLines.push(`${i+1}. ${letters[qd.correctIdx]} — ${qd.answerText}`);
+      answerLines.push(qd.correctIdx >= 0
+        ? `${i+1}. ${letters[qd.correctIdx]} — ${qd.answerText}`
+        : `${i+1}. ${qd.answerText} (free-response — no lettered choice for this question type)`);
     }
     btn.textContent = 'Assembling document…';
     const documentXml = buildDocumentXml('Medicinal Chemistry Question Bank', questions, answerLines);
@@ -2379,6 +2574,7 @@ const QUIZ_CAT_NAMES = {
   'Heterocycle':'Identify heterocycles', 'Functional group':'Identify functional groups',
   acidbase:'Acid / Base', hbond:'H-Bond Count', stereo:'Stereocenters', ro5:'Rule of 5',
   degree:'Degree of Substitution', basicn:'Most Basic Nitrogen', locate:'Click the Group',
+  stereotap:'Tap the Stereocenters', isomers:'Stereoisomer Count',
   stereopairs:'Same or different?',
 };
 function mistakeKey(r){ return [r.kind, r.d.slug, r.m ? r.m.label : (r.property || '')].join('|'); }
@@ -2417,6 +2613,8 @@ function recipeFromMistake(mk){
   }
   if(mk.kind === 'hbond') return {kind:'hbond', d, property:mk.p};
   if(mk.kind === 'basicn' && !d.basicNOptions) return null;
+  if(mk.kind === 'stereotap' && !stereoTapEligible(d)) return null;
+  if(mk.kind === 'isomers' && !d.stereoisomers) return null;
   return {kind:mk.kind, d};
 }
 
@@ -2530,6 +2728,20 @@ const HBOND_DEFS = {
   hba: 'Counted here: O and S atoms (except the OH of acids like –COOH), nitrogens not attached to a C=O or similar group (so amide N’s are not counted), aromatic N without an H, and F. Some courses use the simpler “count every N and O” rule, which can differ by 1–2.',
 };
 const STEREO_DEF = 'Counted here: tetrahedral stereocenters (usually a carbon with four different groups attached), including ones whose R/S configuration is not specified. E/Z double bonds are not counted.';
+const ISOMER_DEF = 'Count each stereocenter and each C=C double bond that can be E or Z. Watch for a molecule made of two identical halves.';
+// e.g. "Treosulfan has 2 stereocenters, but ... : 3 stereoisomers"
+function isomerSummary(d){
+  const s = d.stereoisomers;
+  const parts = [`${s.centers} stereocenter${s.centers === 1 ? '' : 's'}`];
+  if(s.doubleBonds) parts.push(`${s.doubleBonds} E/Z double bond${s.doubleBonds === 1 ? '' : 's'}`);
+  const n = s.centers + s.doubleBonds;
+  if(s.kind === 'meso') return `${d.name} has 2 stereocenters, but its two halves are identical, so (R,S) and (S,R) are the same achiral meso form: 3 stereoisomers, not 2² = 4`;
+  return `${d.name} has ${parts.join(' and ')}: 2${n === 1 ? '¹' : n === 2 ? '²' : n === 3 ? '³' : '⁴'} = ${s.count} stereoisomers`;
+}
+function stereotapAnswerText(d){
+  const n = d.stereocenters.length;
+  return `${n} stereocenter${n === 1 ? '' : 's'}${d.stereocenters.some(pt => pt.chirality !== '?') ? ' (' + d.stereocenters.map(pt => pt.chirality === '?' ? 'unspecified' : pt.chirality).join(', ') + ')' : ''}`;
+}
 const ACIDBASE_TIPS = {
   acidic: 'Acidic groups can give up a proton (H⁺) and become negatively charged.',
   basic: 'Basic groups can pick up a proton (H⁺) and become positively charged.',
@@ -2563,6 +2775,15 @@ function showExplanation(q, chosen, isRight){
     parts.push(HBOND_DEFS[q.property]);
   } else if(q.type === 'stereo'){
     parts.push(STEREO_DEF);
+  } else if(q.type === 'stereotap'){
+    parts.push('Quick ways to rule atoms out: a CH₂ or CH₃ carbon, a carbon in a C=C or C=O, and an aromatic carbon can never be a stereocenter, because they cannot carry four different groups.');
+  } else if(q.type === 'isomers'){
+    parts.push(q.drug.stereoisomers.kind === 'meso'
+      ? 'Normally n stereocenters give up to 2ⁿ stereoisomers. When a molecule is made of two identical halves, the (R,S) and (S,R) combinations are one and the same compound: it has an internal mirror plane, so it is achiral (a meso form). That leaves 3 instead of 4.'
+      : 'Each stereocenter can be R or S, and each E/Z double bond can be E or Z, so n of them give 2ⁿ combinations. The drug is one of these. ' +
+        (q.drug.stereoisomers.count === 2
+          ? (q.drug.stereoisomers.centers ? 'The other is its enantiomer (mirror image).' : 'The other is its E/Z isomer, a diastereomer.')
+          : q.drug.stereoisomers.centers ? 'The others are its enantiomer and its diastereomers.' : 'The others are its diastereomers.'));
   } else if(q.type === 'ro5'){
     const d = q.drug;
     const rows = [
@@ -2927,6 +3148,12 @@ document.getElementById('drug-count').textContent = DRUGS.length;
 if(Array.isArray(prefs.cats)){
   const valid = prefs.cats.filter(c => QUIZ_CAT_NAMES[c]);
   if(valid.length) selectedCategories = new Set(valid);
+  // Question types added since this student's settings were saved start
+  // switched on, like they do for a new student. (Saved settings from before
+  // knownCats existed knew only the original question types.)
+  const known = Array.isArray(prefs.knownCats) ? prefs.knownCats
+    : ['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereopairs'];
+  Object.keys(QUIZ_CAT_NAMES).forEach(c => { if(c !== 'stereopairs' && !known.includes(c)) selectedCategories.add(c); });
 }
 syncCategoryButtons();
 if(prefs.deck){

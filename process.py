@@ -2,6 +2,8 @@ import json, sys, re, csv
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, Descriptors, rdMolDescriptors, Lipinski, FindMolChiralCenters, Crippen
 from rdkit.Chem.Draw import rdMolDraw2D
+from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers, StereoEnumerationOptions
+import statistics
 
 DRUGS_CSV = "drugs.csv"
 PATTERNS_CSV = "patterns.csv"
@@ -264,6 +266,119 @@ for label, cat, smarts, acid_base, pka in PATTERNS:
         continue
     compiled.append((label, cat, q, acid_base, pka))
 
+def mirror_image(mol):
+    """Return a copy with every tetrahedral center inverted (E/Z bonds are unchanged by reflection)."""
+    m = Chem.Mol(mol)
+    for atom in m.GetAtoms():
+        tag = atom.GetChiralTag()
+        if tag == Chem.ChiralType.CHI_TETRAHEDRAL_CW:
+            atom.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
+        elif tag == Chem.ChiralType.CHI_TETRAHEDRAL_CCW:
+            atom.SetChiralTag(Chem.ChiralType.CHI_TETRAHEDRAL_CW)
+    return m
+
+# Drugs left out of "How many stereoisomers?" although the rules allow them.
+NO_ISOMER_COUNT = {
+    # Its cyanoacrylamide C=C switches between E and Z in the body (reversible
+    # thiol addition) and the drug is registered as an E/Z mixture.
+    "Rilzabrutinib",
+}
+
+def ring_systems(mol):
+    """Group rings that share at least one atom (fused, bridged or spiro)."""
+    systems = []
+    for ring in mol.GetRingInfo().AtomRings():
+        ring = set(ring)
+        joined = [s for s in systems if s["atoms"] & ring]
+        merged = {"atoms": set(ring), "rings": [ring]}
+        for s in joined:
+            merged["atoms"] |= s["atoms"]
+            merged["rings"] += s["rings"]
+            systems.remove(s)
+        systems.append(merged)
+    return systems
+
+def stereoisomer_count(mol, center_atoms):
+    """How many stereoisomers a drug's constitution allows, for the "How many
+    stereoisomers?" quiz. Returns None when the drug should not be asked about.
+
+    Only clear-cut textbook cases are used:
+      - every stereo element is a tetrahedral CARBON stereocenter (the same atoms
+        the Stereocenters quiz counts) or a non-ring C=C double bond (E/Z);
+        sulfoxides, chiral N/P, C=N bonds and ring double bonds are left out
+      - 1 to 4 stereo elements in total (answers up to 16), with at most one
+        E/Z double bond (long conjugated chains, as in dyes, are left out)
+      - every stereo element is in the drug itself, not in a salt partner such
+        as meglumine
+      - RDKit's count must agree with the 2^n rule, or be the classic meso case
+        (2 stereocenters, 3 stereoisomers because one form is identical to its
+        own mirror image). Ring systems where some combinations are impossible
+        or not chiral (fused/bridged rings, cis/trans-only rings) are skipped.
+      - no two stereocenters share a fused, bridged or spiro ring system, where
+        ring strain can make some combinations impossible (cocaine's bridged
+        rings allow only 8 of the 16 combinations its 4 centers suggest).
+        test_stereo.py double-checks every counted drug by building a 3D model
+        of each isomer.
+    """
+    elements = Chem.FindPotentialStereo(mol)
+    tet = sorted(e.centeredOn for e in elements if e.type == Chem.StereoType.Atom_Tetrahedral)
+    dbl = [e for e in elements if e.type == Chem.StereoType.Bond_Double]
+    if len(tet) + len(dbl) != len(elements):
+        return None  # atropisomers or other unusual stereo elements
+    if tet != sorted(center_atoms) or any(mol.GetAtomWithIdx(i).GetSymbol() != 'C' for i in tet):
+        return None
+    for e in dbl:
+        b = mol.GetBondWithIdx(e.centeredOn)
+        if b.IsInRing() or b.GetBeginAtom().GetSymbol() != 'C' or b.GetEndAtom().GetSymbol() != 'C':
+            return None
+    n = len(tet) + len(dbl)
+    if not 1 <= n <= 4 or len(dbl) > 1:
+        return None
+    fragments = Chem.GetMolFrags(mol)
+    if len(fragments) > 1:
+        main = set(max(fragments, key=len))
+        stereo_atoms = set(tet) | {mol.GetBondWithIdx(e.centeredOn).GetBeginAtomIdx() for e in dbl}
+        if not stereo_atoms <= main:
+            return None
+    for system in ring_systems(mol):
+        if len(system["rings"]) > 1 and sum(i in system["atoms"] for i in tet) > 1:
+            return None
+    flat = Chem.Mol(mol)
+    Chem.RemoveStereochemistry(flat)
+    isomers = {Chem.MolToSmiles(m) for m in
+               EnumerateStereoisomers(flat, options=StereoEnumerationOptions(unique=True))}
+    meso = [s for s in isomers if Chem.MolToSmiles(mirror_image(Chem.MolFromSmiles(s))) == s]
+    count = len(isomers)
+    if count == 2 ** n and not meso:
+        kind = "rule"
+    elif len(tet) == 2 and not dbl and count == 3 and len(meso) == 1:
+        kind = "meso"
+    else:
+        return None
+    return {"count": count, "centers": len(tet), "doubleBonds": len(dbl), "kind": kind,
+            "bonds": [e.centeredOn for e in dbl]}
+
+def tap_safe(mol, center_atoms):
+    """Whether "Tap the Stereocenters" may ask about this drug. It is left out
+    when any counted stereocenter is not a plain "four different groups" atom:
+      - a nitrogen (quaternary or cage N, e.g. quinine N1, ipratropium N+),
+        where textbooks disagree;
+      - an atom with two neighbors that are symmetry-equivalent. This catches
+        cage bridgeheads RDKit miscounts (maralixibat's DABCO N's, the C4 of
+        quinuclidine in aceclidine and solifenacin) and cis/trans ring carbons
+        (glimepiride's 1,4-cyclohexane) that are stereogenic without four
+        different groups, which would contradict the explanation students see.
+    """
+    ranks = list(Chem.CanonicalRankAtoms(mol, breakTies=False, includeChirality=False))
+    for i in center_atoms:
+        atom = mol.GetAtomWithIdx(i)
+        if atom.GetSymbol() != "C":
+            return False
+        neighbor_ranks = [ranks[n.GetIdx()] for n in atom.GetNeighbors()]
+        if len(set(neighbor_ranks)) != len(neighbor_ranks) or atom.GetTotalNumHs() > 1:
+            return False
+    return True
+
 def slugify(name):
     return re.sub(r'[^a-z0-9]+', '_', name.lower()).strip('_')
 
@@ -315,7 +430,27 @@ for name, brand, cls, smi in DRUGS:
     stereo_points = []
     for atom_idx, chirality in stereo_centers:
         pt = drawer.GetDrawCoords(atom_idx)
-        stereo_points.append({"x": round(pt.x, 1), "y": round(pt.y, 1), "chirality": chirality})
+        stereo_points.append({"x": round(pt.x, 1), "y": round(pt.y, 1), "chirality": chirality, "atom": atom_idx})
+
+    # Drawing position of every atom, so "Tap the stereocenters" can snap a tap
+    # to the nearest atom, and how close a tap must be (60% of a typical bond).
+    # A lone ion (Br-, Cl-, Na+...) is null: it can't be a stereocenter, and it
+    # is often drawn right next to one (ipratropium's Br- beside its N+).
+    atom_points = []
+    for atom in mol.GetAtoms():
+        pt = drawer.GetDrawCoords(atom.GetIdx())
+        atom_points.append(None if atom.GetDegree() == 0 else [round(pt.x), round(pt.y)])  # whole units are precise enough for a tap
+    bond_lengths = [((atom_points[b.GetBeginAtomIdx()][0] - atom_points[b.GetEndAtomIdx()][0]) ** 2 +
+                     (atom_points[b.GetBeginAtomIdx()][1] - atom_points[b.GetEndAtomIdx()][1]) ** 2) ** 0.5
+                    for b in mol.GetBonds()]
+    tap_radius = round(0.6 * statistics.median(bond_lengths), 1) if bond_lengths else 10.0
+
+    isomers = None if name in NO_ISOMER_COUNT else stereoisomer_count(mol, [i for i, _ in stereo_centers])
+    if isomers:
+        # where to mark each E/Z double bond: the middle of the bond
+        isomers["bonds"] = [{"x": round((atom_points[b.GetBeginAtomIdx()][0] + atom_points[b.GetEndAtomIdx()][0]) / 2, 1),
+                             "y": round((atom_points[b.GetBeginAtomIdx()][1] + atom_points[b.GetEndAtomIdx()][1]) / 2, 1)}
+                            for b in (mol.GetBondWithIdx(i) for i in isomers["bonds"])]
 
     basic_n_options = None
     all_n_candidates = basic_n_candidates(mol)
@@ -361,6 +496,10 @@ for name, brand, cls, smi in DRUGS:
         "hbdAtoms": hbd_points,
         "hbaAtoms": hba_points,
         "stereocenters": stereo_points,
+        "atoms": atom_points,
+        "tapRadius": tap_radius,
+        "tapSafe": tap_safe(mol, [i for i, _ in stereo_centers]),
+        "stereoisomers": isomers,
         "basicNOptions": basic_n_options,
         "slug": slug,
         "matches": matched,

@@ -5,6 +5,7 @@ A free practice website for core medicinal chemistry skills. Students look at th
 - naming heterocycles and functional groups
 - deciding whether a group is acidic, basic, or neutral
 - counting hydrogen-bond donors/acceptors and stereocenters
+- finding each stereocenter by tapping it, and counting possible stereoisomers
 - applying Lipinski's Rule of Five
 - primary / secondary / tertiary amines and alcohols
 - picking the most basic nitrogen
@@ -21,7 +22,7 @@ The whole site is a single file, `index.html`. It needs no server, no logins, an
 | **Browse** | Every drug in the set. Click a group on the left to see every drug that contains it, highlighted. |
 | **Learn** | Flashcards: name the highlighted group, flip, and rate yourself. Cards you're still learning come back more often. |
 | **Quiz Me** | Practice questions with an explanation after every answer. Students can mark an answer as a guess, review questions they missed, or build a 5–25 question quiz set. |
-| **Same or different?** | Guided stereochemistry practice: compare rotated structures, identify enantiomers or diastereomers, and select which numbered centers have opposite configurations. |
+| **Same or different?** | Guided stereochemistry practice in six levels: compare rotated structures, identify enantiomers or diastereomers, and select which numbered centers (or double bonds) have opposite configurations. Later levels cover cis/trans rings, E/Z double bonds and meso compounds. |
 | **My Progress** | A dashboard showing mastery by question type, the groups they struggle with (with a one-click "Practice these" button), a 14-day activity chart, and a list of questions to review. |
 | **Question Bank** | Students save questions here and download them as a Word document. |
 
@@ -143,16 +144,39 @@ If a check fails, click **Details** next to it to see why.
 - **H-bond donors:** each N, O, or S atom with at least one H attached.
 - **H-bond acceptors:** O and S atoms (except the OH of acids), nitrogens not attached to a C=O-type group, aromatic N without an H, and F. This can run 1–2 higher than the simpler "count every N and O" rule. Students see this definition with every question.
 - **Stereocenters:** tetrahedral stereocenters only, including unspecified ones. E/Z double bonds aren't counted.
+- **Tap the Stereocenters:** uses the same stereocenters. A tap snaps to the nearest atom; the answer is right only when every stereocenter, and nothing else, is marked. About 200 drugs are asked. Left out:
+  - drugs with more than 8 stereocenters, drawn too small to tap accurately on a phone (7 very large molecules), or drawn with another atom almost on top of a stereocenter (3 drugs);
+  - drugs with a stereocenter that isn't a plain "carbon with four different groups": sulfoxide S, phosphorus and nitrogen centers, cage bridgeheads (RDKit wrongly counts maralixibat's cage nitrogens and the quinuclidine C4 of aceclidine and solifenacin), and cis/trans ring carbons such as glimepiride's. The explanation students see after answering teaches the four-different-groups test, and these would contradict it.
+- **Stereoisomer Count:** *n* stereocenters plus E/Z double bonds give 2ⁿ stereoisomers. RDKit lists every possible stereoisomer to confirm the count. A drug is only asked about when the answer is clear-cut:
+  - every stereocenter is a carbon (no sulfoxides or chiral N/P);
+  - each double bond is an ordinary C=C outside a ring, with at most one per drug;
+  - there are 1 to 4 stereo elements in all;
+  - no two stereocenters share a fused, bridged or spiro ring system, where strain can rule out some combinations (cocaine's 4 centers allow only 8 of 16);
+  - every stereo element is in the drug itself, not in a salt partner;
+  - not rilzabrutinib, whose cyanoacrylamide double bond switches between E and Z in the body (it is registered as an E/Z mixture).
+
+  The only exception to 2ⁿ that is asked about is the classic meso case: two identical halves, so (R,S) and (S,R) are one achiral compound and there are 3 stereoisomers, not 4 (Iomeprol, Vorasidenib and Treosulfan). `test_stereo.py` double-checks every count by building a 3D model of each stereoisomer. 150 drugs qualify.
 - **Most basic nitrogen:** a rule-of-thumb ranking, not a calculated pKa. Each nitrogen is scored by roughly the pKa of its conjugate acid (for example, simple amine ≈ 10, imidazole ≈ 6, pyridine ≈ 5). A question is only created when the winning nitrogen is **genuinely basic** (at least pyridine-like) **and** clearly more basic than every other marked nitrogen. Nitrogens with no available lone pair (amide, quaternary or pyridinium, nitro, nitrile), with a delocalized one (aniline, enamine, imine), or in an electron-poor ring (isoxazole, purine, rings carrying a halogen or C=O) never win. Guanidines and amidines are skipped because their charge is shared across several nitrogens. The wording students see after answering comes from `classify_nitrogen()` in `process.py`. `validate.py` stops the build if a non-basic nitrogen is ever marked as the correct answer.
 
 ## Same or different? stereochemistry activity
 
-The activity uses six curated acyclic molecules with one or two tetrahedral stereocenters. The 15 structure pairs are reused across three levels (6, 6, and 9 questions). Symmetry, meso compounds, E/Z geometry, and 3D visualization are outside this first version.
+The activity has six levels (46 structure pairs in all). Each level uses small practice molecules, not drugs:
 
-Students select a relationship and which numbered centers have opposite configurations, then check both together. Feedback explains the relationship and each center's R/S configuration; students can reveal R/S annotations on the drawings. Rotations are performed on coordinates without reflecting the structures. Numbers identify corresponding centers, not CIP priorities.
+| Level | Pairs | What it practices |
+|---|---|---|
+| 1 · Same or different? | 6 | One stereocenter: same molecule or not |
+| 2 · Identical or enantiomers? | 6 (same pairs as level 1) | One stereocenter: name the relationship |
+| 3 · Two stereocenters | 9 | Identical, enantiomers or diastereomers |
+| 4 · Rings: cis and trans | 9 | Two stereocenters in a ring; changing one switches cis ↔ trans (diastereomers) |
+| 5 · Double bonds: E and Z | 10 | E/Z isomers are diastereomers; a mirror image changes R/S but never E/Z; E/Z can disagree with cis/trans (2-chlorobut-2-ene) |
+| 6 · Meso compounds | 12 | Recognize a meso form (identical to its own mirror image); why there are 3 stereoisomers, not 4 |
+
+Students select a relationship and which numbered centers (or double bonds) have opposite configurations, then check both together. Level 6 asks for the relationship only: in a symmetric molecule the two centers can't be told apart, so "which center changed" has no single answer. Feedback explains the relationship and each center's R/S (or each double bond's E/Z) label; students can reveal the labels on the drawings. Rotations are performed on coordinates without reflecting the structures. Numbers identify corresponding centers or double bonds, not CIP priorities.
+
+Nobody types in the answers. For each pair, `stereo.py` says only which centers or double bonds to flip. RDKit then works out the relationship by comparing the two structures. It also confirms that each drawing, read back from its coordinates and wedges, is the intended stereoisomer. A small list of expected answers in `stereo.py` is a second check: if RDKit and the list ever disagree, `stereo.py` stops with an error.
 
 Classification results appear in My Progress and its existing backup/export. Hinted answers are recorded as assisted, using the existing half-credit mastery policy. Center selections receive feedback but do not affect the classification score. These exercises are separate from Quiz Me sets, the automatic review list, and the question bank.
 
 `stereo.py` generates and checks the bank using RDKit; `stereo.json` contains the generated structures and answer data. After editing the curated molecules, run `python stereo.py`. For interface-only edits, change `stereo_activity.html` or `stereo_activity.js`, then run `python build.py`. The build embeds all activity files into `index.html`, keeping the app usable offline without additional runtime dependencies.
 
-Validation: `python -m unittest test_stereo.py`, `node test_stereo_activity.cjs`, and `python validate.py`.
+Validation: `python -m unittest test_stereo.py` (takes about a minute, because it builds a 3D model of every counted stereoisomer), `node test_stereo_activity.cjs`, and `python validate.py`.
