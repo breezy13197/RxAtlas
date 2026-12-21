@@ -237,6 +237,12 @@ def main():
             warn(f"{d['name']}: an amine nitrogen was left out of its stereocenters",
                  "Check that this nitrogen really can't be a stereocenter (it isn't one only if "
                  "it flips rapidly or is tied to another stereocenter, as in quinine).")
+    # Adamantane bridgeheads are left out of the stereocenters (process.py
+    # find_stereocenters). Checked for vildagliptin; a new drug needs a look.
+    for d in drugs:
+        if d.get("adamantane") and d["name"] != "Vildagliptin":
+            warn(f"{d['name']}: adamantane bridgehead(s) were left out of its stereocenters",
+                 "Check that none of them is a real stereocenter in this drug.")
     isomer_drugs = [d for d in drugs if d.get("stereoisomers")]
     meso = [d["name"] for d in isomer_drugs if d["stereoisomers"]["kind"] == "meso"]
     if meso:
