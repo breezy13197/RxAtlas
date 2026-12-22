@@ -61,7 +61,7 @@ Sulfonylurea,Functional group,NC(=O)NS(=O)(=O),acidic,N-H pKa ~5-6
 Guanidine,Functional group,NC(=N)N,basic,"pKaH ~13.6 — strongest common organic base, protonated at all physiological pH"
 Amidine,Functional group,[N;!$(NC=O)]C(=N)[#6],basic,pKaH ~12
 Nitrile,Functional group,C#N,neutral,non-ionizable
-Nitro group,Functional group,[N+](=O)[O-],neutral,non-ionizable
+Nitro group,Functional group,[N+;!$([N+]O[#6])](=O)[O-],neutral,non-ionizable
 Hydrazide/hydrazine,Functional group,NN,basic,hydrazine pKaH ~8; hydrazides are much weaker bases
 Ether,Functional group,[#6][OX2H0;!$(OC=O)][#6],neutral,non-ionizable
 Phenol,Functional group,c[OH],acidic,pKa ~10

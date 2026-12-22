@@ -10,7 +10,7 @@ Clopidogrel,Plavix,Antiplatelet (also thiophene),COC(=O)C(c1ccccc1Cl)N1CCc2sccc2
 Niacin,Niacor,Vitamin B3 / lipid-lowering,OC(=O)c1cccnc1
 Pyridoxine,Vitamin B6,Vitamin,Cc1ncc(CO)c(CO)c1O
 Sulfasalazine,Azulfidine,IBD / DMARD,OC(=O)c1cc(/N=N/c2ccc(C(=O)Nc3ccccn3)cc2)ccc1O
-Nicorandil,Ikorel,Anti-anginal,CNC(=O)COC(=O)c1cccnc1
+Nicorandil,Ikorel,Anti-anginal,O=C(NCCO[N+](=O)[O-])c1cccnc1
 Disopyramide,Norpace,Antiarrhythmic,CCC(c1ccccn1)(C(N)=O)CCN(C(C)C)C(C)C
 Sulfadiazine,generic,Antibacterial (sulfonamide),Nc1ccc(cc1)S(=O)(=O)Nc1ncccn1
 Trimethoprim,Proloprim,Antibacterial (folate antagonist),COc1cc(Cc2cnc(N)nc2N)cc(OC)c1OC
@@ -26,7 +26,7 @@ Cetirizine,Zyrtec,Antihistamine,OC(=O)COCCN1CCN(CC1)C(c1ccccc1)c1ccc(Cl)cc1
 Trazodone,Desyrel,Antidepressant,Clc1ccc(cc1)N1CCN(CCCN2N=C3C=CC=CN3C2=O)CC1
 Buspirone,Buspar,Anxiolytic,O=C1CC2(CCCC2)CC(=O)N1CCCCN1CCN(CC1)c1ncccn1
 Fluphenazine,Prolixin,Antipsychotic,OCCN1CCN(CCCN2c3ccccc3Sc3ccc(cc23)C(F)(F)F)CC1
-Vortioxetine,Trintellix,Antidepressant,Cc1ccc(cc1SC1CCCCC1)N1CCN(C)CC1
+Vortioxetine,Trintellix,Antidepressant,Cc1ccc(Sc2ccccc2N2CCNCC2)c(C)c1
 Meclizine,Antivert,Antihistamine,Cc1cccc(CN2CCN(CC2)C(c2ccccc2)c2ccc(Cl)cc2)c1
 Praziquantel,Biltricide,Anthelmintic,O=C4N2C(c1c(cccc1)CC2)CN(C(=O)C3CCCCC3)C4
 Haloperidol,Haldol,Antipsychotic,OC1(CCN(CCCC(=O)c2ccc(F)cc2)CC1)c1ccc(Cl)cc1
@@ -52,7 +52,7 @@ Antipyrine,Phenazone,Analgesic/antipyretic,CN1C(=O)C(C)=C(C)N1c1ccccc1
 Allopurinol,Zyloprim,Antigout (pyrazolopyrimidine),O=c1[nH]cnc2[nH]ncc12
 Fezolinetant,Veozah,Menopause vasomotor sx,C[C@@H]1C2=NN=C(N2CCN1C(=O)C3=CC=C(C=C3)F)C4=NC(=NS4)C
 Fluconazole,Diflucan,Antifungal,OC(Cn1cncn1)(Cn1cncn1)c1ccc(F)cc1F
-Itraconazole,Sporanox,"Antifungal (also piperazine, triazolone)",CCC(C)n1nnc(n1)N1CCN(CC1)c1ccc(cc1)N1CCC(CC1)OCC1COC(Cn2cncn2)(O1)c1ccc(Cl)cc1Cl
+Itraconazole,Sporanox,"Antifungal (also piperazine, triazolone)",CCC(C)n1ncn(-c2ccc(N3CCN(c4ccc(OCC5COC(Cn6cncn6)(c6ccc(Cl)cc6Cl)O5)cc4)CC3)cc2)c1=O
 Voriconazole,Vfend,Antifungal,CC(c1ncncc1F)C(O)(Cn1cncn1)c1ccc(F)cc1F
 Alprazolam,Xanax,Anxiolytic (triazolobenzodiazepine),Cc1nnc2CN=C(c3ccccc3)c3cc(Cl)ccc3-n12
 Anastrozole,Arimidex,Aromatase inhibitor (also nitrile),CC(C)(C#N)c1cc(cc(c1)Cn1cncn1)C(C)(C)C#N
@@ -105,7 +105,7 @@ Zonisamide,Zonegran,Anticonvulsant (also sulfonamide),NS(=O)(=O)Cc1noc2ccccc12
 Risperidone,Risperdal,"Antipsychotic (also piperidine, pyrimidinone)",Cc1nc2n(c(=O)c1CCN1CCC(CC1)C1=NOc3cc(F)ccc31)CCCC2
 Linezolid,Zyvox,Antibacterial (also oxazolidinone),CC(=O)NCC1CN(c2ccc(N3CCOCC3)c(F)c2)C(=O)O1
 Timolol,Timoptic,Beta blocker,CC(C)(C)NCC(O)COc1nsnc1N1CCOCC1
-Aprepitant,Emend,Antiemetic (also triazolone),CC(c1cc(C(F)(F)F)cc(C(F)(F)F)c1)O[C@@H]2OCCN(CN3C=NC(=O)N3)[C@H]2c4ccc(F)cc4
+Aprepitant,Emend,Antiemetic (also triazolone),C[C@@H](O[C@H]1OCCN(Cc2n[nH]c(=O)[nH]2)[C@H]1c1ccc(F)cc1)c1cc(C(F)(F)F)cc(C(F)(F)F)c1
 Moclobemide,Manerix,MAOI antidepressant (also amide),Clc1ccc(cc1)C(=O)NCCN2CCOCC2
 Nitrofurantoin,Macrobid,Antibacterial (also hydantoin),O=C1CN(/N=C/c2ccc([N+](=O)[O-])o2)C(=O)N1
 Furosemide,Lasix,"Loop diuretic (also sulfonamide, carboxylic acid)",NS(=O)(=O)c1cc(C(=O)O)c(NCc2ccco2)cc1Cl

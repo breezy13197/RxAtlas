@@ -728,6 +728,13 @@ for name, brand, cls, smi in DRUGS:
     basic_n_options = None
     all_n_candidates = basic_n_candidates(mol)
     eligible, top_candidate = basic_n_eligible(all_n_candidates)
+    # Not asked when the winner is weakened by something its score doesn't see: a
+    # drug listed in UNCLEAR_RINGS, or a quaternary N in the same ring (maralixibat).
+    if eligible and (any(drug == name for drug, _ in UNCLEAR_RINGS) or
+                     any(top_candidate['idx'] in ring and
+                         any(mol.GetAtomWithIdx(i).GetFormalCharge() > 0 and mol.GetAtomWithIdx(i).GetSymbol() == 'N' for i in ring)
+                         for ring in mol.GetRingInfo().AtomRings())):
+        eligible = False
     if eligible:
         chosen = pick_diverse_candidates(all_n_candidates, top_candidate)
         basic_n_options = []
