@@ -2692,7 +2692,7 @@ document.getElementById('quiz-guess').addEventListener('click', ()=>{
 // so students can see why a number may differ from their notes.
 const HBOND_DEFS = {
   hbd: 'Counted here: each N, O, or S atom that carries at least one H (an –NH₂ counts once, not twice).',
-  hba: 'Counted here: O atoms (except the OH of acids like –COOH), S atoms (except the S in an S=O group), nitrogens not attached to a C=O or similar group (so amide N’s are not counted), and aromatic N without an H. Nitrogens with a + charge are not counted, and neither is F. Some courses use the simpler “count every N and O” rule, which often gives a slightly higher number.',
+  hba: 'Counted: O, S and N atoms, including alcohol and phenol OH. Not counted: an OH or N attached to C=O, S=O or P=O (acids, amides, sulfonamides), an N single-bonded to a C=N outside a ring (guanidines), the S of an S=O group, aromatic N–H, N with a + charge, and F. Exception: in an aromatic ring, an N without an H counts even next to a C=O (as in caffeine). Some courses count every N and O, which often gives a slightly higher number.',
 };
 const STEREO_DEF = 'Counted here: atoms with four different groups attached (usually carbon; a lone pair can be one of the four, as on a sulfoxide S), whether or not R/S is shown. Not counted: ring atoms whose two ring paths are identical (as in a 1,4-disubstituted cyclohexane), and E/Z double bonds.';
 // Shown after a stereocenter question on a drug with a quinuclidine or DABCO
