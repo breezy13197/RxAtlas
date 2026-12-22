@@ -482,6 +482,97 @@ def slugify(name):
 
 W, H = 260, 200
 
+def highlight_path(mol, hit, xy):
+    """SVG path for the soft highlight drawn behind one matched group: every
+    bond between two matched atoms, plus the inside of every ring whose atoms
+    all match. It traces the matched atoms themselves, so (unlike a box) it
+    leaves neighboring atoms out. In a few crowded or bridged drawings (cocaine,
+    morphine) another atom is drawn inside the ring; those rings are outlined
+    but not filled, so that atom doesn't look like part of the group."""
+    hit = set(hit)
+    p = lambda i: f"{xy[i][0]:.0f} {xy[i][1]:.0f}"
+    parts, bonded = [], set()
+    for b in mol.GetBonds():
+        i, j = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
+        if i in hit and j in hit:
+            parts.append(f"M{p(i)}L{p(j)}")
+            bonded |= {i, j}
+    parts += [f"M{p(i)}L{p(i)}" for i in sorted(hit - bonded)]  # a lone matched atom: a dot
+    def inside(pt, ring):
+        """Is this point inside the ring as drawn? (counts edge crossings)"""
+        odd = False
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            (ax, ay), (bx, by) = xy[a], xy[b]
+            if (ay > pt[1]) != (by > pt[1]) and pt[0] < (bx - ax) * (pt[1] - ay) / (by - ay) + ax:
+                odd = not odd
+        return odd
+    parts += ["M" + "L".join(p(i) for i in ring) + "Z"
+              for ring in mol.GetRingInfo().AtomRings()
+              if hit.issuperset(ring) and not any(inside(xy[i], ring) for i in xy if i not in hit)]
+    return "".join(parts)
+
+
+# The plain, textbook form of each heterocycle, drawn as a small icon beside its
+# name in the group list. (Icons can't be taken from the drugs themselves: some
+# rings there are unusual versions, such as a pyridazinone for pyridazine.)
+# A group missing from this list simply has no icon.
+PARENT_RINGS = {
+    "Pyridine": "c1ccncc1", "Pyrimidine": "c1cncnc1", "Pyrazine": "c1cnccn1", "Pyridazine": "c1ccnnc1",
+    "Piperidine": "C1CCNCC1", "Piperazine": "C1CNCCN1", "Morpholine": "C1COCCN1", "Pyrrolidine": "C1CCNC1",
+    "Azetidine": "C1CNC1", "Oxetane": "C1COC1", "Oxirane/Epoxide": "C1CO1", "Tetrahydrofuran": "C1CCOC1",
+    "Tetrahydrothiophene": "C1CCSC1", "Aziridine": "C1CN1",
+    "Pyrrole": "c1cc[nH]c1", "Furan": "c1ccoc1", "Thiophene": "c1ccsc1", "Imidazole": "c1c[nH]cn1",
+    "Pyrazole": "c1cn[nH]c1", "Oxazole": "c1cocn1", "Isoxazole": "c1cnoc1", "Thiazole": "c1cscn1", "Isothiazole": "c1cnsc1",
+    "1,2,3-Triazole": "c1c[nH]nn1", "1,2,4-Triazole": "c1nc[nH]n1", "Tetrazole": "c1nnn[nH]1",
+    "1,2,4-Oxadiazole": "c1ncon1", "1,3,4-Oxadiazole": "c1nnco1", "1,2,5-Oxadiazole": "c1cnon1",
+    "1,2,4-Thiadiazole": "c1ncsn1", "1,2,5-Thiadiazole": "c1cnsn1", "1,3,4-Thiadiazole": "c1nncs1",
+    "Indole": "c1ccc2[nH]ccc2c1", "Benzimidazole": "c1ccc2[nH]cnc2c1", "Benzofuran": "c1ccc2occc2c1",
+    "Benzothiophene": "c1ccc2sccc2c1", "Benzoxazole": "c1ccc2ocnc2c1", "Benzothiazole": "c1ccc2scnc2c1",
+    "Benzisoxazole": "c1ccc2oncc2c1", "Benzisothiazole": "c1ccc2sncc2c1",
+    "Quinoline": "c1ccc2ncccc2c1", "Isoquinoline": "c1ccc2cnccc2c1", "Quinazoline": "c1ccc2ncncc2c1",
+    "Quinoxaline": "c1ccc2nccnc2c1", "Purine (xanthine/guanine core)": "c1ncc2nc[nH]c2n1", "Phthalane": "c1ccc2COCc2c1",
+    "beta-Lactam": "O=C1CCN1", "Hydantoin": "O=C1CNC(=O)N1", "Oxazolidinone": "O=C1NCCO1",
+    "Thiazolidinedione": "O=C1CSC(=O)N1", "Barbiturate (pyrimidinetrione)": "O=C1CC(=O)NC(=O)N1",
+    "Benzodiazepine (7-membered N,N)": "O=C1CN=Cc2ccccc2N1",
+}
+
+def ring_icon(smiles):
+    """The drawing for one icon: lines (bonds) and letters (N, O, S)."""
+    mol = Chem.MolFromSmiles(smiles)
+    rdDepictor.Compute2DCoords(mol)
+    pos = mol.GetConformer().GetPositions()
+    x0, x1, y0, y1 = pos[:, 0].min(), pos[:, 0].max(), pos[:, 1].min(), pos[:, 1].max()
+    k = 72 / max(x1 - x0, y1 - y0)
+    q = [(50 + (p[0] - (x0 + x1) / 2) * k, 50 - (p[1] - (y0 + y1) / 2) * k) for p in pos]
+    Chem.Kekulize(mol)
+    line = lambda a, b: f"M{a[0]:.0f} {a[1]:.0f}L{b[0]:.0f} {b[1]:.0f}"
+    d = ""
+    for b in mol.GetBonds():
+        i, j = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
+        d += line(q[i], q[j])
+        if b.GetBondType() == Chem.BondType.DOUBLE:
+            nx, ny = q[j][1] - q[i][1], q[i][0] - q[j][0]
+            size = (nx * nx + ny * ny) ** 0.5
+            nx, ny = nx / size * 8, ny / size * 8
+            home = next((r for r in mol.GetRingInfo().AtomRings() if i in r and j in r), None)
+            if home:  # put the second line on the inside of the ring
+                cx, cy = (sum(q[a][n] for a in home) / len(home) for n in (0, 1))
+                if nx * (cx - q[i][0]) + ny * (cy - q[i][1]) < 0:
+                    nx, ny = -nx, -ny
+            at = lambda t: (q[i][0] + (q[j][0] - q[i][0]) * t + nx, q[i][1] + (q[j][1] - q[i][1]) * t + ny)
+            d += line(at(0.18), at(0.82))
+    letters = [[round(q[a.GetIdx()][0]), round(q[a.GetIdx()][1]), a.GetSymbol()] for a in mol.GetAtoms() if a.GetSymbol() != "C"]
+    return {"d": d, "t": letters}
+
+
+# Every icon must contain the group it stands for, by the same pattern used on the drugs.
+icons = {}
+for label, cat, q, _, _ in compiled:
+    if label in PARENT_RINGS:
+        if not Chem.MolFromSmiles(PARENT_RINGS[label]).HasSubstructMatch(q):
+            sys.exit(f"The icon ring for {label!r} does not match that group's pattern. Check PARENT_RINGS.")
+        icons[label] = ring_icon(PARENT_RINGS[label])
+
 results = []
 errors = []
 svg_by_drug = {}
@@ -509,6 +600,7 @@ for name, brand, cls, smi in DRUGS:
         if not matches:
             continue
         boxes = []
+        xy = {i: (drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())}
         for m in matches:
             xs, ys = [], []
             for idx in m:
@@ -522,6 +614,7 @@ for name, brand, cls, smi in DRUGS:
             "label": label, "category": cat,
             "acidBase": acid_base, "pka": pka,
             "boxes": boxes,
+            "hl": "".join(highlight_path(mol, m, xy) for m in matches),
         })
 
     stereo_centers, cage_bridgeheads, same_groups, amine_n, adamantane = find_stereocenters(mol)
@@ -620,7 +713,7 @@ for n, s in errors:
     print(f"  FAILED: {n} -> {s}", file=sys.stderr)
 
 with open("data.json", "w") as f:
-    json.dump({"drugs": results, "canvas": [W, H]}, f)
+    json.dump({"drugs": results, "canvas": [W, H], "icons": icons}, f)
 
 with open("svgs.json", "w") as f:
     json.dump(svg_by_drug, f)

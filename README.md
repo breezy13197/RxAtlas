@@ -19,11 +19,11 @@ The whole site is a single file, `index.html`. It needs no server, no logins, an
 
 | Tab | What it does |
 |---|---|
-| **Browse** | Every drug in the set. Click a group on the left to see every drug that contains it, highlighted. |
+| **Browse** | Every drug in the set. Pick a group to see every drug that contains it, highlighted. On a laptop, the chosen drug's large structure stays in view beside the list; on a phone it opens in a window. |
 | **Learn** | Flashcards: name the highlighted group, flip, and rate yourself. Cards you're still learning come back more often. |
-| **Quiz Me** | Practice questions with an explanation after every answer. Students can mark an answer as a guess, review questions they missed, or build a 5–25 question quiz set. |
-| **Same or different?** | Guided stereochemistry practice in six levels: compare rotated structures, identify enantiomers or diastereomers, and select which numbered centers (or double bonds) have opposite configurations. Later levels cover cis/trans rings, E/Z double bonds and meso compounds. |
-| **My Progress** | A dashboard showing mastery by question type, the groups they struggle with (with a one-click "Practice these" button), a 14-day activity chart, and a list of questions to review. |
+| **Quiz me** | Practice questions with an explanation after every answer. Students can mark an answer as a guess, review questions they missed, or build a 5–25 question quiz set. |
+| **Same or different?** (on a phone, inside **Quiz**) | Guided stereochemistry practice in six levels: compare rotated structures, identify enantiomers or diastereomers, and select which numbered centers (or double bonds) have opposite configurations. Later levels cover cis/trans rings, E/Z double bonds and meso compounds. |
+| **My progress** | A dashboard showing mastery by question type, the groups they struggle with (with a one-click "Practice these" button), a 14-day activity chart, and a list of questions to review. |
 | **Question Bank** | Students save questions here and download them as a Word document. |
 
 ### Where student progress is saved (and why it matters)
@@ -32,8 +32,8 @@ Progress is saved **only in the student's own web browser** (a browser feature c
 
 - Progress is tied to **one browser on one device**. A student who switches from a laptop to a phone starts fresh on the phone.
 - **Clearing browser history** or using a **private/incognito window** erases it.
-- Students can protect themselves with **My Progress → Download backup**, and load it on any device with **Restore from backup**.
-- If you want proof of practice, students can use **My Progress → Print / save as PDF** and upload the PDF to a Brightspace assignment.
+- Students can protect themselves with **My progress → Download backup**, and load it on any device with **Restore from backup**.
+- If you want proof of practice, students can use **My progress → Print / save as PDF** and upload the PDF to a Brightspace assignment.
 
 ---
 
@@ -133,6 +133,7 @@ If a check fails, click **Details** next to it to see why.
 | `minify_svg.py` | Step 2b: shrinks the structure drawings. |
 | `validate.py` | Step 3: checks the data for problems. |
 | `build.py` | Step 4: produces `index.html`. |
+| `fonts/` | The site's typeface, Nunito, and its free license. `build.py` copies the font into `index.html`, so the page never has to download it from another company. |
 | `data.json`, `svgs.json`, `svgs_min.json` | Intermediate files made by steps 2a–2b. |
 | `requirements.txt` | Lists the Python tools to install (RDKit), pinned to one exact version. |
 | `.nojekyll` | Tells GitHub Pages to publish files as-is. |
@@ -182,7 +183,7 @@ Students select a relationship and which numbered centers (or double bonds) have
 
 Nobody types in the answers. For each pair, `stereo.py` says only which centers or double bonds to flip. RDKit then works out the relationship by comparing the two structures. It also confirms that each drawing, read back from its coordinates and wedges, is the intended stereoisomer. A small list of expected answers in `stereo.py` is a second check: if RDKit and the list ever disagree, `stereo.py` stops with an error.
 
-Classification results appear in My Progress and its existing backup/export. Hinted answers are recorded as assisted, using the existing half-credit mastery policy. Center selections receive feedback but do not affect the classification score. These exercises are separate from Quiz Me sets, the automatic review list, and the question bank.
+Classification results appear in My progress and its existing backup/export. Hinted answers are recorded as assisted, using the existing half-credit mastery policy. Center selections receive feedback but do not affect the classification score. These exercises are separate from Quiz Me sets, the automatic review list, and the question bank.
 
 `stereo.py` generates and checks the bank using RDKit; `stereo.json` contains the generated structures and answer data. After editing the curated molecules, run `python stereo.py`. For interface-only edits, change `stereo_activity.html` or `stereo_activity.js`, then run `python build.py`. The build embeds all activity files into `index.html`, keeping the app usable offline without additional runtime dependencies.
 
