@@ -6,674 +6,522 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Rx Substructure Atlas — Med Chem Practice</title>
 <style>
+  /* Nunito (SIL Open Font License, see fonts/). build.py embeds fonts/nunito.woff2 here. */
+  @font-face{
+    font-family:'Nunito'; font-weight:200 1000; font-style:normal; font-display:swap;
+    src:url(data:font/woff2;base64,__NUNITO_WOFF2__) format('woff2');
+  }
   :root{
-    --ink:#132a2c;
-    --ink-soft:#2a4548;
-    --parchment:#f3ede1;
-    --parchment-deep:#e9e0cd;
-    --paper-line:#d8cdb3;
-    --amber:#c9902f;
-    --amber-deep:#a5741e;
-    --sage:#4f6f52;
-    --sage-soft:#e4ebe0;
-    --clay:#a3483c;
-    --clay-soft:#f1e0dc;
-    --acid:#a3483c;
-    --acid-soft:#f1e0dc;
-    --base:#2e5f7a;
-    --base-soft:#dfeaf0;
-    --white:#fffdf8;
-    --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
-    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Arial, sans-serif;
-    --mono: ui-monospace, SFMono-Regular, 'IBM Plex Mono', Menlo, Consolas, monospace;
+    --ink:#1E3338;          /* text, dark panels, selected group */
+    --ink-soft:#46595D;     /* secondary text */
+    --action:#2450B2;       /* buttons, links, progress bars */
+    --action-deep:#1B3E8C;
+    --linen:#EDE6DA;        /* page background */
+    --soft:#F7F3EC;         /* quiet panels and fields */
+    --faint:#FAF7F2;        /* behind the large structure */
+    --paper-line:#D9CFBE;
+    --honey:#FFD071;        /* the highlighted group */
+    --honey-soft:#FFF0CC;
+    --orange:#B45309;
+    --good:#1D6B62; --good-soft:#D9EFEA;
+    --clay:#B5381C; --clay-soft:#FBE4DD;
+    --blue-soft:#E1E8F8;
+    --acceptor:#6B4E8E;
+    --white:#FFFFFF;
+    --sans:Nunito, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;height:100%;}
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
   body{
-    font-family:var(--sans);
-    background:var(--ink);
-    color:var(--ink);
-    -webkit-font-smoothing:antialiased;
+    font-family:var(--sans); font-size:16px; line-height:1.5; font-weight:500;
+    background:var(--linen); color:var(--ink); -webkit-font-smoothing:antialiased;
   }
-  #app{ display:flex; min-height:100vh; }
+  button,input,select,textarea{ font-family:inherit; color:inherit; }
+  button{ cursor:pointer; }
+  h1,h2,h3{ font-weight:800; line-height:1.2; margin:0; }
+  b,strong{ font-weight:800; }
+  :focus-visible{ outline:3px solid var(--action); outline-offset:2px; }
+  h2[tabindex="-1"]:focus{ outline:none; }
 
-  /* ---------- Sidebar ---------- */
-  #sidebar{
-    width:290px; min-width:290px;
-    background:var(--ink);
-    color:var(--parchment);
-    padding:22px 18px 18px;
-    display:flex; flex-direction:column;
-    height:100vh; position:sticky; top:0; overflow-y:auto;
-  }
-  .brand{
-    font-family:var(--serif); font-size:20px; line-height:1.25;
-    letter-spacing:.2px; color:var(--white); margin-bottom:2px;
-  }
-  .brand em{ color:var(--amber); font-style:normal; }
-  .brand-sub{
-    font-size:11px; text-transform:uppercase; letter-spacing:1.4px;
-    color:#8fa6a3; margin-bottom:18px;
-  }
-  .side-search{
-    width:100%; padding:9px 11px; border-radius:6px; border:1px solid #3a5457;
-    background:#0e2224; color:var(--parchment); font-size:13px; margin-bottom:14px;
-    font-family:var(--sans);
-  }
-  .side-search::placeholder{ color:#6d8886; }
-  .side-search:focus{ outline:2px solid var(--amber); outline-offset:1px; }
-
-  .group-heading{
-    font-size:11px; text-transform:uppercase; letter-spacing:1.3px;
-    color:#7f9997; margin:16px 0 6px; display:flex; justify-content:space-between;
-  }
-  .cat-list{ list-style:none; margin:0; padding:0; }
-  .cat-item{
-    display:flex; align-items:center; justify-content:space-between; gap:8px;
-    padding:6px 8px; border-radius:5px; cursor:pointer; font-size:13.5px;
-    color:#d8e4e2; margin-bottom:1px; border-left:3px solid transparent;
-  }
-  .cat-item:hover{ background:#1c3a3c; }
-  .cat-item .left{ display:flex; align-items:center; gap:7px; min-width:0; }
-  .cat-item.active{ background:#20403f; border-left-color:var(--amber); color:var(--white); font-weight:600; }
-  .cat-item .cnt{
-    font-family:var(--mono); font-size:11px; color:#7f9997; min-width:20px; text-align:right;
-  }
-  .cat-item.active .cnt{ color:var(--amber); }
-  .cat-item.dim{ opacity:.35; }
-
-  #clear-filter{
-    margin-top:14px; background:none; border:1px solid #3a5457; color:#c7d8d6;
-    font-size:12px; padding:7px 10px; border-radius:6px; cursor:pointer; font-family:var(--sans);
-  }
-  #clear-filter:hover{ border-color:var(--amber); color:var(--white); }
-
-  .side-footer{ margin-top:auto; padding-top:16px; font-size:11px; color:#5f7977; line-height:1.5; }
-  .side-footer a{ color:#9fb8b5; }
-
-  /* ---------- Main ---------- */
-  #main{ flex:1; background:var(--parchment); min-height:100vh; display:flex; flex-direction:column; }
-
-  #topbar{
-    padding:20px 30px 14px; border-bottom:1px solid var(--paper-line);
-    display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap;
-  }
-  #topbar h1{
-    font-family:var(--serif); font-weight:400; font-size:24px; margin:0 0 4px; color:var(--ink);
-  }
-  #topbar .sub{ font-size:13px; color:var(--ink-soft); max-width:640px; }
-  #topbar .sub b{ color:var(--amber-deep); }
-
-  .tabs{ display:flex; gap:4px; flex-wrap:wrap; }
+  /* ---------- Header and navigation ---------- */
+  #site-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 28px; padding:18px clamp(16px,3vw,36px) 10px; }
+  .brand{ font-size:21px; font-weight:800; margin-right:auto; }
+  .tabs{ display:flex; flex-wrap:wrap; gap:2px; }
   .tab-btn{
-    font-family:var(--sans); font-size:13px; padding:8px 16px; border-radius:7px 7px 0 0;
-    border:1px solid var(--paper-line); border-bottom:none; background:var(--parchment-deep);
-    color:var(--ink-soft); cursor:pointer;
+    display:flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; border:0; border-radius:14px;
+    background:transparent; font-size:15px; font-weight:700;
   }
-  .tab-btn.active{ background:var(--white); color:var(--ink); font-weight:600; }
-  .tab-count{
-    display:inline-block; background:var(--sage); color:#fff; font-family:var(--mono); font-size:10.5px;
-    border-radius:9px; padding:1px 6px; margin-left:4px; vertical-align:1px;
+  .tab-btn:hover{ background:var(--soft); }
+  .tab-btn.active{ background:var(--ink); color:#fff; }
+  .tab-btn svg, .tab-btn .short{ display:none; }
+  .tab-count, .pill-count{
+    display:inline-block; min-width:22px; padding:0 7px; border-radius:11px; background:var(--action); color:#fff;
+    font-size:13px; line-height:22px; font-weight:700; text-align:center;
   }
+  .pill-count{ background:var(--clay); }
+  .pill-count.zero{ background:var(--linen); color:var(--ink-soft); }
   .tab-count.zero{ display:none; }
 
-  .search-row{
-    padding:14px 30px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
-    border-bottom:1px solid var(--paper-line); background:var(--white);
+  #topbar{
+    display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 40px;
+    padding:18px clamp(16px,3vw,36px) 22px;
   }
-  #drug-search{
-    flex:1; min-width:220px; padding:9px 34px 9px 13px; border-radius:7px; border:1px solid var(--paper-line);
-    font-size:13.5px; font-family:var(--sans); background:var(--parchment); width:100%;
-  }
-  #drug-search:focus{ outline:2px solid var(--amber); outline-offset:1px; }
-  .search-input-wrap{ position:relative; flex:1; min-width:220px; display:flex; }
-  .search-clear-btn{
-    position:absolute; right:8px; top:50%; transform:translateY(-50%);
-    width:20px; height:20px; border-radius:50%; border:none; background:var(--paper-line);
-    color:var(--ink-soft); font-size:14px; line-height:1; cursor:pointer; padding:0;
-    display:flex; align-items:center; justify-content:center;
-  }
-  .search-clear-btn:hover{ background:var(--clay); color:#fff; }
-  .result-count{ font-size:12.5px; color:var(--ink-soft); font-family:var(--mono); white-space:nowrap; }
-  .bank-pill{
-    margin-left:auto; background:var(--sage); color:#fff; font-size:12.5px; padding:8px 14px;
-    border-radius:20px; cursor:pointer; border:none; font-family:var(--sans); font-weight:600;
-    display:flex; align-items:center; gap:7px;
-  }
-  .bank-pill:hover{ background:#3f5c42; }
-  .bank-pill .n{ background:rgba(255,255,255,.25); border-radius:10px; padding:1px 8px; font-family:var(--mono); }
+  #topbar > div{ flex:1 1 420px; min-width:0; }
+  #topbar h1{ font-size:clamp(28px,3.5vw,44px); line-height:1.1; overflow-wrap:anywhere; }
+  #topbar .sub{ font-size:17px; margin-top:8px; max-width:760px; }
+  body:not([data-tab="browse"]) #topbar{ max-width:832px; margin:0 auto; }
+  body[data-tab="quiz"] #topbar{ display:none; }
+  body:not([data-tab="browse"]) #hero-quiz{ display:none; }
+  #content{ padding:0 clamp(16px,3vw,36px) 60px; }
+  body[data-tab="quiz"] #content{ padding-top:16px; }
 
-  #content{ flex:1; padding:22px 30px 60px; overflow-y:auto; }
+  /* shortcuts for keyboard users: they appear only when reached with the Tab key */
+  .skip:not(:focus){ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0; border:0; }
+  .skip:focus{ min-height:44px; margin-bottom:8px; }
+  #viewer-name:focus{ outline:none; }
 
-  .active-filter-banner{
-    display:none; align-items:center; gap:10px; background:var(--white);
-    border:1px solid var(--paper-line); border-left:4px solid var(--amber);
-    padding:12px 16px; border-radius:8px; margin-bottom:18px; font-size:13.5px;
-  }
-  .active-filter-banner.show{ display:flex; }
-  .active-filter-banner b{ font-family:var(--serif); font-size:16px; font-weight:400; }
-  .active-filter-banner .smarts-note{ font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); }
-  .banner-clear-btn{ margin-left:auto; padding:8px 16px; font-size:12.5px; flex:none; white-space:nowrap; }
-
-  /* ---------- Drug grid & cards ---------- */
-  #grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px,1fr)); gap:16px; }
-  .card{
-    background:var(--white); border:1px solid var(--paper-line); border-radius:10px;
-    overflow:hidden; display:flex; flex-direction:column; transition:box-shadow .15s, transform .15s;
-    position:relative; cursor:pointer;
-  }
-  .card:hover{ box-shadow:0 6px 18px rgba(19,42,44,.12); transform:translateY(-2px); }
-  .struct-wrap{
-    position:relative; background:#fffef9; border-bottom:1px solid var(--paper-line);
-    display:flex; align-items:center; justify-content:center;
-    width:100%; aspect-ratio:260/200; height:auto;
-  }
-  .struct-wrap svg{ width:100%; height:100%; display:block; }
-  .hl-box{
-    position:absolute; border:2px dashed var(--amber); border-radius:3px;
-    background:rgba(201,144,47,0.12); pointer-events:none;
-  }
-  .stereo-dot{
-    position:absolute; width:16px; height:16px; border-radius:50%;
-    background:var(--amber); border:2px solid var(--white); transform:translate(-50%,-50%);
-    box-shadow:0 0 0 1.5px var(--amber-deep); pointer-events:none;
-    display:flex; align-items:center; justify-content:center;
-    font-family:var(--mono); font-size:8px; font-weight:700; color:#fff;
-  }
-  .hbond-dot{
-    position:absolute; width:14px; height:14px; border-radius:50%;
-    background:var(--sage); border:2px solid var(--white); transform:translate(-50%,-50%);
-    box-shadow:0 0 0 1.5px #3a5439; pointer-events:none;
-  }
-  .hbond-dot.acceptor{
-    background:#6b4e8e; box-shadow:0 0 0 1.5px #4a3563;
-  }
-  .letter-dot{
-    position:absolute; width:22px; height:22px; border-radius:50%;
-    background:#a3325a; border:2px solid var(--white); transform:translate(-50%,-50%);
-    box-shadow:0 0 0 1.5px #7a2543; pointer-events:none;
-    display:flex; align-items:center; justify-content:center;
-    font-family:var(--mono); font-size:12px; font-weight:700; color:#fff;
-  }
-  .letter-dot.correct-reveal{ background:var(--sage); box-shadow:0 0 0 1.5px #3a5439; }
-  .letter-dot.wrong-reveal{ background:var(--clay); box-shadow:0 0 0 1.5px #7a2f26; opacity:.6; }
-  /* "Tap the stereocenters": atoms the student marked, then the answer */
-  /* hollow before checking so the atom underneath stays visible; sized as a
-     share of the drawing so marks stay readable on a wide laptop drawing */
-  .tap-mark{
-    position:absolute; width:clamp(16px, 4.5%, 30px); aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
-    border:2.5px solid var(--ink); background:transparent; pointer-events:none; box-sizing:border-box;
-    display:flex; align-items:center; justify-content:center;
-    font-family:var(--mono); font-size:clamp(9px, 1.3vw, 15px); font-weight:700; color:#fff;
-  }
-  .tap-mark.found{ background:var(--sage); border-color:#3a5439; }
-  .tap-mark.extra{ background:var(--clay); border-color:#7a2f26; }
-  .tap-mark.missed{ background:transparent; border:2.5px dashed var(--amber-deep); width:clamp(20px, 5.5%, 36px); }
-  .ez-mark{
-    position:absolute; padding:1px 4px; border-radius:4px; transform:translate(-50%,-50%);
-    background:#6b4e8e; color:#fff; border:1.5px solid var(--white); pointer-events:none;
-    font-family:var(--mono); font-size:8px; font-weight:700;
-  }
-  .tap-tools{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-  .tap-count{ font-size:13px; color:var(--ink-soft); }
-  .click-marker{
-    position:absolute; width:14px; height:14px; border-radius:50%;
-    border:2px solid var(--white); transform:translate(-50%,-50%); pointer-events:none;
-  }
-  .click-marker.correct-reveal{ background:var(--sage); box-shadow:0 0 0 1.5px #3a5439; }
-  .click-marker.wrong-reveal{ background:var(--clay); box-shadow:0 0 0 1.5px #7a2f26; }
-  .locate-hint{ font-size:13px; color:var(--ink-soft); font-style:italic; padding:10px 0; }
-  .card .body{ padding:12px 14px 14px; display:flex; flex-direction:column; gap:4px; flex:1; }
-  .card .name{ font-family:var(--serif); font-size:16px; color:var(--ink); line-height:1.2; }
-  .card .brand{ font-size:11.5px; color:var(--amber-deep); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
-  .card .cls{ font-size:12px; color:var(--ink-soft); line-height:1.35; margin-top:2px; }
-  .card .meta{ font-family:var(--mono); font-size:10.5px; color:#8a8371; margin-top:4px; }
-  .tags{ display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
-  .tag{
-    font-size:10px; padding:2px 7px; border-radius:10px; font-family:var(--mono);
-    background:var(--sage-soft); color:var(--sage); border:1px solid transparent; cursor:pointer;
-    white-space:nowrap;
-  }
-  /* Cards are narrow on small phones: let a long drug name, group name or a
-     word joined by a slash (e.g. "Hydrazide/hydrazine") wrap instead of
-     being cut off. Only kicks in when a word doesn't fit on its own. */
-  .card .body{ overflow-wrap:anywhere; }
-  .card .tag{ white-space:normal; max-width:100%; }
-  .tag.fg{ background:var(--clay-soft); color:var(--clay); }
-  .tag.current{ background:var(--amber); color:#fff; font-weight:700; }
-  .tag.ab-acidic{ border-color:var(--acid); }
-  .tag.ab-basic{ border-color:var(--base); }
-  .ab-dot{ width:7px; height:7px; border-radius:50%; flex:none; }
-  .ab-dot.acidic{ background:var(--acid); }
-  .ab-dot.basic{ background:var(--base); }
-  .ab-dot.neutral{ background:#9aa8a6; }
-  .ab-note{
-    font-size:11px; padding:3px 8px; border-radius:5px; margin-top:6px; width:fit-content;
-    font-family:var(--mono);
-  }
-  .ab-note.acidic{ background:var(--acid-soft); color:var(--acid); }
-  .ab-note.basic{ background:var(--base-soft); color:var(--base); }
-  .ab-note.neutral{ background:var(--parchment-deep); color:var(--ink-soft); }
-  .add-btn{
-    margin-top:10px; align-self:flex-start; font-size:11.5px; padding:5px 11px; border-radius:6px;
-    border:1px solid var(--paper-line); background:var(--parchment); color:var(--ink-soft); cursor:pointer;
-    font-family:var(--sans);
-  }
-  .add-btn.added{ background:var(--sage); color:#fff; border-color:var(--sage); }
-
-  .empty-state{
-    text-align:center; padding:70px 20px; color:var(--ink-soft);
-  }
-  .empty-state .glyph{ font-size:34px; margin-bottom:10px; }
-
-  /* ---------- Quiz tab ---------- */
-  #quiz-panel{ max-width:640px; margin:0 auto; }
-  .quiz-mode-row{ display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
-  .quiz-set-panel{
-    background:var(--white); border:1px solid var(--paper-line); border-radius:10px;
-    padding:14px 16px; margin-bottom:16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-  }
-  .quiz-set-panel label{ font-size:12.5px; color:var(--ink-soft); }
-  .quiz-set-input{
-    width:56px; padding:7px 8px; border-radius:6px; border:1px solid var(--paper-line);
-    font-family:var(--mono); font-size:13px; text-align:center;
-  }
-  .quiz-set-status{ font-size:12px; color:var(--ink-soft); flex-basis:100%; }
-  .quiz-set-list{
-    max-height:150px; overflow-y:auto; font-size:12px; color:var(--ink-soft);
-    background:var(--parchment); border-radius:6px; padding:8px 10px; flex-basis:100%;
-    font-family:var(--mono); display:none;
-  }
-  .quiz-set-list.show{ display:block; }
-  .quiz-set-list div{ padding:2px 0; }
-
-  .quiz-set-progress{
-    display:flex; align-items:center; justify-content:space-between; max-width:640px; margin:0 auto 10px;
-    font-family:var(--mono); font-size:12.5px; color:var(--ink-soft);
-  }
-  .quiz-set-exit-btn{
-    background:none; border:none; color:var(--clay); font-size:12px; cursor:pointer; text-decoration:underline;
-    font-family:var(--sans);
-  }
-  .quiz-summary-score{
-    font-family:var(--serif); font-size:26px; text-align:center; padding:20px 26px 6px; color:var(--ink);
-  }
-  .quiz-summary-breakdown{ padding:6px 26px 20px; display:flex; flex-direction:column; gap:8px; }
-  .quiz-summary-row{
-    display:flex; justify-content:space-between; align-items:center; font-size:13.5px;
-    padding:8px 12px; border-radius:7px; background:var(--parchment);
-  }
-  .quiz-summary-row .frac{ font-family:var(--mono); font-weight:700; }
-  .quiz-summary-row .frac.perfect{ color:var(--sage); }
-  .quiz-summary-row .frac.weak{ color:var(--clay); }
-  .quiz-mode-label{ font-size:12.5px; color:var(--ink-soft); }
-  .quiz-mode-toggle{ display:flex; gap:4px; background:var(--parchment-deep); padding:3px; border-radius:8px; flex-wrap:wrap; }
-  /* same font-weight in every state: a bold-only "active" style made selected
-     buttons wider than deselected ones, so the whole row jumped around */
-  .mode-btn{
-    font-family:var(--sans); font-size:12.5px; font-weight:600; padding:6px 12px; border-radius:6px; border:none;
-    background:transparent; color:var(--ink-soft); cursor:pointer;
-  }
-  .mode-btn:hover{ color:var(--ink); }
-  .mode-btn.active{ background:var(--white); color:var(--ink); box-shadow:0 1px 2px rgba(19,42,44,.12); }
-  .quiz-card{
-    background:var(--white); border:1px solid var(--paper-line); border-radius:12px; padding:26px;
-  }
-  .quiz-stem{ font-size:14px; color:var(--ink); line-height:1.5; margin-bottom:14px; }
-  .quiz-stem b{ font-family:var(--serif); font-weight:400; font-size:16px; }
-  .quiz-struct{ margin-bottom:16px; }
-  .quiz-struct .struct-wrap{ border-radius:8px; border:1px solid var(--paper-line); border-bottom:1px solid var(--paper-line); }
-  .quiz-options{ display:flex; flex-direction:column; gap:8px; }
-  .opt-btn{
-    text-align:left; padding:11px 14px; border-radius:8px; border:1px solid var(--paper-line);
-    background:var(--parchment); font-family:var(--sans); font-size:13.5px; cursor:pointer; color:var(--ink);
-    display:flex; gap:10px; align-items:center;
-  }
-  .opt-btn .letter{
-    font-family:var(--mono); font-weight:700; color:var(--amber-deep); width:16px;
-  }
-  .opt-btn:hover{ border-color:var(--amber); }
-  .opt-btn.correct{ background:var(--sage-soft); border-color:var(--sage); }
-  .opt-btn.wrong{ background:var(--clay-soft); border-color:var(--clay); }
-  .opt-btn[disabled]{ cursor:default; }
-  .quiz-footer{ display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:10px; flex-wrap:wrap; }
-  .quiz-feedback{ font-size:13px; min-height:18px; color:var(--ink-soft); }
+  /* ---------- Buttons and fields ---------- */
   .btn{
-    font-family:var(--sans); font-size:13px; padding:9px 16px; border-radius:7px; border:1px solid var(--ink);
-    background:var(--ink); color:var(--white); cursor:pointer;
+    min-height:46px; padding:9px 20px; border-radius:15px; border:2px solid var(--action); background:var(--action); color:#fff;
+    font-size:16px; font-weight:800; line-height:1.25;
   }
-  .btn:hover{ background:var(--ink-soft); }
-  .btn.ghost{ background:var(--white); color:var(--ink); border-color:var(--paper-line); }
-  .btn.ghost:hover{ border-color:var(--ink); }
-  .btn:disabled{ opacity:.4; cursor:default; }
-
-  /* ---------- Modal ---------- */
-  .modal-overlay{
-    display:none; position:fixed; inset:0; background:rgba(19,42,44,.55); z-index:50;
-    align-items:center; justify-content:center; padding:20px;
-  }
-  .modal-overlay.show{ display:flex; }
-  .modal{
-    background:var(--white); border-radius:12px; max-width:720px; width:100%; max-height:82vh;
-    display:flex; flex-direction:column; overflow:hidden;
-  }
-  .modal-head{
-    padding:18px 22px; border-bottom:1px solid var(--paper-line); display:flex; justify-content:space-between; align-items:center;
-  }
-  .modal-head h2{ font-family:var(--serif); font-weight:400; font-size:19px; margin:0; }
-  .modal-close{ background:none; border:none; font-size:20px; cursor:pointer; color:var(--ink-soft); line-height:1; }
-  .modal-body{ padding:18px 22px; overflow-y:auto; }
-
-  .drug-modal-box{ max-width:640px; }
-  .drug-modal-layout{ display:flex; gap:20px; flex-wrap:wrap; }
-  .drug-modal-struct{
-    flex:1 1 280px; min-width:240px; max-width:100%; background:#fffef9; border:1px solid var(--paper-line);
-    border-radius:8px; aspect-ratio:260/200; position:relative;
-  }
-  .drug-modal-struct .struct-wrap{ border:none; border-radius:8px; }
-  .drug-modal-info{ flex:1 1 200px; min-width:180px; display:flex; flex-direction:column; gap:5px; }
-  .drug-modal-info .brand{ font-size:12px; color:var(--amber-deep); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
-  .drug-modal-info .cls{ font-size:13.5px; color:var(--ink-soft); line-height:1.4; }
-  .drug-modal-info .meta{ font-family:var(--mono); font-size:11.5px; color:#8a8371; margin-top:4px; }
-  .drug-modal-info .add-btn{ margin-top:12px; align-self:flex-start; }
-  @media (max-width: 520px){
-    .drug-modal-layout{ flex-direction:column; }
-    /* Stacked in a column, the 280px flex size would become a height and the
-       frame's fixed shape would then push its width past the window. Size the
-       frame from the window's width instead. */
-    .drug-modal-struct{ flex:none; width:100%; }
-  }
-
-  .bank-panel-card{
-    background:var(--white); border:1px solid var(--paper-line); border-radius:12px;
-    max-width:720px; margin:0 auto; overflow:hidden;
-  }
-  .bank-panel-head{
-    padding:18px 22px; border-bottom:1px solid var(--paper-line); display:flex; justify-content:space-between; align-items:center;
-  }
-  .bank-panel-head h2{ font-family:var(--serif); font-weight:400; font-size:19px; margin:0; }
-  .bank-panel-body{ padding:18px 22px; }
-  #bank-rows{ max-height:340px; overflow-y:auto; }
-  .bank-panel-foot{ padding:14px 22px; border-top:1px solid var(--paper-line); display:flex; gap:10px; justify-content:flex-end; }
-
-  .bank-row{
-    display:flex; justify-content:space-between; align-items:center; padding:9px 0;
-    border-bottom:1px solid var(--parchment-deep); font-size:13px; gap:10px;
-  }
-  .bank-row .info b{ font-family:var(--serif); font-weight:400; }
-  .bank-row .info span{ color:var(--ink-soft); font-size:12px; }
-  .bank-row .rm{ background:none; border:none; color:var(--clay); cursor:pointer; font-size:12px; }
-  #export-box{
-    width:100%; height:200px; margin-top:14px; font-family:var(--mono); font-size:12px;
-    padding:10px; border-radius:7px; border:1px solid var(--paper-line); background:var(--parchment);
-    resize:vertical;
-  }
-  .modal-foot{ padding:14px 22px; border-top:1px solid var(--paper-line); display:flex; gap:10px; justify-content:flex-end; }
-
-  /* ---------- Practice extras: banners, guess toggle, explanations ---------- */
-  .quiz-tools-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
-  .practice-banner{
-    display:none; align-items:center; gap:10px; flex-wrap:wrap; background:var(--white);
-    border:1px solid var(--paper-line); border-left:4px solid var(--base);
-    padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:13px;
-  }
-  .practice-banner.show{ display:flex; }
-  .practice-banner .btn{ margin-left:auto; padding:6px 12px; font-size:12.5px; }
-  .pill-count{
-    display:inline-block; background:var(--clay); color:#fff; font-family:var(--mono); font-size:10.5px;
-    border-radius:9px; padding:1px 6px; margin-left:4px; vertical-align:1px;
-  }
-  .pill-count.zero{ background:var(--paper-line); color:var(--ink-soft); }
-  .retry-tag{
-    display:inline-block; font-size:11px; font-family:var(--sans); background:var(--base-soft); color:var(--base);
-    padding:2px 8px; border-radius:9px; margin-bottom:6px;
-  }
-  .stem-note{ display:block; font-size:12px; color:var(--ink-soft); margin-top:6px; line-height:1.45; }
-  .guess-btn{
-    font-family:var(--sans); font-size:12.5px; padding:8px 12px; border-radius:7px;
-    border:1px dashed var(--paper-line); background:transparent; color:var(--ink-soft); cursor:pointer;
-  }
-  .guess-btn:hover{ border-color:var(--amber); }
-  .guess-btn.on{ border-style:solid; border-color:var(--amber); background:#f6ead2; color:var(--amber-deep); font-weight:600; }
-  .guess-btn:disabled{ opacity:.4; cursor:default; }
-  .quiz-explain{
-    display:none; font-size:13px; color:var(--ink); line-height:1.55; margin-top:14px;
-    padding:12px 14px; background:var(--parchment); border-radius:8px;
-  }
-  .quiz-explain.show{ display:block; }
-  .quiz-explain p{ margin:0 0 6px; }
-  .quiz-explain p:last-child{ margin-bottom:0; }
+  .btn:hover{ background:var(--action-deep); border-color:var(--action-deep); }
+  .btn.big{ min-height:52px; padding:10px 24px; font-size:17px; }
+  .btn.ghost{ background:var(--white); color:var(--ink); border-color:var(--ink); }
+  .btn.ghost:hover{ background:var(--soft); }
+  .btn.danger{ color:var(--clay); border-color:var(--clay); }
+  .btn:disabled{ opacity:.45; cursor:default; }
   .link-btn{
-    background:none; border:none; padding:0; font:inherit; color:var(--base); text-decoration:underline; cursor:pointer;
+    background:none; border:0; padding:4px 0; font:inherit; font-weight:700; color:var(--action);
+    text-align:left; text-decoration:underline; text-underline-offset:3px;
   }
-  .kbd-hint{ font-size:11.5px; color:#8a8371; margin-top:12px; }
-  kbd{
-    font-family:var(--mono); font-size:10.5px; background:var(--parchment-deep); border:1px solid var(--paper-line);
-    border-radius:3px; padding:0 4px;
+  .link-btn:hover{ color:var(--ink); }
+  .field{
+    width:100%; height:46px; padding:0 16px; border:0; border-radius:14px; background:var(--soft); font-size:16px; font-weight:500;
   }
-  .quiz-settings-toggle{ display:none; }
+  .field::placeholder{ color:var(--ink-soft); opacity:1; }
+  .panel{ background:var(--white); border-radius:26px; padding:18px; min-width:0; }
+  .hint{ font-size:15px; color:var(--ink-soft); }
+
+  /* ---------- Browse: groups, drugs, and one large structure ---------- */
+  #browse-panel{ display:grid; grid-template-columns:minmax(230px,1fr) minmax(280px,1.25fr) minmax(420px,2.2fr); gap:16px; align-items:start; }
+  .panel-title{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:18px; font-weight:800; line-height:1.3; padding:0 6px 10px; }
+  .panel-title .result-count{ font-size:14px; font-weight:600; color:var(--ink-soft); white-space:nowrap; }
+  #groups-panel, #viewer{ position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; scrollbar-width:thin; }
+  #groups-panel{ background:var(--soft); }
+  #groups-panel .field{ background:var(--white); }
+  #sidebar-toggle{ display:none; }
+  .group-heading{ display:flex; justify-content:space-between; font-size:14px; font-weight:700; color:var(--ink-soft); padding:16px 14px 6px 10px; }
+  .cat-list{ list-style:none; margin:0; padding:0; }
+  .cat-item{
+    width:100%; min-height:46px; border:0; border-radius:14px; background:transparent; display:flex; align-items:center; gap:10px;
+    padding:4px 14px 4px 8px; font-size:16px; font-weight:600; line-height:1.25; text-align:left;
+  }
+  .cat-item:hover{ background:var(--linen); }
+  .cat-item.active{ background:var(--ink); color:#fff; font-weight:700; }
+  .cat-item .nm{ flex:1; min-width:0; overflow-wrap:anywhere; }
+  .cat-item svg{ width:32px; height:32px; flex:none; }
+  .cat-item text{ fill:currentColor; stroke:var(--soft); stroke-width:10px; paint-order:stroke; font:700 21px var(--sans); }
+  .cat-item:hover text{ stroke:var(--linen); }
+  .cat-item.active text{ stroke:var(--ink); }
+  .ab-dot{ width:10px; height:10px; border-radius:50%; flex:none; display:inline-block; }
+  .ab-dot.acidic{ background:var(--clay); }
+  .ab-dot.basic{ background:var(--action); }
+  .ab-dot.neutral{ background:transparent; border:2px solid #8A9698; }
+  /* on a dark or blue background: lighter dots, so "basic" never looks like the hollow "neutral" ring */
+  .cat-item.active .ab-dot.basic, .tag.current .ab-dot.basic{ background:#BFD2FF; }
+  .cat-item.active .ab-dot.acidic, .tag.current .ab-dot.acidic{ background:#FFB3A0; }
+  .cat-item.active .ab-dot.neutral, .tag.current .ab-dot.neutral{ border-color:#fff; }
+  .ab-key{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:14px; padding:12px 8px 0; }
+  .ab-key span{ display:inline-flex; align-items:center; gap:6px; }
+  #clear-filter{ font-size:15px; padding:0; min-height:32px; }
+  #list-title{ flex:1; }
+  .side-footer{ font-size:14px; color:var(--ink-soft); padding:14px 8px 4px; }
+
+  .search-input-wrap{ position:relative; margin-bottom:8px; }
+  .search-input-wrap .field{ padding-right:48px; }
+  .search-clear-btn{
+    position:absolute; right:3px; top:3px; width:40px; height:40px; border:0; border-radius:12px; background:transparent; font-size:22px; line-height:1;
+  }
+  .search-clear-btn:hover{ background:var(--linen); }
+  .card{
+    width:100%; border:0; border-radius:16px; background:transparent; display:flex; gap:12px; align-items:center;
+    padding:8px 12px 8px 8px; margin-bottom:4px; text-align:left; font-size:16px;
+  }
+  .card:hover{ background:var(--soft); }
+  .card.current{ background:var(--linen); }
+  .card .struct-wrap{ flex:none; width:92px; background:var(--white); border-radius:10px; }
+  .card .body{ min-width:0; overflow-wrap:anywhere; }
+  .card .name{ display:block; font-size:17px; font-weight:800; line-height:1.25; }
+  .card .cls{ display:block; font-size:14px; line-height:1.35; margin-top:2px; }
+  .empty-state{ text-align:center; padding:50px 16px; }
+
+  .detail-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px 20px; margin-bottom:16px; }
+  .detail-head > div{ flex:1 1 220px; min-width:0; }
+  .detail-head h2{ font-size:28px; overflow-wrap:anywhere; }
+  .detail-head p{ margin:4px 0 0; }
+  .add-btn{ min-height:44px; font-size:15px; }
+  .add-btn.added{ background:var(--good-soft); border-color:var(--good); }
+  .detail-struct{ background:var(--faint); border-radius:22px; padding:10px; }
+  .detail-struct .struct-wrap{ max-width:min(620px, 60vh); margin:0 auto; }
+  .ab-note{ margin:12px 0 0; padding:10px 14px; border-radius:14px; font-size:15px; background:var(--soft); }
+  .ab-note .ab-dot{ margin-right:7px; }
+  .detail-label{ font-weight:800; margin:18px 0 8px; }
+  .tags{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tag{
+    min-height:44px; padding:6px 14px; border:0; border-radius:14px; background:var(--linen); display:inline-flex; align-items:center; gap:8px;
+    font-size:15px; font-weight:700; line-height:1.2; text-align:left; overflow-wrap:anywhere;
+  }
+  .tag:hover{ background:var(--paper-line); }
+  .tag.current{ background:var(--action); color:#fff; }
+  .facts{ display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:12px 16px; border-top:2px solid var(--linen); margin:18px 0 0; padding-top:14px; }
+  .facts dt{ font-size:14px; line-height:1.3; }
+  .facts dd{ margin:0; font-size:18px; font-weight:800; overflow-wrap:anywhere; }
+
+  /* ---------- Structures and the marks drawn on them ---------- */
+  .struct-wrap{ position:relative; display:block; width:100%; aspect-ratio:260/200; }
+  .struct-wrap svg{ width:100%; height:100%; display:block; }
+  .stereo-dot, .hbond-dot, .letter-dot, .tap-mark, .click-marker, .ez-mark{
+    position:absolute; transform:translate(-50%,-50%); pointer-events:none; color:#fff; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .stereo-dot{ width:20px; height:20px; border-radius:50%; background:var(--orange); border:2px solid #fff; font-size:11px; line-height:1; }
+  .hbond-dot{ width:16px; height:16px; border-radius:50%; background:var(--good); border:2px solid #fff; }
+  .hbond-dot.acceptor{ background:var(--acceptor); }
+  .letter-dot{ width:26px; height:26px; border-radius:50%; background:var(--ink); border:2px solid #fff; font-size:14px; line-height:1; }
+  .letter-dot.correct-reveal{ background:var(--good); }
+  .letter-dot.wrong-reveal{ background:var(--clay); opacity:.75; }
+  /* "Tap the stereocenters": hollow before checking so the atom underneath stays
+     visible; sized as a share of the drawing so marks stay readable on a wide one */
+  .tap-mark{
+    width:clamp(16px, 4.5%, 30px); aspect-ratio:1; border-radius:50%; border:2.5px solid var(--ink); background:transparent;
+    font-size:clamp(10px, 1.3vw, 15px); line-height:1;
+  }
+  .tap-mark.found{ background:var(--good); border-color:var(--good); }
+  .tap-mark.extra{ background:var(--clay); border-color:var(--clay); }
+  .tap-mark.missed{ border:2.5px dashed var(--orange); width:clamp(20px, 5.5%, 36px); }
+  .ez-mark{ padding:1px 5px; border-radius:6px; background:var(--acceptor); border:1.5px solid #fff; font-size:10px; line-height:1.3; }
+  .click-marker{ width:16px; height:16px; border-radius:50%; border:2px solid #fff; }
+  .click-marker.correct-reveal{ background:var(--good); }
+  .click-marker.wrong-reveal{ background:var(--clay); }
+
+  /* ---------- Quiz ---------- */
+  #quiz-panel, #learn-panel, #progress-panel, #bank-panel, #stereopairs-panel{ max-width:760px; margin:0 auto; }
+  .quiz-tools-row{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+  .quiz-tools-row .btn{ font-size:15px; min-height:44px; padding:6px 16px; border-color:transparent; background:var(--soft); }
+  .quiz-tools-row .btn:hover{ background:var(--white); }
+  #quiz-settings{ display:none; background:var(--soft); border-radius:26px; padding:20px; margin-bottom:16px; }
+  #quiz-settings.open{ display:block; }
+  .quiz-mode-label, #quiz-settings h2{ font-size:18px; font-weight:800; }
+  .quiz-mode-toggle{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
+  /* same font-weight in every state, so selecting a button never makes the row jump */
+  .mode-btn{ min-height:44px; padding:6px 14px; border:2px solid transparent; border-radius:14px; background:var(--white); font-size:15px; font-weight:700; }
+  .mode-btn:hover{ border-color:var(--paper-line); }
+  .mode-btn.active{ background:var(--blue-soft); border-color:var(--action); }
+  .mode-btn:disabled{ opacity:.5; cursor:default; }
+  #learn-panel .quiz-mode-toggle{ margin:0 0 16px; }
+  .quiz-set-panel{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; border-top:2px solid var(--linen); margin-top:18px; padding-top:18px; }
+  .quiz-set-panel h2, .quiz-set-panel .hint{ flex-basis:100%; margin:0; }
+  .quiz-set-input{ width:76px; background:var(--white); text-align:center; padding:0 6px; }
+  .quiz-set-status{ font-size:15px; flex-basis:100%; }
+  .quiz-set-list{ display:none; flex-basis:100%; max-height:170px; overflow-y:auto; font-size:15px; background:var(--white); border-radius:14px; padding:10px 14px; }
+  .quiz-set-list.show{ display:block; }
+  .practice-banner{ display:none; align-items:center; gap:10px 16px; flex-wrap:wrap; background:var(--honey-soft); padding:12px 16px; border-radius:18px; margin-bottom:14px; font-size:15px; }
+  .practice-banner.show{ display:flex; }
+  .practice-banner span{ flex:1 1 220px; }
+  .quiz-set-progress{ display:flex; align-items:center; gap:16px; margin-bottom:14px; font-size:15px; font-weight:700; }
+  .quiz-set-track{ flex:1; height:10px; border-radius:5px; background:var(--white); overflow:hidden; }
+  .quiz-set-track span{ display:block; height:100%; width:0; background:var(--action); border-radius:5px; }
+  #quiz-card{ scroll-margin-top:8px; }
+  .quiz-stem{ text-align:center; margin:10px 0 18px; }
+  .stem-drug{ display:block; font-size:17px; font-weight:600; }
+  .stem-q{ display:block; font-size:clamp(22px,3vw,29px); font-weight:800; line-height:1.2; margin-top:4px; }
+  .stem-note{ display:block; font-size:15px; color:var(--ink-soft); margin:10px auto 0; max-width:640px; }
+  .retry-tag{ display:inline-block; font-size:14px; font-weight:700; background:var(--honey-soft); padding:4px 12px; border-radius:12px; margin-bottom:8px; }
+  .quiz-struct, .flash-struct{ background:var(--white); border-radius:30px; padding:14px; margin-bottom:14px; }
+  .quiz-struct .struct-wrap, .flash-struct .struct-wrap{ max-width:min(520px, 52vh); margin:0 auto; }
+  .quiz-options{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .quiz-options > .tap-tools, .quiz-options > .locate-hint{ grid-column:1/-1; }
+  .opt-btn{
+    min-height:60px; padding:10px 18px; border:3px solid var(--white); border-radius:20px; background:var(--white);
+    display:flex; align-items:center; gap:12px; text-align:left; font-size:17px; font-weight:700; line-height:1.25; overflow-wrap:anywhere;
+  }
+  .opt-btn .letter{ flex:none; width:16px; font-weight:800; color:var(--ink-soft); }
+  .opt-btn:hover:not([disabled]), .opt-btn[aria-pressed="true"]{ border-color:var(--action); }
+  .opt-btn[disabled]{ cursor:default; color:var(--ink); }
+  .opt-btn.correct{ background:var(--good-soft); border-color:var(--good); }
+  .opt-btn.wrong{ background:var(--clay-soft); border-color:var(--clay); }
+  .opt-btn.correct::after, .opt-btn.wrong::after{ content:'Correct'; margin-left:auto; padding-left:8px; font-size:14px; white-space:nowrap; }
+  .opt-btn.wrong::after{ content:'Your answer'; }
+  .tap-tools{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; }
+  .locate-hint{ text-align:center; font-size:16px; padding:6px 0; }
+  .quiz-result{ margin-top:14px; }
+  .quiz-result.show{ background:var(--ink); color:#fff; border-radius:24px; padding:18px 22px; }
+  .quiz-result.show .quiz-feedback{ font-size:19px; font-weight:800; line-height:1.3; }
+  .quiz-explain{ display:none; margin-top:8px; font-size:16px; }
+  .quiz-explain.show{ display:block; }
+  .quiz-explain p{ margin:0 0 8px; }
+  .quiz-explain p:last-child{ margin-bottom:0; }
+  .quiz-result .link-btn{ color:var(--honey); }
+  .quiz-result .link-btn:hover{ color:#fff; }
+  .quiz-result :focus-visible{ outline-color:var(--honey); }
+  .quiz-footer{ display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:10px; margin-top:14px; }
+  #quiz-guess{ margin-right:auto; }
+  /* before an answer, moving on is the quiet choice */
+  .quiz-card:not(.answered) #quiz-next{ background:transparent; border-color:transparent; color:var(--action); }
+  .quiz-card:not(.answered) #quiz-next:hover{ background:var(--soft); }
+  .guess-btn{ min-height:46px; padding:8px 16px; border-radius:15px; border:2px dashed #8A9698; background:transparent; font-size:15px; font-weight:700; }
+  .guess-btn:hover{ background:var(--soft); }
+  .guess-btn.on{ border:2px solid var(--orange); background:var(--honey-soft); }
+  .guess-btn:disabled{ opacity:.45; cursor:default; }
+  .kbd-hint{ font-size:14px; color:var(--ink-soft); margin-top:18px; text-align:center; }
+  kbd{ font:inherit; font-weight:700; background:var(--soft); border-radius:6px; padding:1px 7px; }
+  .quiz-summary-score{ font-size:32px; font-weight:800; text-align:center; padding:6px 0 14px; }
+  .quiz-summary-breakdown{ display:flex; flex-direction:column; gap:8px; }
+  .quiz-summary-row{ display:flex; justify-content:space-between; gap:12px; padding:10px 16px; border-radius:14px; background:var(--soft); }
+  .quiz-summary-row .frac{ font-weight:800; }
+  .quiz-summary-row .frac.perfect{ color:var(--good); }
+  .quiz-summary-row .frac.weak{ color:var(--clay); }
 
   /* ---------- Learn (flashcards) ---------- */
-  #learn-panel, #progress-panel{ max-width:820px; margin:0 auto; }
-  #learn-panel{ max-width:640px; }
-  .flash-card{ background:var(--white); border:1px solid var(--paper-line); border-radius:12px; padding:22px; }
-  .flash-prompt{ font-size:14px; margin-bottom:12px; line-height:1.5; }
-  .flash-prompt b{ font-family:var(--serif); font-weight:400; font-size:16px; }
-  .flash-card .struct-wrap{ border:1px solid var(--paper-line); border-radius:8px; margin-bottom:14px; }
-  .flash-back{ display:none; border-top:1px solid var(--paper-line); padding-top:14px; margin-top:4px; }
+  .flash-card{ background:var(--white); border-radius:30px; padding:24px; }
+  .flash-card .quiz-stem{ margin-top:0; }
+  .flash-struct{ background:var(--faint); }
+  .flash-card > .btn{ display:block; width:100%; }
+  .flash-back{ display:none; }
   .flash-back.show{ display:block; }
-  .flash-name{ font-family:var(--serif); font-size:22px; margin-bottom:2px; }
-  .flash-cat{ font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--amber-deep); font-weight:600; }
-  .flash-examples{ font-size:13px; color:var(--ink-soft); margin-top:10px; line-height:1.5; }
-  .flash-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
-  .flash-meta{ font-size:12px; color:var(--ink-soft); margin-top:12px; font-family:var(--mono); }
+  .flash-name{ font-size:28px; font-weight:800; line-height:1.2; }
+  .flash-examples{ margin-top:12px; }
+  .flash-actions{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+  .flash-meta{ font-size:14px; color:var(--ink-soft); margin-top:16px; }
 
-  /* ---------- My Progress dashboard ---------- */
-  .dash-tiles{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
-  .dash-tile{ background:var(--white); border:1px solid var(--paper-line); border-radius:10px; padding:14px 16px; }
-  .dash-tile .k{ font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:var(--ink-soft); }
-  .dash-tile .v{ font-family:var(--serif); font-size:28px; color:var(--ink); margin-top:4px; line-height:1.1; }
-  .dash-tile .s{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
-  .dash-card{ background:var(--white); border:1px solid var(--paper-line); border-radius:12px; padding:18px 20px; margin-bottom:18px; }
-  .dash-card h2{ font-family:var(--serif); font-weight:400; font-size:18px; margin:0 0 4px; }
-  .dash-card .hint{ font-size:12.5px; color:var(--ink-soft); margin:0 0 12px; line-height:1.5; }
-  .dash-empty{ font-size:13px; color:var(--ink-soft); padding:6px 0; }
+  /* ---------- My progress ---------- */
+  .mastery-hero{ background:var(--ink); color:#fff; border-radius:28px; padding:24px 28px; margin-bottom:16px; display:flex; align-items:center; gap:28px; }
+  .mastery-ring{ flex:none; width:132px; height:132px; }
+  .mastery-ring text{ fill:#fff; font:800 27px var(--sans); }
+  .mastery-hero h2{ font-size:22px; }
+  .mastery-hero p{ margin:6px 0 0; }
+  .dash-tiles{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  .dash-tile{ background:var(--soft); border-radius:20px; padding:14px 18px; }
+  .dash-tile .k{ font-size:15px; line-height:1.3; }
+  .dash-tile .v{ font-size:28px; font-weight:800; line-height:1.2; }
+  .dash-tile .s{ font-size:14px; color:var(--ink-soft); line-height:1.35; }
+  .dash-card{ background:var(--white); border-radius:26px; padding:22px 24px; margin-bottom:16px; }
+  .dash-card h2{ font-size:22px; margin-bottom:4px; }
+  .dash-card .hint{ margin:0 0 12px; }
   .mastery-row{
-    display:grid; grid-template-columns:minmax(150px,1.2fr) 2fr minmax(150px,auto); gap:12px; align-items:center;
-    padding:8px 0; border-bottom:1px solid var(--parchment-deep); font-size:13px;
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 14px; align-items:center;
+    padding:12px 0; border-bottom:2px solid var(--soft); font-weight:700;
   }
-  .mastery-row:last-child{ border-bottom:none; }
-  .mastery-bar{ height:10px; background:var(--parchment-deep); border-radius:5px; overflow:hidden; }
-  .mastery-bar span{ display:block; height:100%; background:var(--base); border-radius:0 4px 4px 0; }
-  .mastery-meta{ font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); white-space:nowrap; text-align:right; display:flex; gap:10px; justify-content:flex-end; align-items:center; }
-  .status-chip{ font-family:var(--sans); font-size:11px; padding:1px 8px; border-radius:9px; margin-left:6px; white-space:nowrap; }
-  .status-chip.strong{ background:var(--sage-soft); color:var(--sage); }
-  .status-chip.mid{ background:#f6ead2; color:var(--amber-deep); }
-  .status-chip.weak{ background:var(--clay-soft); color:var(--clay); }
-  .status-chip.none{ background:var(--parchment-deep); color:var(--ink-soft); }
-  .activity-chart{ display:flex; align-items:flex-end; gap:4px; height:120px; border-bottom:1px solid var(--paper-line); margin-top:28px; }
-  .activity-col{ flex:1; height:100%; display:flex; align-items:flex-end; justify-content:center; position:relative; outline:none; }
-  .activity-col .bar{ width:100%; max-width:30px; background:var(--base); border-radius:4px 4px 0 0; }
-  .activity-col:hover .bar, .activity-col:focus .bar{ background:var(--ink); }
+  .mastery-row > *{ min-width:0; overflow-wrap:anywhere; }
+  .mastery-row:last-child{ border-bottom:0; }
+  .mastery-bar{ grid-column:1/-1; order:3; height:12px; background:var(--linen); border-radius:6px; overflow:hidden; }
+  .mastery-bar span{ display:block; height:100%; background:var(--action); border-radius:6px; }
+  .mastery-meta{ font-size:15px; font-weight:600; display:flex; flex-wrap:wrap; gap:2px 14px; justify-content:flex-end; align-items:center; text-align:right; }
+  .mastery-meta .link-btn, .dash-card .link-btn{ min-height:32px; }
+  .status-chip{ display:inline-block; font-size:14px; line-height:1.3; padding:2px 10px; border-radius:10px; margin-left:8px; white-space:nowrap; }
+  .status-chip.strong{ background:var(--good-soft); }
+  .status-chip.mid{ background:var(--honey-soft); }
+  .status-chip.weak{ background:var(--clay-soft); }
+  .status-chip.none{ background:var(--soft); color:var(--ink-soft); }
+  .activity-chart{ display:flex; align-items:flex-end; gap:6px; height:130px; border-bottom:2px solid var(--linen); margin-top:34px; }
+  .activity-col{ flex:1; height:100%; display:flex; align-items:flex-end; justify-content:center; position:relative; }
+  .activity-col .bar{ width:100%; max-width:36px; background:var(--ink); border-radius:7px 7px 0 0; }
+  .activity-col:hover .bar, .activity-col:focus .bar{ background:var(--action); }
   .activity-col .tip{
-    display:none; position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%);
-    background:var(--ink); color:var(--white); font-size:11.5px; padding:5px 8px; border-radius:5px;
-    white-space:nowrap; z-index:2; pointer-events:none;
+    display:none; position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%); z-index:2; pointer-events:none;
+    background:var(--ink); color:#fff; font-size:14px; padding:5px 10px; border-radius:9px; white-space:nowrap;
   }
+  .activity-col:nth-child(-n+5) .tip{ left:0; transform:none; }
+  .activity-col:nth-last-child(-n+5) .tip{ left:auto; right:0; transform:none; }
   .activity-col:hover .tip, .activity-col:focus .tip{ display:block; }
-  .activity-labels{ display:flex; gap:4px; margin-top:4px; }
-  .activity-labels span{ flex:1; text-align:center; font-family:var(--mono); font-size:10px; color:var(--ink-soft); }
-  .dash-table{ width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px; }
-  .dash-table th, .dash-table td{ text-align:left; padding:5px 6px; border-bottom:1px solid var(--parchment-deep); }
-  .dash-table td.num, .dash-table th.num{ text-align:right; font-family:var(--mono); }
-  details.dash-details summary{ cursor:pointer; font-size:12.5px; color:var(--base); margin-top:10px; }
-  .mistake-row{ display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--parchment-deep); font-size:13px; }
-  .mistake-row:last-child{ border-bottom:none; }
-  .mistake-row span{ color:var(--ink-soft); font-size:12px; }
-  .dash-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-  .name-input{
-    padding:8px 10px; border-radius:6px; border:1px solid var(--paper-line); font-family:var(--sans);
-    font-size:13px; background:var(--parchment); min-width:220px;
-  }
-  .storage-warning{
-    background:var(--clay-soft); color:var(--clay); border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:16px;
-  }
+  .activity-labels{ display:flex; gap:6px; margin-top:4px; }
+  .activity-labels span{ flex:1; text-align:center; font-size:13px; }
+  .dash-table{ width:100%; border-collapse:collapse; font-size:15px; margin-top:8px; }
+  .dash-table th, .dash-table td{ text-align:left; padding:8px 6px; border-bottom:1px solid var(--linen); }
+  .dash-table td.num, .dash-table th.num{ text-align:right; }
+  details.dash-details summary{ cursor:pointer; font-weight:700; color:var(--action); padding:8px 0; }
   .table-scroll{ overflow-x:auto; }
+  .mistake-row{ display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:2px solid var(--soft); font-weight:700; }
+  .mistake-row span{ font-size:15px; font-weight:500; color:var(--ink-soft); }
+  .mistake-row > span{ text-align:right; }
+  .dash-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .dash-actions #progress-reset{ margin-left:auto; }
+  .name-input{ max-width:360px; }
+  .storage-warning{ background:var(--clay-soft); border-radius:18px; padding:14px 18px; margin-bottom:16px; }
+
+  /* ---------- Question bank ---------- */
+  .bank-panel-card{ background:var(--white); border-radius:26px; padding:22px 24px; }
+  .bank-panel-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
+  .bank-panel-head h2{ font-size:22px; }
+  #bank-rows{ max-height:420px; overflow-y:auto; }
+  .bank-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-bottom:2px solid var(--soft); }
+  .bank-row .info{ min-width:0; overflow-wrap:anywhere; }
+  .bank-row .info span{ color:var(--ink-soft); font-size:15px; }
+  .bank-row .rm{ flex:none; min-height:44px; padding:0 10px; background:none; border:0; color:var(--clay); font-size:15px; font-weight:700; text-decoration:underline; }
+  #export-box{ width:100%; height:200px; margin-top:14px; font-size:15px; line-height:1.5; padding:14px 16px; border:0; border-radius:18px; background:var(--soft); resize:vertical; }
+  .bank-panel-foot{ display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin-top:14px; }
+
+  /* ---------- Drug details window (phones and tablets) ---------- */
+  .modal-overlay{ display:none; position:fixed; inset:0; background:rgba(30,51,56,.6); z-index:50; align-items:center; justify-content:center; padding:16px; }
+  .modal-overlay.show{ display:flex; }
+  .modal{ background:var(--white); border-radius:28px; max-width:640px; width:100%; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; }
+  .modal-head{ padding:14px 14px 6px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .modal-head h2{ font-size:25px; min-width:0; overflow-wrap:anywhere; }
+  .modal-close{ flex:none; width:44px; height:44px; border:0; border-radius:14px; background:var(--linen); font-size:24px; line-height:1; }
+  .modal-body{ padding:0 22px 22px; overflow-y:auto; }
+
+  .quiz-switch{ display:none; }
   .print-only{ display:none; }
 
-  @media print{
-    #sidebar, .tabs, .search-row, .no-print{ display:none !important; }
-    #app{ display:block; }
-    body, #main{ background:#fff; }
-    #topbar .sub{ display:none; }
-    .print-only{ display:block; font-size:13px; margin-bottom:14px; }
-    .dash-card, .dash-tile{ break-inside:avoid; }
-    .mastery-bar, .mastery-bar span, .activity-col .bar, .status-chip{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  @media (max-width:1099px){
+    #browse-panel{ grid-template-columns:minmax(230px,1fr) minmax(0,1.6fr); }
+    #viewer{ display:none; }
   }
 
-  .sidebar-toggle-btn{ display:none; }
-
-  @media (max-width: 820px){
-    .side-footer{ display:none; }
-    body:not([data-tab="browse"]) .sidebar-toggle-btn{ display:none; }
-    .tabs{ flex-wrap:wrap; }
-    .quiz-settings-toggle{
-      display:block; width:100%; text-align:left; margin-bottom:10px; padding:11px 14px;
-      background:var(--white); border:1px solid var(--paper-line); border-radius:8px;
-      font-family:var(--sans); font-size:14px; color:var(--ink); cursor:pointer;
+  @media (max-width:820px){
+    .quiz-struct .struct-wrap, .flash-struct .struct-wrap, .detail-struct .struct-wrap{ max-width:520px; }
+    /* the navigation becomes a bar along the bottom, within reach of a thumb */
+    .tabs{
+      position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--white); flex-wrap:nowrap; gap:0;
+      padding:4px 4px calc(4px + env(safe-area-inset-bottom)); box-shadow:0 -1px 0 var(--paper-line);
     }
-    #quiz-settings{ display:none; }
-    #quiz-settings.open{ display:block; }
-    /* minmax(0,…) lets the column shrink below its longest unbreakable word;
-       without it the bar and "Practice" link spill out of the card */
-    .mastery-row{ grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; }
-    .mastery-row > *{ min-width:0; }
-    .mastery-row .mastery-bar{ grid-column:1 / -1; order:3; }
-    .mastery-meta{ white-space:normal; flex-wrap:wrap; gap:2px 10px; }
-    .mastery-row .status-chip{ display:block; width:fit-content; max-width:100%; margin:3px 0 0; white-space:normal; }
-    .dash-card{ padding:16px; }
-    .dash-table{ font-size:12px; }
-    .dash-table th, .dash-table td{ padding:5px 3px; }
-    .dash-table td{ white-space:normal !important; }
+    .tab-btn{ flex:1 1 0; min-width:0; min-height:58px; flex-direction:column; justify-content:center; gap:2px; padding:4px 0; font-size:14px; position:relative; }
+    .tab-btn svg{ display:block; width:24px; height:24px; }
+    .tab-btn .short{ display:inline; }
+    .tab-btn .long{ display:none; }
+    .tab-btn.active, .tab-btn.on-phone{ background:transparent; color:var(--action); font-weight:800; }
+    .tab-btn[data-tab="stereopairs"]{ display:none; }
+    .tab-btn .tab-count{ position:absolute; top:2px; left:calc(50% + 6px); line-height:18px; min-width:18px; padding:0 5px; }
+    /* "Same or different?" sits beside the quiz instead of in the bottom bar */
+    body[data-tab="quiz"] .quiz-switch, body[data-tab="stereopairs"] .quiz-switch{
+      display:flex; gap:4px; background:var(--soft); border-radius:18px; padding:4px; margin:6px 16px 0;
+    }
+    .quiz-switch button{ flex:1; min-height:44px; border:0; border-radius:14px; background:transparent; font-size:15px; font-weight:700; }
+    .quiz-switch button.active{ background:var(--ink); color:#fff; }
+    .kbd-hint{ display:none; }
+
+    #site-head{ padding-top:14px; padding-bottom:4px; }
+    #topbar{ padding-top:10px; padding-bottom:16px; }
+    #topbar > div{ flex-basis:100%; }
+    #topbar .sub{ font-size:16px; }
+    #hero-quiz{ width:100%; }
+    #content{ padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+    #browse-panel{ grid-template-columns:minmax(0,1fr); gap:12px; }
+    #groups-panel{ position:static; max-height:none; padding:6px; }
+    #groups-panel .panel-title{ display:none; }
+    #sidebar-toggle{ display:flex; width:100%; min-height:48px; align-items:center; justify-content:space-between; border:0; background:transparent; padding:0 14px; font-size:17px; font-weight:800; }
+    #sidebar-toggle::after{ content:'▾'; }
+    #sidebar-toggle[aria-expanded="true"]::after{ content:'▴'; }
+    #sidebar-collapsible{ display:none; padding:6px 8px 10px; }
+    #sidebar-collapsible.open{ display:block; }
+    .panel{ border-radius:24px; padding:14px; }
+    .quiz-struct{ padding:8px; border-radius:26px; }
+    .flash-card, .dash-card, .bank-panel-card{ padding:18px; }
+    .mastery-hero{ padding:20px; gap:18px; }
+    .mastery-ring{ width:104px; height:104px; }
+    .dash-tiles{ gap:8px; }
+    .dash-tile{ padding:12px; }
+    .status-chip{ display:block; width:fit-content; max-width:100%; margin:3px 0 0; }
     .dash-table th:nth-child(2), .dash-table td:nth-child(2){ display:none; } /* Type column; the group name already says it */
+    .dash-table{ font-size:14px; }
+    .dash-table th, .dash-table td{ padding:8px 3px; }
+    .dash-table td{ white-space:normal !important; }
     .dash-actions .btn{ flex:1 1 calc(50% - 10px); }
-    .dash-actions #progress-reset{ margin-left:0 !important; flex-basis:100%; }
-    .name-input{ width:100%; min-width:0; }
-    .flash-card{ padding:16px; }
-
-    #sidebar{ position:relative; height:auto; width:100%; min-width:0; }
-    #app{ flex-direction:column; }
-
-    .sidebar-toggle-btn{
-      display:block; width:100%; text-align:left; margin:12px 0 4px; padding:11px 14px;
-      background:#1c3a3c; border:1px solid #3a5457; color:var(--white); border-radius:7px;
-      font-family:var(--sans); font-size:14px; cursor:pointer;
-    }
-    #sidebar-collapsible{ display:none; }
-    #sidebar-collapsible.open{ display:block; margin-top:10px; }
-
-    #topbar{ padding:14px 16px 12px; }
-    #topbar h1{ font-size:20px; }
-    .search-row{ padding:12px 16px; }
-    #content{ padding:16px 16px 60px; }
-    .tab-btn{ padding:10px 14px; font-size:13.5px; }
-
-    #grid{ grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:12px; }
-    .card .name{ font-size:15px; }
-    .tag{ font-size:11px; padding:5px 10px; }
-    .add-btn{ padding:9px 15px; font-size:13px; }
-
-    .quiz-card{ padding:16px; }
-    .quiz-mode-toggle .mode-btn{ padding:9px 14px; font-size:13.5px; }
-    .quiz-set-panel{ padding:12px; }
-    .opt-btn{ padding:14px 15px; font-size:14.5px; }
-    .btn{ padding:11px 18px; font-size:14px; }
-
-    .modal-overlay{ padding:10px; }
-    .modal-body{ padding:16px; }
-    .modal-head{ padding:16px; }
-    .modal-foot{ padding:12px 16px; flex-wrap:wrap; }
-    .bank-panel-body{ padding:16px; }
-    .bank-panel-head{ padding:16px; flex-wrap:wrap; gap:10px; }
-    .bank-panel-foot{ padding:12px 16px; flex-wrap:wrap; }
+    .dash-actions #progress-reset{ margin-left:0; flex-basis:100%; }
+    .name-input{ max-width:none; }
   }
-
-  @media (max-width: 420px){
-    #grid{ grid-template-columns:1fr 1fr; }
-    .quiz-mode-toggle{ justify-content:stretch; }
-    .quiz-mode-toggle .mode-btn{ flex:1 1 auto; text-align:center; }
-    /* Two narrow card columns: hyphenate long drug names ("Hydroxychloro-quine"). */
-    .card .body{ hyphens:auto; -webkit-hyphens:auto; }
+  @media (max-width:560px){
+    .activity-chart, .activity-labels{ gap:2px; }
+    .activity-labels span{ min-width:0; font-size:12px; }
+    .quiz-options{ grid-template-columns:minmax(0,1fr); gap:8px; }
+    /* a long group name takes its own line instead of being broken mid-word */
+    .mastery-row{ display:flex; flex-wrap:wrap; }
+    .mastery-row > :first-child{ flex:1 1 auto; max-width:100%; }
+    .mastery-bar{ flex:0 0 100%; }
+    .opt-btn{ min-height:54px; }
+    .quiz-footer .btn{ flex:1 1 auto; }
+    .card .struct-wrap{ width:84px; }
   }
-  @media (max-width: 359px){
-    /* Smallest phones (e.g. iPhone SE): no room for the name and the score
-       side by side on My Progress, so stack them: name and status, then the
-       score and "Practice" link, then the bar. */
+  @media (max-width:359px){
+    /* smallest phones: name and score don't fit side by side, so stack them */
     .mastery-row{ grid-template-columns:minmax(0,1fr); }
     .mastery-meta{ justify-content:flex-start; text-align:left; }
-    .mastery-row .status-chip{ white-space:nowrap; }
+    .dash-tiles, .flash-actions{ grid-template-columns:minmax(0,1fr); }
+    .mastery-hero{ flex-direction:column; align-items:flex-start; }
+    .tab-btn{ font-size:13px; }
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .btn, .tab-btn, .card, .cat-item, .opt-btn, .tag, .mode-btn{ transition:background-color .15s, border-color .15s; }
+  }
+  @media print{
+    #site-head, .quiz-switch, .no-print, #progress-content .btn, #progress-content .link-btn{ display:none !important; }
+    body{ background:#fff; }
+    #topbar .sub{ display:none; }
+    .print-only{ display:block; margin-bottom:14px; }
+    #content{ padding-bottom:0; }
+    .dash-tile, .mastery-hero, .mastery-row, .mistake-row, .activity-chart{ break-inside:avoid; }
+    .dash-card h2{ break-after:avoid; }
+    .dash-card{ padding:8px 0; }
+    .mastery-hero, .mastery-ring, .mastery-bar, .mastery-bar span, .activity-col .bar, .status-chip{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
 </style>
 </head>
 <body>
 
 <div id="app">
-  <aside id="sidebar">
-    <div class="brand">Rx Substructure <em>Atlas</em></div>
-    <div class="brand-sub">Med-chem practice &amp; question bank</div>
-    <button id="sidebar-toggle" class="sidebar-toggle-btn">☰ Browse by group</button>
-    <div id="sidebar-collapsible">
-      <input id="cat-search" class="side-search" type="text" placeholder="Filter groups…">
-      <div id="cat-lists"></div>
-      <button id="clear-filter">Show all drugs</button>
+  <header id="site-head">
+    <div class="brand">Rx Substructure Atlas</div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab-btn active" data-tab="browse" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Browse</button>
+      <button class="tab-btn" data-tab="learn" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="8" width="12" height="12" rx="2"/><path d="M8 8V4h12v12h-4"/></svg>Learn</button>
+      <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.200-1.500 2.300M12 18.500v.1"/></svg><span class="long">Quiz me</span><span class="short">Quiz</span></button>
+      <button class="tab-btn" data-tab="stereopairs" role="tab" aria-selected="false">Same or different?</button>
+      <button class="tab-btn" data-tab="progress" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-7M12 20V4M18 20v-11"/></svg><span class="long">My progress</span><span class="short">Progress</span></button>
+      <button class="tab-btn" data-tab="bank" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 4h12v16l-6-5-6 5z"/></svg><span class="long">Question bank</span><span class="short">Bank</span> <span class="tab-count" id="tab-bank-count">0</span></button>
     </div>
-    <div class="side-footer">
-      <span id="drug-count">—</span> FDA-approved drugs, auto-tagged by SMARTS substructure search (RDKit).<br><br>
-      Click a group to see every drug in the set that contains it, highlighted the way it'd appear on an exam slide.
-    </div>
-  </aside>
+  </header>
+  <div class="quiz-switch" id="quiz-switch" role="group" aria-label="Kind of practice">
+    <button data-tab="quiz">Drug questions</button>
+    <button data-tab="stereopairs">Same or different?</button>
+  </div>
 
   <main id="main">
     <div id="topbar">
       <div>
-        <h1 id="page-title">Find drugs by functional group or ring system</h1>
-        <div class="sub" id="page-sub">Pick a group on the left, or search by name. Add hits to your <b>question bank</b> as you go, then export.</div>
+        <h1 id="page-title"></h1>
+        <div class="sub" id="page-sub"></div>
       </div>
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="browse" role="tab" aria-selected="true">Browse</button>
-        <button class="tab-btn" data-tab="learn" role="tab" aria-selected="false">Learn</button>
-        <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">Quiz Me</button>
-        <button class="tab-btn" data-tab="stereopairs" role="tab" aria-selected="false">Same or different?</button>
-        <button class="tab-btn" data-tab="progress" role="tab" aria-selected="false">My Progress</button>
-        <button class="tab-btn" data-tab="bank" role="tab" aria-selected="false">Question Bank <span class="tab-count" id="tab-bank-count">0</span></button>
-      </div>
-    </div>
-
-    <div class="search-row" id="browse-search-row">
-      <div class="search-input-wrap">
-        <input id="drug-search" type="text" placeholder="Search by generic name, brand, or drug class…">
-        <button id="drug-search-clear" class="search-clear-btn" title="Clear search" style="display:none;">×</button>
-      </div>
-      <span class="result-count" id="result-count"></span>
-      <button class="bank-pill" id="bank-btn">📋 Question bank <span class="n" id="bank-count">0</span></button>
+      <button class="btn big" id="hero-quiz"></button>
     </div>
 
     <div id="content">
       <div id="browse-panel">
-        <div class="active-filter-banner" id="filter-banner">
-          <div>
-            <b id="filter-name"></b>
-            <div class="smarts-note" id="filter-smarts"></div>
+        <section class="panel" id="groups-panel" aria-label="Groups">
+          <button class="btn ghost skip" id="skip-groups">Skip to the drug list</button>
+          <div class="panel-title">Groups</div>
+          <button id="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-collapsible">Choose a group</button>
+          <div id="sidebar-collapsible">
+            <input id="cat-search" class="field" type="search" placeholder="Find a group" aria-label="Find a group">
+            <div class="ab-key" aria-hidden="true"><span><i class="ab-dot acidic"></i>acidic</span><span><i class="ab-dot basic"></i>basic</span><span><i class="ab-dot neutral"></i>neutral</span></div>
+            <div id="cat-lists"></div>
+            <div class="side-footer"><span id="drug-count"></span> FDA-approved drugs. Groups are found automatically by software (RDKit).</div>
           </div>
-          <button class="btn ghost banner-clear-btn" id="banner-clear-filter">Clear filter</button>
-        </div>
-        <div id="grid"></div>
+        </section>
+        <section class="panel" id="drugs-panel" aria-label="Drugs">
+          <div class="panel-title"><span id="list-title">All drugs</span><button class="link-btn" id="clear-filter">Show all</button><span class="result-count" id="result-count" role="status"></span></div>
+          <div class="search-input-wrap">
+            <input id="drug-search" class="field" type="text" placeholder="Name, brand, or class" aria-label="Find a drug by name, brand, or class">
+            <button id="drug-search-clear" class="search-clear-btn" title="Clear search" aria-label="Clear search" style="display:none;">×</button>
+          </div>
+          <div id="grid"></div>
+        </section>
+        <section class="panel" id="viewer" aria-label="Selected drug"></section>
       </div>
 
       <div id="learn-panel" style="display:none;">
-        <div class="quiz-mode-row">
-          <span class="quiz-mode-label">Deck:</span>
-          <div class="quiz-mode-toggle" id="flash-deck-toggle">
+        <div>
+          <div class="quiz-mode-toggle" id="flash-deck-toggle" role="group" aria-label="Which cards">
             <button class="mode-btn active" data-deck="all">All groups</button>
             <button class="mode-btn" data-deck="Heterocycle">Heterocycles</button>
             <button class="mode-btn" data-deck="Functional group">Functional groups</button>
@@ -687,10 +535,13 @@
       __STEREO_ACTIVITY_HTML__
 
       <div id="quiz-panel" style="display:none;">
-        <button class="quiz-settings-toggle" id="quiz-settings-toggle" aria-expanded="false" aria-controls="quiz-settings">⚙ Quiz settings: question types &amp; quiz sets ▾</button>
+        <div class="quiz-tools-row" id="quiz-tools">
+          <button class="btn ghost" id="quiz-settings-toggle" aria-expanded="false" aria-controls="quiz-settings">Quiz settings ▾</button>
+          <button class="btn ghost" id="review-start">Review my mistakes <span class="pill-count zero" id="review-count">0</span></button>
+        </div>
         <div id="quiz-settings">
         <div class="quiz-mode-row">
-          <span class="quiz-mode-label">Include (select any):</span>
+          <h2>Question types</h2>
           <div class="quiz-mode-toggle" id="quiz-mode-toggle">
             <button class="mode-btn active" data-cat="Heterocycle">Heterocycles</button>
             <button class="mode-btn active" data-cat="Functional group">Functional groups</button>
@@ -707,20 +558,18 @@
         </div>
 
         <div class="quiz-set-panel" id="quiz-set-panel">
-          <label for="quiz-set-count">Generate a quiz set:</label>
-          <input type="number" id="quiz-set-count" class="quiz-set-input" min="5" max="25" value="10">
-          <span style="font-size:12px; color:var(--ink-soft);">questions (5–25)</span>
+          <h2>Build a quiz set</h2>
+          <p class="hint">Get a fixed number of questions (5–25) from the types above. Take it here with a score at the end, or export it to Word with an answer key.</p>
+          <label for="quiz-set-count">Questions:</label>
+          <input type="number" id="quiz-set-count" class="field quiz-set-input" min="5" max="25" value="10">
           <button class="btn ghost" id="quiz-set-generate">Generate set</button>
-          <button class="btn ghost" id="quiz-set-take" disabled>Take quiz in browser</button>
-          <button class="btn" id="quiz-set-export" disabled>Export to Word (.docx)</button>
+          <button class="btn" id="quiz-set-take" disabled>Take it here</button>
+          <button class="btn ghost" id="quiz-set-export" disabled>Export to Word</button>
           <div class="quiz-set-status" id="quiz-set-status"></div>
           <div class="quiz-set-list" id="quiz-set-list"></div>
         </div>
         </div>
 
-        <div class="quiz-tools-row">
-          <button class="btn ghost" id="review-start">↻ Review my mistakes <span class="pill-count zero" id="review-count">0</span></button>
-        </div>
         <div class="practice-banner" id="practice-banner">
           <span id="practice-banner-text"></span>
           <button class="btn ghost" id="practice-banner-clear">Back to regular practice</button>
@@ -728,32 +577,33 @@
 
         <div class="quiz-set-progress" id="quiz-set-progress" style="display:none;">
           <span id="quiz-set-progress-text"></span>
-          <button class="quiz-set-exit-btn" id="quiz-set-exit">Exit quiz</button>
+          <div class="quiz-set-track" aria-hidden="true"><span id="quiz-set-bar"></span></div>
+          <button class="link-btn" id="quiz-set-exit">Exit quiz</button>
         </div>
 
         <div class="quiz-card" id="quiz-card">
           <div class="quiz-stem" id="quiz-stem"></div>
           <div class="quiz-struct" id="quiz-struct"></div>
           <div class="quiz-options" id="quiz-options"></div>
-          <div class="quiz-footer">
+          <div class="quiz-result" id="quiz-result">
             <div class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite"></div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="guess-btn" id="quiz-guess" aria-pressed="false" title="Mark this answer as a guess. Lucky guesses count as half and come back for review.">🤔 I'm guessing</button>
-              <button class="btn ghost" id="quiz-add-bank" disabled>Add to bank</button>
-              <button class="btn" id="quiz-next">New question →</button>
-            </div>
+            <div class="quiz-explain" id="quiz-explain"></div>
           </div>
-          <div class="quiz-explain" id="quiz-explain"></div>
+          <div class="quiz-footer">
+            <button class="guess-btn" id="quiz-guess" aria-pressed="false" title="Mark this answer as a guess. Lucky guesses count as half and come back for review.">I'm guessing</button>
+            <button class="btn ghost" id="quiz-add-bank" disabled>Add to bank</button>
+            <button class="btn" id="quiz-next">New question →</button>
+          </div>
           <div class="kbd-hint">Keyboard: <kbd>1</kbd>–<kbd>4</kbd> pick an answer choice · <kbd>G</kbd> mark as a guess · <kbd>Enter</kbd> next question</div>
         </div>
 
-        <div class="quiz-card" id="quiz-summary-card" style="display:none;">
+        <div class="dash-card" id="quiz-summary-card" style="display:none;">
           <div class="quiz-summary-score" id="quiz-summary-score"></div>
           <div class="quiz-summary-breakdown" id="quiz-summary-breakdown"></div>
-          <div class="quiz-footer" style="justify-content:flex-end;">
-            <span class="quiz-feedback" style="margin-right:auto;">These results are saved to My Progress.</span>
+          <div class="quiz-footer">
+            <span style="margin-right:auto;">These results are saved to My progress.</span>
             <button class="btn ghost" id="quiz-summary-progress">See my progress</button>
-            <button class="btn" id="quiz-summary-done">Back to quiz setup</button>
+            <button class="btn" id="quiz-summary-done">Back to practice</button>
           </div>
         </div>
       </div>
@@ -765,13 +615,13 @@
           <h2>Save, back up, or hand in</h2>
           <p class="hint">Your progress is stored only in this browser on this device. Clearing your browser history, using a private window, or switching computers starts you over, so download a backup now and then. Restore it on any device.</p>
           <label class="hint" for="student-name" style="display:block; margin-bottom:4px;">Your name (printed on the report):</label>
-          <input id="student-name" class="name-input" type="text" autocomplete="name" placeholder="e.g. Jordan Lee">
+          <input id="student-name" class="field name-input" type="text" autocomplete="name" placeholder="e.g. Jordan Lee">
           <div class="dash-actions">
             <button class="btn" id="progress-print">Print / save as PDF</button>
             <button class="btn ghost" id="progress-download">Download backup</button>
             <button class="btn ghost" id="progress-restore">Restore from backup…</button>
             <input type="file" id="progress-restore-file" accept=".json,application/json" style="display:none;">
-            <button class="btn ghost" id="progress-reset" style="margin-left:auto; color:var(--clay);">Reset all progress</button>
+            <button class="btn ghost danger" id="progress-reset">Reset all progress</button>
           </div>
           <div class="hint" id="progress-backup-status" role="status" style="margin-top:10px;"></div>
         </div>
@@ -780,15 +630,15 @@
       <div id="bank-panel" style="display:none;">
         <div class="bank-panel-card">
           <div class="bank-panel-head">
-            <h2>Your question bank</h2>
+            <h2>Saved questions</h2>
             <button class="btn ghost" id="clear-bank">Clear all</button>
           </div>
           <div class="bank-panel-body">
             <div id="bank-rows"></div>
-            <div id="bank-empty" style="display:none; color:var(--ink-soft); font-size:13px; padding:20px 0;">
-              Nothing saved yet — browse or quiz, then "Add to bank."
+            <div id="bank-empty" style="display:none; padding:16px 0;">
+              Nothing saved yet. Save a drug from Browse, or a question from Quiz me, and it will appear here.
             </div>
-            <textarea id="export-box" readonly></textarea>
+            <textarea id="export-box" readonly aria-label="Your saved questions as text"></textarea>
           </div>
           <div class="bank-panel-foot">
             <button class="btn ghost" id="copy-export">Copy to clipboard</button>
@@ -806,20 +656,7 @@
       <h2 id="drug-modal-name"></h2>
       <button class="modal-close" id="drug-modal-close" aria-label="Close">×</button>
     </div>
-    <div class="modal-body">
-      <div class="drug-modal-layout">
-        <div class="drug-modal-struct" id="drug-modal-struct"></div>
-        <div class="drug-modal-info">
-          <div class="brand" id="drug-modal-brand"></div>
-          <div class="cls" id="drug-modal-cls"></div>
-          <div class="meta" id="drug-modal-meta"></div>
-          <div id="drug-modal-abnote"></div>
-          <button class="add-btn" id="drug-modal-addbtn"></button>
-        </div>
-      </div>
-      <div class="group-heading" style="margin-top:18px;"><span>All matched groups — click to highlight</span></div>
-      <div class="tags" id="drug-modal-tags" style="margin-top:6px;"></div>
-    </div>
+    <div class="modal-body" id="drug-modal-body"></div>
   </div>
 </div>
 
@@ -871,7 +708,7 @@ function saveProgress(){
 }
 function savePrefs(){
   prefs.tab = currentTab;
-  prefs.cats = [...selectedCategories];
+  prefs.cats = [...(usualCategories || selectedCategories)];
   prefs.knownCats = Object.keys(QUIZ_CAT_NAMES);
   prefs.deck = flashDeck;
   saveJSON(PREFS_KEY, prefs);
@@ -1168,9 +1005,12 @@ function renderCatLists(filterText=""){
   const box = document.getElementById('cat-lists');
   function dot(label){
     const ab = catIndex[label].acidBase;
-    if(ab==='acidic') return `<span class="ab-dot acidic" title="Acidic — ${escAttr(catIndex[label].pka)}"></span>`;
-    if(ab==='basic') return `<span class="ab-dot basic" title="Basic — ${escAttr(catIndex[label].pka)}"></span>`;
-    return `<span class="ab-dot neutral" title="Neutral / non-ionizable"></span>`;
+    return `<span class="ab-dot ${ab}" role="img" aria-label="${ab}" title="${ab==='neutral' ? 'Neutral / non-ionizable' : escAttr(abDisplayLabel(ab) + ': ' + catIndex[label].pka)}"></span>`;
+  }
+  function icon(label){
+    const ic = DATA.icons[label];
+    if(!ic) return '';
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${ic.d}" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>${ic.t.map(([x, y, el]) => `<text x="${x}" y="${y+7}" text-anchor="middle">${el}</text>`).join('')}</svg>`;
   }
   function section(title, labels){
     const items = labels.filter(l=>l.toLowerCase().includes(ft));
@@ -1178,35 +1018,49 @@ function renderCatLists(filterText=""){
     let html = `<div class="group-heading"><span>${title}</span><span>${items.length}</span></div><ul class="cat-list">`;
     items.forEach(l=>{
       const active = activeFilter===l ? "active":"";
-      html += `<li class="cat-item ${active}" data-label="${escAttr(l)}" tabindex="0" role="button" aria-pressed="${activeFilter===l}"><span class="left">${dot(l)}<span>${l}</span></span><span class="cnt">${catIndex[l].count}</span></li>`;
+      html += `<li><button class="cat-item ${active}" data-label="${escAttr(l)}" aria-pressed="${activeFilter===l}">${icon(l)}<span class="nm">${breakAfterSlash(l)}</span>${dot(l)}<span class="cnt">${catIndex[l].count}</span></button></li>`;
     });
     return html + "</ul>";
   }
-  box.innerHTML = section("Heterocycles", heteroLabels) + section("Functional groups", fgLabels);
+  box.innerHTML = section("Heterocycles", heteroLabels) + section("Functional groups", fgLabels) || '<p class="hint" style="padding:0 8px;">No group matches that.</p>';
+  document.getElementById('clear-filter').style.display = activeFilter ? '' : 'none';
+  document.getElementById('sidebar-toggle').textContent = activeFilter ? `Group: ${activeFilter}` : 'Choose a group';
   box.querySelectorAll('.cat-item').forEach(el=>{
     const choose = ()=>{
       const label = el.getAttribute('data-label');
       setFilter(activeFilter===label ? null : label);
-      document.getElementById('sidebar-collapsible').classList.remove('open');
-      if(window.innerWidth <= 820) window.scrollTo({top:0, behavior:'smooth'});
+      toggleGroups(false);
+      const again = [...document.querySelectorAll('.cat-item')].find(x=>x.dataset.label===label);
+      if(again && again.offsetParent) again.focus({preventScroll:true}); // the list was redrawn; keep the keyboard's place
+      window.scrollTo({top:0, behavior:'smooth'});
     };
     el.addEventListener('click', choose);
-    el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); choose(); } });
   });
 }
 document.getElementById('cat-search').addEventListener('input', e=>renderCatLists(e.target.value));
 // shows every drug containing `label` (or all drugs for null), switching to Browse if needed
 function setFilter(label){
   activeFilter = label;
-  renderCatLists(document.getElementById('cat-search').value);
+  document.getElementById('cat-search').value = '';
+  renderCatLists();
   renderGrid();
   if(currentTab !== 'browse') showTab('browse');
 }
-document.getElementById('clear-filter').addEventListener('click', ()=>setFilter(null));
-document.getElementById('banner-clear-filter').addEventListener('click', ()=>setFilter(null));
-document.getElementById('sidebar-toggle').addEventListener('click', ()=>{
-  document.getElementById('sidebar-collapsible').classList.toggle('open');
-});
+document.getElementById('clear-filter').addEventListener('click', ()=>{ setFilter(null); document.getElementById('drug-search').focus({preventScroll:true}); });
+document.getElementById('skip-groups').addEventListener('click', ()=>document.getElementById('drug-search').focus());
+// "See all N drugs with ...": clears any leftover drug search, so all N really appear
+function seeAll(label){
+  document.getElementById('drug-search').value = '';
+  document.getElementById('drug-search-clear').style.display = 'none';
+  setFilter(label);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+// phones: the group list folds away under a "Choose a group" button
+function toggleGroups(force){
+  const open = document.getElementById('sidebar-collapsible').classList.toggle('open', force);
+  document.getElementById('sidebar-toggle').setAttribute('aria-expanded', open);
+}
+document.getElementById('sidebar-toggle').addEventListener('click', ()=>toggleGroups());
 
 function escAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function structLabel(d){ return escAttr('Chemical structure of ' + d.name); }
@@ -1225,21 +1079,18 @@ function matchingDrugs(){
   });
 }
 
-function structSvgWithBox(d, label){
+// The soft highlight behind a group. m.hl (from process.py) traces exactly the
+// atoms that match the group. It is about one bond wide, so it reaches halfway
+// to a neighboring atom and never covers it.
+function highlighted(d, label){
   const svg = SVGS[d.slug];
-  let boxHtml = "";
-  if(label){
-    const m = d.matches.find(x=>x.label===label);
-    if(m){
-      boxHtml = m.boxes.map(box=>{
-        const [x0,y0,x1,y1] = box;
-        const left = (x0/CW*100).toFixed(2), top=(y0/CH*100).toFixed(2);
-        const w = ((x1-x0)/CW*100).toFixed(2), h=((y1-y0)/CH*100).toFixed(2);
-        return `<div class="hl-box" style="left:${left}%; top:${top}%; width:${w}%; height:${h}%;"></div>`;
-      }).join("");
-    }
-  }
-  return `<div class="struct-wrap" role="img" aria-label="${structLabel(d)}">${svg}${boxHtml}</div>`;
+  const m = label && d.matches.find(x=>x.label===label);
+  if(!m) return svg;
+  const width = Math.min(26, d.tapRadius * 2);
+  return svg.replace(/^(\s*<svg[^>]*>)/, `$1<path class="hl" d="${m.hl}" fill="#FFD071" stroke="#FFD071" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`);
+}
+function structSvgWithBox(d, label){
+  return `<div class="struct-wrap" role="img" aria-label="${structLabel(d)}">${highlighted(d, label)}</div>`;
 }
 
 function structSvgWithStereoDots(d, showDots){
@@ -1313,29 +1164,14 @@ function isInBank(name,label){
 // narrow card (e.g. "Hydrazide/hydrazine"). <wbr> is invisible otherwise.
 function breakAfterSlash(html){ return html.replace(/\//g, '/<wbr>'); }
 
+// One row in the drug list. Its details open beside it on a laptop, or in a
+// window on phones and tablets.
 function cardHtml(d){
   const label = activeFilter || (d.matches[0] && d.matches[0].label);
-  const shownMatch = d.matches.find(m=>m.label===label);
-  const tagsHtml = d.matches.slice(0,6).map(m=>{
-    const cls = m.category==="Functional group" ? "fg" : "";
-    const cur = (m.label===activeFilter) ? "current":"";
-    const abCls = m.acidBase==='acidic' ? 'ab-acidic' : m.acidBase==='basic' ? 'ab-basic' : '';
-    return `<span class="tag ${cls} ${cur} ${abCls}" data-label="${escAttr(m.label)}" title="${escAttr(m.acidBase)} — ${escAttr(m.pka)}">${breakAfterSlash(m.label)}</span>`;
-  }).join("");
-  const added = isInBank(d.name, label);
-  const abNote = shownMatch ? `<div class="ab-note ${shownMatch.acidBase}">${shownMatch.acidBase==='neutral'?'Neutral':shownMatch.acidBase.charAt(0).toUpperCase()+shownMatch.acidBase.slice(1)} — ${escHtml(shownMatch.pka)}</div>` : "";
-  return `<div class="card" tabindex="0" role="button" aria-label="${escAttr(d.name)}: open details" data-name="${escAttr(d.name)}" data-shown-label="${escAttr(label||'')}">
-    ${structSvgWithBox(d, label)}
-    <div class="body">
-      <div class="name">${escHtml(d.name)}</div>
-      <div class="brand">${escHtml(d.brand)}</div>
-      <div class="cls">${breakAfterSlash(escHtml(d.class))}</div>
-      <div class="meta">${d.formula} · MW ${d.mw} · LogP ${d.logp} · HBD ${d.hbd} · HBA ${d.hba}</div>
-      ${abNote}
-      <div class="tags">${tagsHtml}</div>
-      <button class="add-btn ${added?'added':''}" data-name="${escAttr(d.name)}" data-label="${escAttr(label||'')}">${added?'✓ Added':'+ Add to bank'}</button>
-    </div>
-  </div>`;
+  return `<button class="card" data-name="${escAttr(d.name)}" data-shown-label="${escAttr(label||'')}">
+    <span class="struct-wrap" aria-hidden="true">${highlighted(d, label)}</span>
+    <span class="body"><span class="name">${escHtml(d.name)}</span><span class="cls">${escHtml(d.brand)} · ${breakAfterSlash(escHtml(d.class))}</span></span>
+  </button>`;
 }
 
 // Cards are added in chunks as the student scrolls; drawing all ~400
@@ -1354,6 +1190,7 @@ function appendGridChunk(){
   const next = gridList.slice(gridShown, gridShown + GRID_CHUNK);
   grid.insertAdjacentHTML('beforeend', next.map(cardHtml).join(""));
   gridShown += next.length;
+  markCurrentCard();
   if(gridShown < gridList.length){
     grid.insertAdjacentHTML('beforeend', '<div id="grid-sentinel" style="grid-column:1/-1; height:1px;"></div>');
     gridObserver.observe(document.getElementById('grid-sentinel'));
@@ -1361,36 +1198,31 @@ function appendGridChunk(){
 }
 
 function renderGrid(){
-  const banner = document.getElementById('filter-banner');
-  if(activeFilter){
-    banner.classList.add('show');
-    document.getElementById('filter-name').textContent = activeFilter;
-    const ab = catIndex[activeFilter].acidBase;
-    const abLabel = ab==='acidic' ? 'Acidic' : ab==='basic' ? 'Basic' : 'Neutral / non-ionizable';
-    document.getElementById('filter-smarts').textContent = catIndex[activeFilter].category + " • " + catIndex[activeFilter].count + " drugs in this set • " + abLabel + " (" + catIndex[activeFilter].pka + ")";
-  } else {
-    banner.classList.remove('show');
-  }
+  document.getElementById('list-title').textContent = activeFilter ? `Drugs with ${groupInText(activeFilter)}` : 'All drugs';
+  if(currentTab === 'browse') renderBrowseIntro();
   gridList = matchingDrugs();
   gridShown = 0;
   document.getElementById('result-count').textContent = gridList.length + (gridList.length===1 ? " drug" : " drugs");
   const grid = document.getElementById('grid');
   gridObserver.disconnect();
   if(gridList.length===0){
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="glyph">🔎</div>No drugs match. Try a different group or search term.</div>`;
+    grid.innerHTML = `<div class="empty-state" >No drugs match. Try a different group or search term.</div>`;
     return;
   }
   grid.innerHTML = "";
   appendGridChunk();
+  // keep the large structure on the drug being studied if it is still listed
+  const keep = gridList.includes(viewDrug) ? viewDrug : gridList[0];
+  showInViewer(keep, activeFilter || (keep === viewDrug && viewLabel) || (keep.matches[0] && keep.matches[0].label));
 }
 
-// updates "Add to bank" buttons in place, so saving a card doesn't re-render
-// (and scroll-jump) the whole grid
+// updates the "Save to question bank" button after the bank changes
 function refreshAddButtons(){
-  document.querySelectorAll('#grid .add-btn').forEach(el=>{
+  document.querySelectorAll('.add-btn').forEach(el=>{
     const added = isInBank(el.dataset.name, el.dataset.label);
     el.classList.toggle('added', added);
-    el.textContent = added ? '✓ Added' : '+ Add to bank';
+    el.setAttribute('aria-pressed', added);
+    el.textContent = added ? '✓ In your question bank' : 'Save to question bank';
   });
 }
 
@@ -1406,22 +1238,14 @@ function toggleBankBrowse(name, label){
 
 const gridEl = document.getElementById('grid');
 gridEl.addEventListener('click', (e)=>{
-  const tag = e.target.closest('.tag');
-  if(tag){
-    setFilter(tag.dataset.label);
-    window.scrollTo({top:0, behavior:'smooth'});
-    return;
-  }
-  const add = e.target.closest('.add-btn');
-  if(add){ toggleBankBrowse(add.dataset.name, add.dataset.label); return; }
   const card = e.target.closest('.card');
-  if(card) openDrugModal(card.dataset.name, card.dataset.shownLabel);
-});
-gridEl.addEventListener('keydown', (e)=>{
-  if((e.key==='Enter' || e.key===' ') && e.target.classList.contains('card')){
-    e.preventDefault();
-    openDrugModal(e.target.dataset.name, e.target.dataset.shownLabel);
+  if(!card) return;
+  const label = card.dataset.shownLabel;
+  if(WIDE.matches){
+    showInViewer(DRUGS.find(x=>x.name===card.dataset.name), label);
+    if(e.detail === 0) document.getElementById('viewer-name').focus(); // chosen with the keyboard: go to the details
   }
+  else openDrugModal(card.dataset.name, label);
 });
 document.getElementById('drug-search').addEventListener('input', ()=>{
   document.getElementById('drug-search-clear').style.display = document.getElementById('drug-search').value ? '' : 'none';
@@ -1435,66 +1259,73 @@ document.getElementById('drug-search-clear').addEventListener('click', ()=>{
   input.focus();
 });
 
-// ---------- Drug detail modal (expanded card view) ----------
-let modalDrug = null;
-let modalActiveLabel = null;
-let modalReturnFocus = null;
+// ---------- Drug details: beside the list on a laptop, in a window on phones ----------
+function drugDetailHtml(d, label, withName){
+  const m = d.matches.find(x=>x.label===label);
+  const fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<div class="detail-head">
+      <div>${withName ? `<h2 id="viewer-name" tabindex="-1">${escHtml(d.name)}</h2><button class="btn ghost skip" data-back>Back to the drug list</button>` : ''}<p>${escHtml(d.brand)} · ${breakAfterSlash(escHtml(d.class))}</p></div>
+      <button class="btn ghost add-btn" data-name="${escAttr(d.name)}" data-label="${escAttr(label||'')}"></button>
+    </div>
+    <div class="detail-struct">${structSvgWithBox(d, label)}</div>
+    ${m ? `<div class="ab-note"><span class="ab-dot ${m.acidBase}"></span><b>${escHtml(m.label)}</b>: ${abDisplayLabel(m.acidBase).toLowerCase()} (${escHtml(m.pka)})${m.label === activeFilter ? '' : '<br>' + seeAllLink(m.label)}</div>` : ''}
+    ${d.matches.length ? `<div class="detail-label">Tap a group to light it up</div>
+    <div class="tags">${d.matches.map(x => `<button class="tag ${x.label===label ? 'current' : ''}" data-tag="${escAttr(x.label)}" aria-pressed="${x.label===label}"><span class="ab-dot ${x.acidBase}" title="${escAttr(abDisplayLabel(x.acidBase))}"></span>${breakAfterSlash(escHtml(x.label))}</button>`).join('')}</div>` : ''}
+    <dl class="facts">${fact('Formula', escHtml(d.formula))}${fact('Weight', d.mw)}${fact('LogP', d.logp)}${fact('H-bond donors', d.hbd)}${fact('H-bond acceptors', d.hba)}</dl>`;
+}
+// draws the details into `box`; `redraw(label)` is called when another group is picked
+function fillDetail(box, d, label, withName, redraw){
+  box.innerHTML = drugDetailHtml(d, label, withName);
+  refreshAddButtons();
+  box.onclick = (e)=>{
+    const tag = e.target.closest('[data-tag]'), add = e.target.closest('.add-btn'), go = e.target.closest('[data-goto]');
+    if(e.target.closest('[data-back]')){ const c = document.querySelector('#grid .card.current'); if(c) c.focus(); }
+    else if(tag){
+      redraw(tag.dataset.tag);
+      const again = box.querySelector('.tag.current');
+      if(again) again.focus({preventScroll:true});
+    } else if(add){ toggleBankBrowse(add.dataset.name, add.dataset.label); }
+    else if(go){ closeDrugModal(); seeAll(go.dataset.goto); }
+  };
+}
 
+const WIDE = window.matchMedia('(min-width:1100px)'); // same width as the stylesheet's three-column layout
+let viewDrug = null, viewLabel = null;
+function showInViewer(d, label){
+  if(d !== viewDrug) document.getElementById('viewer').scrollTop = 0;
+  viewDrug = d; viewLabel = label;
+  fillDetail(document.getElementById('viewer'), d, label, true, l => showInViewer(d, l));
+  markCurrentCard();
+}
+function markCurrentCard(){
+  document.querySelectorAll('#grid .card').forEach(c=>{
+    const on = !!viewDrug && WIDE.matches && c.dataset.name === viewDrug.name;
+    c.classList.toggle('current', on);
+    if(on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+  });
+}
+WIDE.addEventListener('change', ()=>{ closeDrugModal(); markCurrentCard(); });
+
+let modalReturnFocus = null;
 function openDrugModal(name, shownLabel){
   const d = DRUGS.find(x=>x.name===name);
   if(!d) return;
-  modalDrug = d;
-  modalActiveLabel = shownLabel || (d.matches[0] && d.matches[0].label) || null;
-  renderDrugModal();
+  document.getElementById('drug-modal-name').textContent = d.name;
+  const body = document.getElementById('drug-modal-body');
+  const draw = label => fillDetail(body, d, label, false, draw);
+  draw(shownLabel);
   modalReturnFocus = document.activeElement;
   document.getElementById('drug-modal').classList.add('show');
+  document.getElementById('app').inert = true; // keeps the Tab key inside the window
+  body.scrollTop = 0;
   document.getElementById('drug-modal-close').focus();
-}
-
-function renderDrugModal(){
-  const d = modalDrug;
-  if(!d) return;
-  const label = modalActiveLabel;
-  const shownMatch = d.matches.find(m=>m.label===label);
-
-  document.getElementById('drug-modal-name').textContent = d.name;
-  document.getElementById('drug-modal-brand').textContent = d.brand;
-  document.getElementById('drug-modal-cls').textContent = d.class;
-  document.getElementById('drug-modal-meta').textContent = `${d.formula} · MW ${d.mw} · LogP ${d.logp} · HBD ${d.hbd} · HBA ${d.hba}`;
-  document.getElementById('drug-modal-struct').innerHTML = structSvgWithBox(d, label);
-
-  document.getElementById('drug-modal-abnote').innerHTML = shownMatch
-    ? `<div class="ab-note ${shownMatch.acidBase}">${shownMatch.acidBase==='neutral'?'Neutral':shownMatch.acidBase.charAt(0).toUpperCase()+shownMatch.acidBase.slice(1)} — ${escHtml(shownMatch.pka)}</div>`
-    : "";
-
-  const addBtn = document.getElementById('drug-modal-addbtn');
-  const added = isInBank(d.name, label);
-  addBtn.textContent = added ? '✓ Added to bank' : '+ Add to bank';
-  addBtn.className = 'add-btn' + (added ? ' added' : '');
-  addBtn.onclick = ()=>{
-    toggleBankBrowse(d.name, label);
-    renderDrugModal();
-  };
-
-  const tagsBox = document.getElementById('drug-modal-tags');
-  tagsBox.innerHTML = d.matches.map(m=>{
-    const cls = m.category==="Functional group" ? "fg" : "";
-    const cur = (m.label===label) ? "current":"";
-    const abCls = m.acidBase==='acidic' ? 'ab-acidic' : m.acidBase==='basic' ? 'ab-basic' : '';
-    return `<span class="tag ${cls} ${cur} ${abCls}" data-label="${escAttr(m.label)}" title="${escAttr(m.acidBase)} — ${escAttr(m.pka)}">${m.label}</span>`;
-  }).join("");
-  tagsBox.querySelectorAll('.tag').forEach(el=>{
-    el.addEventListener('click', ()=>{
-      modalActiveLabel = el.getAttribute('data-label');
-      renderDrugModal();
-    });
-  });
 }
 
 function closeDrugModal(){
   const modal = document.getElementById('drug-modal');
   if(!modal.classList.contains('show')) return;
   modal.classList.remove('show');
+  document.getElementById('app').inert = false;
   if(modalReturnFocus && document.body.contains(modalReturnFocus)) modalReturnFocus.focus();
 }
 document.getElementById('drug-modal-close').addEventListener('click', closeDrugModal);
@@ -1505,17 +1336,41 @@ document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeDrugModa
 const TABS = ['browse','learn','quiz','stereopairs','progress','bank'];
 const TAB_TEXT = {
   stereopairs: ['Same or different?', 'Compare curated pairs of structures: stereocenters, rings, E/Z double bonds and meso compounds. Classify each pair, then explain what changed.'],
-  browse: ['Find drugs by functional group or ring system',
-           'Pick a group on the left, or search by name. Click any drug for details, or add it to your <b>question bank</b>.'],
-  learn: ['Flashcards: learn the groups',
-          'Name the highlighted group, flip the card, then be honest: cards you are still learning come back more often.'],
-  quiz: ['Practice questions',
-         'Questions on real drug structures. Every answer is saved to <b>My Progress</b> in this browser.'],
-  progress: ['My progress',
-             'Your results are saved only in this browser on this device. Nothing is sent to your instructor.'],
+  learn: ['Learn the groups',
+          'Name the highlighted group, flip the card, then be honest. Cards you are still learning come back more often.'],
+  quiz: ['Quiz me',
+         'Questions on real drug structures. Every answer is saved to <b>My progress</b> in this browser.'],
+  progress: ['Your progress',
+             'Saved only in this browser on this device. Nothing is sent to your instructor.'],
   bank: ['Your question bank',
          'Questions you have saved. Download them as a Word document to study offline or share.'],
 };
+// A group's name inside a sentence: "Pyridine" -> "pyridine", "Ester" -> "esters".
+function groupInText(label){
+  const text = label.replace(/ \(.*\)$/, '').replace(/^[A-Z](?=[a-z])|(?<=\d-|beta-|\/)[A-Z](?=[a-z])/g, c => c.toLowerCase());
+  return catIndex[label].category === 'Functional group' ? text + 's' : text;
+}
+// Browse greets the student and says what they are looking at.
+function renderBrowseIntro(){
+  const title = document.getElementById('page-title'), sub = document.getElementById('page-sub'), quiz = document.getElementById('hero-quiz');
+  const hello = progress.log.length || Object.keys(progress.cards).length ? 'Welcome back. ' : 'Welcome. ';
+  if(!activeFilter){
+    title.textContent = hello + 'Let’s find the groups inside real drugs.';
+    sub.textContent = 'Pick a group to see every drug that contains it, or look up a drug by name.';
+    quiz.textContent = 'Quiz me';
+    return;
+  }
+  const {category, count} = catIndex[activeFilter], ring = category === 'Heterocycle';
+  title.textContent = `${hello}Let’s look at ${groupInText(activeFilter)}.`;
+  sub.textContent = `${count} drug${count===1 ? '' : 's'} ${ring ? (count===1 ? 'has' : 'share') + ' this ring' : (count===1 ? 'has' : 'have') + ' this group'}. ${abDisplayLabel(catIndex[activeFilter].acidBase)}: ${catIndex[activeFilter].pka.replace(/\.$/, '')}.`;
+  quiz.textContent = `Quiz me on ${groupInText(activeFilter)}`;
+}
+document.getElementById('hero-quiz').addEventListener('click', ()=>{
+  if(activeFilter) startFocusPractice([activeFilter]);
+  else { if(!takingQuizSet && (focusLabels.size || practiceType || reviewMode)) regularPractice(); showTab('quiz'); }
+  window.scrollTo(0, 0);
+});
+
 let currentTab = 'browse';
 function showTab(tab){
   if(!TABS.includes(tab)) tab = 'browse';
@@ -1524,11 +1379,19 @@ function showTab(tab){
     const on = b.getAttribute('data-tab') === tab;
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on);
+    // phones have no button for "Same or different?": it sits under Quiz
+    b.classList.toggle('on-phone', tab==='stereopairs' && b.getAttribute('data-tab')==='quiz');
+  });
+  document.querySelectorAll('#quiz-switch button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.tab===tab);
+    b.setAttribute('aria-pressed', b.dataset.tab===tab);
   });
   TABS.forEach(t=>{ document.getElementById(t+'-panel').style.display = t===tab ? '' : 'none'; });
-  document.getElementById('browse-search-row').style.display = tab==='browse' ? '' : 'none';
-  document.getElementById('page-title').textContent = TAB_TEXT[tab][0];
-  document.getElementById('page-sub').innerHTML = TAB_TEXT[tab][1];
+  if(tab==='browse') renderBrowseIntro();
+  else {
+    document.getElementById('page-title').textContent = TAB_TEXT[tab][0];
+    document.getElementById('page-sub').innerHTML = TAB_TEXT[tab][1];
+  }
   document.body.dataset.tab = tab;
   if(tab==='quiz' && !currentQuiz && !quizShowingEmpty && !takingQuizSet) newQuizQuestion();
   if(tab==='learn' && !currentCard) newFlashcard();
@@ -1537,13 +1400,15 @@ function showTab(tab){
   if(tab==='bank') renderBankPanel();
   savePrefs();
 }
-document.querySelectorAll('.tab-btn').forEach(btn=>{
-  btn.addEventListener('click', ()=>showTab(btn.getAttribute('data-tab')));
+document.querySelectorAll('.tab-btn, #quiz-switch button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{ showTab(btn.getAttribute('data-tab')); window.scrollTo(0, 0); });
 });
 
 // ---------- Quiz ----------
 let currentQuiz = null;
 let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereotap','isomers']); // all on by default
+let usualCategories = null; // the student's own question types, kept safe while a focused practice narrows them
+let practiceType = null;    // practicing one question type, started from My progress
 let quizSet = []; // batch-generated questions, populated by generateQuizSet()
 let takingQuizSet = false;
 let quizSetIndex = 0;
@@ -1578,6 +1443,9 @@ document.getElementById('quiz-mode-toggle').querySelectorAll('.mode-btn').forEac
       selectedCategories.add(cat);
       btn.classList.add('active');
     }
+    usualCategories = null; // the student just chose their own types
+    practiceType = null;
+    syncCategoryButtons();
     reviewMode = false;
     updatePracticeBanner();
     savePrefs();
@@ -1611,8 +1479,8 @@ function isomerDistractors(info){
 function showEmptyQuiz(msg, title){
   currentQuiz = null;
   quizShowingEmpty = true;
-  document.getElementById('quiz-stem').innerHTML = `<b>${title || 'No eligible questions'}</b>`;
-  document.getElementById('quiz-explain').classList.remove('show');
+  document.getElementById('quiz-stem').innerHTML = `<span class="stem-q">${title || 'No eligible questions'}</span>`;
+  showResult(false);
   document.getElementById('quiz-guess').disabled = true;
   document.getElementById('quiz-struct').innerHTML = `<div class="empty-state">${msg}</div>`;
   document.getElementById('quiz-options').innerHTML = "";
@@ -1799,6 +1667,23 @@ function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=
 
 function abDisplayLabel(v){ return v==='acidic'?'Acidic':v==='basic'?'Basic':'Neutral'; }
 
+// "Click the Group": right if the click lands on the highlight that is about to
+// be shown, or if the nearest atom belongs to the group (a little leeway for
+// fingers). Never right for a click on an atom outside the group.
+function clickedGroup(d, label, x, y){
+  const path = d.matches.find(m => m.label === label).hl;
+  const inGroup = new Set(path.match(/\d+ \d+/g));
+  let nearest = null, dist = Infinity;
+  d.atoms.forEach(pt => {
+    if(!pt) return;
+    const r = Math.hypot(pt[0] - x, pt[1] - y);
+    if(r < dist){ dist = r; nearest = pt.join(' '); }
+  });
+  if(dist <= Math.max(d.tapRadius * 1.25, 12)) return inGroup.has(nearest);
+  // not close to any atom: the open middle of a ring
+  return document.createElement('canvas').getContext('2d').isPointInPath(new Path2D(path), x, y);
+}
+
 function attachLocateClickHandler(){
   const wrap = document.querySelector('#quiz-struct .struct-wrap');
   if(!wrap) return;
@@ -1808,10 +1693,7 @@ function attachLocateClickHandler(){
     const rect = wrap.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * CW;
     const clickY = ((e.clientY - rect.top) / rect.height) * CH;
-    const isRight = currentQuiz.boxes.some(box => {
-      const [x0,y0,x1,y1] = box;
-      return clickX >= x0 && clickX <= x1 && clickY >= y0 && clickY <= y1;
-    });
+    const isRight = clickedGroup(currentQuiz.drug, currentQuiz.correct, clickX, clickY);
 
     if(takingQuizSet){
       quizSetResults.push({category: categoryForQuestion(currentQuiz), correct: isRight});
@@ -1819,20 +1701,14 @@ function attachLocateClickHandler(){
     currentQuiz.answered = true;
     recordAnswer(currentQuiz, isRight);
 
-    const boxHtml = currentQuiz.boxes.map(box=>{
-      const [x0,y0,x1,y1] = box;
-      const left = (x0/CW*100).toFixed(2), top=(y0/CH*100).toFixed(2);
-      const w = ((x1-x0)/CW*100).toFixed(2), h=((y1-y0)/CH*100).toFixed(2);
-      return `<div class="hl-box" style="left:${left}%; top:${top}%; width:${w}%; height:${h}%;"></div>`;
-    }).join("");
     const markerLeft = (clickX/CW*100).toFixed(2), markerTop = (clickY/CH*100).toFixed(2);
     const markerCls = isRight ? 'click-marker correct-reveal' : 'click-marker wrong-reveal';
     const markerHtml = `<div class="${markerCls}" style="left:${markerLeft}%; top:${markerTop}%;"></div>`;
-    document.getElementById('quiz-struct').innerHTML = `<div class="struct-wrap" role="img" aria-label="${structLabel(currentQuiz.drug)}">${SVGS[currentQuiz.drug.slug]}${boxHtml}${markerHtml}</div>`;
+    document.getElementById('quiz-struct').innerHTML = `<div class="struct-wrap" role="img" aria-label="${structLabel(currentQuiz.drug)}">${highlighted(currentQuiz.drug, currentQuiz.correct)}${markerHtml}</div>`;
 
     document.getElementById('quiz-feedback').textContent = isRight
-      ? `Correct — your click landed inside the ${currentQuiz.correct} region.`
-      : `Not quite — the ${currentQuiz.correct} is boxed above; your click is marked in red.`;
+      ? `Correct — that’s the ${currentQuiz.correct}, highlighted above.`
+      : `Not quite — the ${currentQuiz.correct} is highlighted above. The red dot marks your spot.`;
     showExplanation(currentQuiz, null, isRight);
     document.getElementById('quiz-options').innerHTML = '';
     document.getElementById('quiz-add-bank').disabled = false;
@@ -1885,12 +1761,12 @@ function attachStereoTapHandler(){
     const total = centers.size, plural = total === 1 ? '' : 's';
     if(isRight){
       document.getElementById('quiz-feedback').textContent = total === 1
-        ? `Correct — you found the stereocenter in ${d.name} (green).`
-        : `Correct — you found ${total === 2 ? 'both' : 'all ' + total} stereocenters in ${d.name} (green).`;
+        ? `Correct — you found the stereocenter in ${d.name} (marked ✓).`
+        : `Correct — you found ${total === 2 ? 'both' : 'all ' + total} stereocenters in ${d.name} (marked ✓).`;
     } else {
       const parts = [`you found ${found} of ${total}`];
       if(missed) parts.push(`missed ${missed} (dashed orange ring${missed === 1 ? '' : 's'})`);
-      if(extra) parts.push(`marked ${extra} atom${extra === 1 ? '' : 's'} that ${extra === 1 ? 'is' : 'are'} not a stereocenter (red)`);
+      if(extra) parts.push(`marked ${extra} atom${extra === 1 ? '' : 's'} that ${extra === 1 ? 'is' : 'are'} not a stereocenter (marked ✗)`);
       document.getElementById('quiz-feedback').textContent = `Not quite — ${d.name} has ${total} stereocenter${plural}: ${parts.join(', ')}.`;
     }
     countEl.textContent = '';
@@ -1898,6 +1774,10 @@ function attachStereoTapHandler(){
     document.getElementById('quiz-add-bank').disabled = false;
   });
   redraw();
+}
+
+function stemDrug(d){
+  return `<span class="stem-drug"><b>${escHtml(d.name)}</b> (${escHtml(d.brand)}), ${escHtml(d.class.split(" (")[0])}</span>`;
 }
 
 function renderQuiz(){
@@ -1915,30 +1795,30 @@ function renderQuiz(){
   quizGuess = false;
   syncGuessBtn();
   document.getElementById('quiz-guess').disabled = false;
-  document.getElementById('quiz-explain').classList.remove('show');
+  showResult(false);
   if(type==='identify'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Identify the highlighted group.</b>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Which group is highlighted?</span>`;
   } else if(type==='acidbase'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Is the highlighted group acidic, basic, or neutral (non-ionizable)?</b>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Is the highlighted group acidic, basic, or neutral (non-ionizable)?</span>`;
   } else if(type==='hbond'){
     const propName = currentQuiz.property==='hbd' ? 'hydrogen bond donors' : 'hydrogen bond acceptors';
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>How many ${propName} does this molecule have?</b><span class="stem-note">${HBOND_DEFS[currentQuiz.property]}</span>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">How many ${propName} does this molecule have?</span><span class="stem-note">${HBOND_DEFS[currentQuiz.property]}</span>`;
   } else if(type==='stereo'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>How many stereocenters does this molecule have?</b><span class="stem-note">${STEREO_DEF}</span>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">How many stereocenters does this molecule have?</span><span class="stem-note">${STEREO_DEF}</span>`;
   } else if(type==='stereotap'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Tap (or click) every stereocenter in this structure, then check your answer.</b><span class="stem-note">${STEREO_DEF} Tap a marked atom again to unmark it.</span>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Tap (or click) every stereocenter in this structure, then check your answer.</span><span class="stem-note">${STEREO_DEF} Tap a marked atom again to unmark it.</span>`;
   } else if(type==='isomers'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>How many stereoisomers are possible for this structure, counting ${escHtml(drug.name)} itself?</b><span class="stem-note">${ISOMER_DEF}</span>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">How many stereoisomers are possible for this structure, counting ${escHtml(drug.name)} itself?</span><span class="stem-note">${ISOMER_DEF}</span>`;
   } else if(type==='ro5'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Does this molecule violate Lipinski's Rule of Five? If so, which criterion?</b>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Does this molecule violate Lipinski's Rule of Five? If so, which criterion?</span>`;
   } else if(type==='degree'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Is the highlighted ${currentQuiz.groupType} primary, secondary, or tertiary?</b>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Is the highlighted ${currentQuiz.groupType} primary, secondary, or tertiary?</span>`;
   } else if(type==='basicn'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Which marked nitrogen is most basic?</b>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Which marked nitrogen is most basic?</span>`;
   } else if(type==='locate'){
-    stem.innerHTML = `<b>${escHtml(drug.name)}</b> (${escHtml(drug.brand)}) — ${escHtml(drug.class.split(" (")[0])}.<br><b>Click on the ${escHtml(correct)} in this structure.</b>`;
+    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Tap or click the ${escHtml(correct)} in this structure.</span>`;
   }
-  if(currentQuiz.isRetry) stem.innerHTML = `<span class="retry-tag">↻ A question you missed earlier</span><br>` + stem.innerHTML;
+  if(currentQuiz.isRetry) stem.innerHTML = `<span class="retry-tag">A question you missed earlier</span>` + stem.innerHTML;
   document.getElementById('quiz-struct').innerHTML = (type==='stereo' || type==='stereotap' || type==='isomers')
     ? structSvgWithStereoDots(drug, false)
     : type==='basicn'
@@ -1950,7 +1830,7 @@ function renderQuiz(){
   const letters = ["A","B","C","D"];
   const displayText = (o) => type==='acidbase' ? abDisplayLabel(o) : type==='ro5' ? RO5_CRITERIA[o] : o;
   if(type==='locate'){
-    optBox.innerHTML = '<div class="locate-hint">Click directly on the structure above.</div>';
+    optBox.innerHTML = '<div class="locate-hint">Tap or click directly on the structure above.</div>';
     document.getElementById('quiz-feedback').textContent = "";
     document.getElementById('quiz-add-bank').disabled = true;
     attachLocateClickHandler();
@@ -1987,8 +1867,8 @@ function renderQuiz(){
       let feedback = "";
       if(type==='identify'){
         feedback = isRight
-          ? `Correct — ${drug.name} contains a ${correct.toLowerCase()}.`
-          : `Not quite. The highlighted group is ${correct}.`;
+          ? `Yes, that’s right: ${correct}.`
+          : `Not quite. This one is ${correct}.`;
       } else if(type==='acidbase'){
         const desc = `${currentQuiz.groupLabel} → ${abDisplayLabel(correct).toLowerCase()} (${currentQuiz.pka})`;
         feedback = isRight ? `Correct — ${desc}.` : `Not quite — ${desc}.`;
@@ -2034,8 +1914,14 @@ document.getElementById('quiz-next').addEventListener('click', () => {
   } else {
     newQuizQuestion();
   }
+  showQuestionTop();
 });
-document.getElementById('quiz-set-take').addEventListener('click', startQuizSetTaking);
+// a new question must never start scrolled out of sight above the screen
+function showQuestionTop(){
+  const el = document.getElementById(document.getElementById('quiz-card').style.display === 'none' ? 'quiz-summary-card' : 'quiz-card');
+  if(el.getBoundingClientRect().top < 0) el.scrollIntoView();
+}
+document.getElementById('quiz-set-take').addEventListener('click', ()=>{ startQuizSetTaking(); window.scrollTo(0, 0); });
 document.getElementById('quiz-summary-progress').addEventListener('click', ()=>{
   document.getElementById('quiz-summary-done').click();
   showTab('progress');
@@ -2124,24 +2010,10 @@ function answerLineFor(q, n){
   return `${n}. ${letters[idx]} — ${displayCorrect}`;
 }
 
-// bakes the highlight box directly into the SVG markup (native <rect>) so it
-// survives rasterization to PNG for the exported document
-function svgWithBakedBox(d, label){
-  const svg = SVGS[d.slug];
-  if(!label) return svg;
-  const m = d.matches.find(x => x.label === label);
-  if(!m) return svg;
-  const overlays = m.boxes.map(box => {
-    const [x0,y0,x1,y1] = box;
-    return `<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="3" fill="rgba(201,144,47,0.15)" stroke="#c9902f" stroke-width="2.5" stroke-dasharray="5,3"/>`;
-  }).join("");
-  return svg.replace('</svg>', overlays + '</svg>');
-}
-
 function svgWithBakedLetterDots(d, letterData){
   const svg = SVGS[d.slug];
   const overlays = letterData.map(c => {
-    return `<circle cx="${c.x}" cy="${c.y}" r="9" fill="#a3325a" stroke="#ffffff" stroke-width="1.5"/>` +
+    return `<circle cx="${c.x}" cy="${c.y}" r="9" fill="#1E3338" stroke="#ffffff" stroke-width="1.5"/>` +
            `<text x="${c.x}" y="${c.y+3.5}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#ffffff">${c.letter}</text>`;
   }).join("");
   return svg.replace('</svg>', overlays + '</svg>');
@@ -2204,11 +2076,14 @@ function setTakingModeUI(active){
   document.querySelectorAll('#quiz-mode-toggle .mode-btn').forEach(b => b.disabled = active);
   document.getElementById('review-start').disabled = active;
   document.getElementById('quiz-set-progress').style.display = active ? 'flex' : 'none';
+  document.getElementById('quiz-tools').style.display = active ? 'none' : '';
+  if(active) toggleQuizSettings(false);
 }
 
 function updateQuizSetProgressText(){
   document.getElementById('quiz-set-progress-text').textContent =
-    `Question ${quizSetIndex + 1} of ${quizSet.length} — ${quizSetResults.length} answered so far`;
+    `Question ${quizSetIndex + 1} of ${quizSet.length}`;
+  document.getElementById('quiz-set-bar').style.width = (100 * (quizSetIndex + 1) / quizSet.length) + '%';
 }
 
 function startQuizSetTaking(){
@@ -2291,7 +2166,7 @@ document.getElementById('quiz-set-export').addEventListener('click', async () =>
       const svgStr = q.type === 'basicn'
         ? svgWithBakedLetterDots(q.drug, q.letterData)
         : q.highlightLabel
-        ? svgWithBakedBox(q.drug, q.highlightLabel)
+        ? highlighted(q.drug, q.highlightLabel)
         : SVGS[q.drug.slug];
       const pngBytes = await svgToPngBytes(svgStr);
       imageFiles.push({name:`word/media/image${i+1}.png`, data:pngBytes});
@@ -2357,7 +2232,6 @@ document.getElementById('quiz-add-bank').addEventListener('click', ()=>{
 
 // ---------- Bank modal ----------
 function updateBankCount(){
-  document.getElementById('bank-count').textContent = bank.length;
   const tabCount = document.getElementById('tab-bank-count');
   tabCount.textContent = bank.length;
   tabCount.classList.toggle('zero', bank.length === 0);
@@ -2385,7 +2259,7 @@ function renderBankPanel(){
       const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-stereotap' ? '· Tap stereo' : b.type==='quiz-isomers' ? '· Isomers' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : '';
       return `<div class="bank-row">
       <div class="info"><b>${escHtml(b.name)}</b> — ${escHtml(sub)}<br><span>${escHtml(b.brand)} · ${escHtml(b.cls)} ${tag}</span></div>
-      <button class="rm" data-i="${i}">remove</button>
+      <button class="rm" data-i="${i}">Remove</button>
     </div>`;
     }).join("");
     rows.querySelectorAll('.rm').forEach(el=>el.addEventListener('click',()=>{
@@ -2394,6 +2268,8 @@ function renderBankPanel(){
     }));
   }
   document.getElementById('export-box').value = buildExportText();
+  document.getElementById('export-box').style.display = bank.length ? '' : 'none';
+  ['clear-bank','copy-export','download-export'].forEach(id => { document.getElementById(id).disabled = !bank.length; });
 }
 
 // robust distractor picker: prefers the curated confusables list, but pads
@@ -2517,7 +2393,7 @@ async function exportBankToDocx(){
       const qd = bankEntryToQuizData(b);
       const svgStr = qd.type === 'basicn'
         ? svgWithBakedLetterDots(qd.drug, qd.letterData)
-        : qd.highlightLabel ? svgWithBakedBox(qd.drug, qd.highlightLabel) : SVGS[qd.drug.slug];
+        : qd.highlightLabel ? highlighted(qd.drug, qd.highlightLabel) : SVGS[qd.drug.slug];
       const pngBytes = await svgToPngBytes(svgStr);
       imageFiles.push({name:`word/media/image${i+1}.png`, data:pngBytes});
       questions.push({stem: qd.stem, options: qd.options, imageRelId: i+1});
@@ -2552,9 +2428,6 @@ async function exportBankToDocx(){
   btn.disabled = false;
   btn.textContent = origText;
 }
-document.getElementById('bank-btn').addEventListener('click', ()=>{
-  document.querySelector('.tab-btn[data-tab="bank"]').click();
-});
 document.getElementById('clear-bank').addEventListener('click', ()=>{
   if(bank.length === 0) return;
   if(!confirm(`Remove all ${bank.length} saved question(s) from your bank? This can't be undone.`)) return;
@@ -2645,6 +2518,9 @@ function updatePracticeBanner(){
   } else if(focusLabels.size){
     txt.innerHTML = `<b>Focused practice:</b> ${[...focusLabels].map(escHtml).join(', ')}`;
     el.classList.add('show');
+  } else if(practiceType){
+    txt.innerHTML = `<b>Practicing one question type:</b> ${escHtml(QUIZ_CAT_NAMES[practiceType])}`;
+    el.classList.add('show');
   } else {
     el.classList.remove('show');
   }
@@ -2658,11 +2534,35 @@ function syncCategoryButtons(){
   });
 }
 
+// Focused practice borrows the question-type buttons; this puts the student's own choices back.
+function restoreTypes(){
+  if(usualCategories) selectedCategories = usualCategories;
+  usualCategories = null;
+  practiceType = null;
+  syncCategoryButtons();
+}
+function regularPractice(){
+  reviewMode = false;
+  focusLabels = new Set();
+  restoreTypes();
+  updatePracticeBanner();
+  savePrefs();
+  newQuizQuestion();
+}
+// Starting something else ends a quiz set, so ask first. False means "stay".
+function okToLeaveQuizSet(){
+  if(!takingQuizSet) return true;
+  if(!confirm('You are in the middle of a quiz set. Leave it? Answers you have already given are saved, but you will not get a final score.')) return false;
+  exitQuizSetTaking();
+  return true;
+}
 // launch practice from the dashboard: on specific groups, or on one question type
 function startFocusPractice(labels){
-  if(takingQuizSet) exitQuizSetTaking();
+  if(!okToLeaveQuizSet()) return showTab('quiz');
   reviewMode = false;
   focusLabels = new Set(labels);
+  if(!usualCategories) usualCategories = new Set(selectedCategories);
+  practiceType = null;
   selectedCategories = new Set(['Heterocycle','Functional group','acidbase','degree','locate']);
   syncCategoryButtons();
   updatePracticeBanner();
@@ -2671,9 +2571,11 @@ function startFocusPractice(labels){
 }
 function startTypePractice(cat){
   if(cat === 'stereopairs'){showTab('stereopairs'); return;}
-  if(takingQuizSet) exitQuizSetTaking();
+  if(!okToLeaveQuizSet()) return showTab('quiz');
   reviewMode = false;
   focusLabels = new Set();
+  if(!usualCategories) usualCategories = new Set(selectedCategories);
+  practiceType = cat;
   selectedCategories = new Set([cat]);
   syncCategoryButtons();
   updatePracticeBanner();
@@ -2681,8 +2583,9 @@ function startTypePractice(cat){
   showTab('quiz');
 }
 function startReview(){
-  if(takingQuizSet) exitQuizSetTaking();
+  if(!okToLeaveQuizSet()) return showTab('quiz');
   pruneMistakes();
+  restoreTypes();
   reviewMode = true;
   focusLabels = new Set();
   updatePracticeBanner();
@@ -2690,22 +2593,20 @@ function startReview(){
   showTab('quiz');
 }
 document.getElementById('review-start').addEventListener('click', startReview);
-document.getElementById('practice-banner-clear').addEventListener('click', ()=>{
-  reviewMode = false;
-  focusLabels = new Set();
-  updatePracticeBanner();
-  newQuizQuestion();
-});
-document.getElementById('quiz-settings-toggle').addEventListener('click', ()=>{
-  const open = document.getElementById('quiz-settings').classList.toggle('open');
-  document.getElementById('quiz-settings-toggle').setAttribute('aria-expanded', open);
-});
+document.getElementById('practice-banner-clear').addEventListener('click', regularPractice);
+function toggleQuizSettings(force){
+  const open = document.getElementById('quiz-settings').classList.toggle('open', force);
+  const btn = document.getElementById('quiz-settings-toggle');
+  btn.setAttribute('aria-expanded', open);
+  btn.textContent = open ? 'Hide settings ▴' : 'Quiz settings ▾';
+}
+document.getElementById('quiz-settings-toggle').addEventListener('click', ()=>toggleQuizSettings());
 
 function syncGuessBtn(){
   const b = document.getElementById('quiz-guess');
   b.classList.toggle('on', quizGuess);
   b.setAttribute('aria-pressed', quizGuess);
-  b.textContent = quizGuess ? '🤔 Marked as a guess' : "🤔 I'm guessing";
+  b.textContent = quizGuess ? 'Marked as a guess' : "I'm guessing";
 }
 // can be pressed before or after answering; a correct guess counts as half
 document.getElementById('quiz-guess').addEventListener('click', ()=>{
@@ -2823,11 +2724,17 @@ function showExplanation(q, chosen, isRight){
   }
   if(!isRight) parts.push('This question will come back later for review.');
   box.innerHTML = parts.filter(Boolean).map(p => `<p>${p}</p>`).join('');
-  box.classList.add('show');
+  showResult(true);
+}
+// the dark panel with the answer and explanation
+function showResult(on){
+  document.getElementById('quiz-explain').classList.toggle('show', on);
+  document.getElementById('quiz-result').classList.toggle('show', on);
+  document.getElementById('quiz-card').classList.toggle('answered', on);
 }
 document.getElementById('quiz-explain').addEventListener('click', (e)=>{
   const b = e.target.closest('[data-goto]');
-  if(b){ setFilter(b.dataset.goto); window.scrollTo({top:0, behavior:'smooth'}); }
+  if(b) seeAll(b.dataset.goto);
 });
 
 // ---------- Learn: flashcards ----------
@@ -2853,7 +2760,7 @@ function newFlashcard(){
   const box = document.getElementById('flash-card');
   if(labels.length === 0){
     currentCard = null;
-    box.innerHTML = `<div class="empty-state">No weak groups yet. Practice some questions in <b>Quiz Me</b>, or mark flashcards as “still learning”, and they will collect here.</div>`;
+    box.innerHTML = `<div class="empty-state">No weak groups yet. Practice some questions in <b>Quiz me</b>, or mark flashcards as “still learning”, and they will collect here.</div>`;
     return;
   }
   // cards marked "still learning" come up most often, unseen cards next
@@ -2875,19 +2782,18 @@ function renderFlashcard(){
   const c = progress.cards[label];
   const history = c ? `You have marked this ${c.k || 0}× known, ${c.l || 0}× still learning.` : 'New card.';
   document.getElementById('flash-card').innerHTML = `
-    <div class="flash-prompt"><b>${escHtml(d.name)}</b> (${escHtml(d.brand)}) — ${escHtml(d.class.split(" (")[0])}.<br>
-      Which group is highlighted?</div>
-    ${structSvgWithBox(d, label)}
+    <div class="quiz-stem">${stemDrug(d)}<span class="stem-q">Which group is highlighted?</span></div>
+    <div class="flash-struct">${structSvgWithBox(d, label)}</div>
     ${flipped ? '' : `<button class="btn" id="flash-flip">Show answer</button>`}
     <div class="flash-back ${flipped ? 'show' : ''}">
-      <div class="flash-cat">${escHtml(info.category)}</div>
+      <div>${escHtml(info.category)}</div>
       <div class="flash-name">${escHtml(label)}</div>
-      <div class="ab-note ${info.acidBase}">${abDisplayLabel(info.acidBase)} — ${escHtml(info.pka)}</div>
-      <div class="flash-examples">Also found in: ${others.map(x => escHtml(x.name)).join(', ') || 'no other drugs in this set'}.
+      <div class="ab-note"><span class="ab-dot ${info.acidBase}"></span>${abDisplayLabel(info.acidBase)} (${escHtml(info.pka)})</div>
+      <div class="flash-examples">Also found in: ${others.map(x => escHtml(x.name)).join(', ') || 'no other drugs in this set'}.<br>
         ${seeAllLink(label)}</div>
       <div class="flash-actions">
-        <button class="btn" id="flash-knew">✓ I knew it</button>
-        <button class="btn ghost" id="flash-learning">✗ Still learning</button>
+        <button class="btn" id="flash-knew">I knew it</button>
+        <button class="btn ghost" id="flash-learning">Still learning</button>
       </div>
     </div>
     <div class="flash-meta">${history} Cards reviewed this session: ${flashSessionCount}</div>`;
@@ -2896,7 +2802,7 @@ function renderFlashcard(){
   document.getElementById('flash-knew').addEventListener('click', ()=>rateFlashcard(true));
   document.getElementById('flash-learning').addEventListener('click', ()=>rateFlashcard(false));
   document.querySelector('#flash-card [data-goto]')?.addEventListener('click', e => {
-    setFilter(e.target.dataset.goto); window.scrollTo({top:0, behavior:'smooth'});
+    seeAll(e.target.dataset.goto);
   });
 }
 function flipFlashcard(){
@@ -2983,16 +2889,29 @@ function renderProgress(){
   const cardsSeen = Object.values(progress.cards).reduce((a, c) => a + (c.k || 0) + (c.l || 0), 0);
   let html = STORAGE_OK ? '' : `<div class="storage-warning">This browser is not letting the page save anything (often because of a private/incognito window or strict privacy settings). Your progress will be lost when you close the page.</div>`;
 
-  html += `<div class="dash-tiles">
-    <div class="dash-tile"><div class="k">Questions answered</div><div class="v">${overall.n}</div><div class="s">${overall.guesses} marked as guesses</div></div>
-    <div class="dash-tile"><div class="k">Overall mastery</div><div class="v">${overall.n ? overall.pct + '%' : '—'}</div><div class="s">correct answers, guesses count half</div></div>
-    <div class="dash-tile"><div class="k">Last 7 days</div><div class="v">${week.n}</div><div class="s">${week.n ? week.pct + '% mastery' : 'no questions yet'}</div></div>
-    <div class="dash-tile"><div class="k">Day streak</div><div class="v">${dayStreak()}</div><div class="s">days in a row with practice</div></div>
-    <div class="dash-tile"><div class="k">To review</div><div class="v">${progress.mistakes.length}</div><div class="s">${cardsSeen} flashcards reviewed</div></div>
+  const streak = dayStreak();
+  document.getElementById('page-title').textContent = !log.length ? 'Your progress starts here'
+    : streak >= 2 ? `${streak} days in a row. Nice work.` : 'Here’s how you’re doing';
+
+  const around = 2 * Math.PI * 42;
+  html += `<div class="mastery-hero">
+    <svg class="mastery-ring" viewBox="0 0 100 100" role="img" aria-label="Overall mastery: ${log.length ? overall.pct + '%' : 'no answers yet'}">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#45595E" stroke-width="11"/>
+      ${overall.pct ? `<circle cx="50" cy="50" r="42" fill="none" stroke="#FFC857" stroke-width="11" stroke-linecap="round" stroke-dasharray="${overall.pct / 100 * around} ${around}" transform="rotate(-90 50 50)"/>` : ''}
+      <text x="50" y="59" text-anchor="middle">${log.length ? overall.pct + '%' : '–'}</text>
+    </svg>
+    <div><h2>Overall mastery</h2>
+      <p>${overall.n} question${overall.n === 1 ? '' : 's'} answered${overall.n ? `, ${week.n === overall.n ? 'all' : week.n + ' of them'} in the last 7 days` : ''}.</p>
+      ${overall.n ? `<p>${overall.guesses ? `${overall.guesses} marked as guesses. ` : ''}A correct guess counts as half.</p>` : ''}</div>
+  </div>
+  <div class="dash-tiles">
+    <div class="dash-tile"><div class="k">Day streak</div><div class="v">${streak}</div><div class="s">${streak === 1 ? 'day' : 'days in a row'}</div></div>
+    <div class="dash-tile"><div class="k">To revisit</div><div class="v">${progress.mistakes.length}</div><div class="s">missed or guessed</div></div>
+    <div class="dash-tile"><div class="k">Flashcards</div><div class="v">${cardsSeen}</div><div class="s">reviewed</div></div>
   </div>`;
 
   if(log.length === 0){
-    html += `<div class="dash-card"><h2>Nothing here yet</h2><p class="hint">Answer some questions in <b>Quiz Me</b> and your results will appear here: which topics you are strong in, which groups trip you up, and a list of questions to review.</p>
+    html += `<div class="dash-card"><h2>Nothing here yet</h2><p class="hint">Answer some questions in <b>Quiz me</b> and your results will appear here: which topics you are strong in, which groups trip you up, and a list of questions to review.</p>
       <button class="btn" data-action="go-quiz">Start practicing</button></div>`;
     box.innerHTML = html;
     wireDashboard(box);
@@ -3001,7 +2920,7 @@ function renderProgress(){
 
   // weakest groups
   const weak = weakGroups().slice(0, 8);
-  html += `<div class="dash-card"><h2>Groups to work on</h2>
+  html += `<div class="dash-card"><h2>Groups to work on next</h2>
     <p class="hint">Heterocycles and functional groups where your mastery is below 80% (needs at least 3 answers about a group). Covers the Identify, Click the Group, Acid/Base, and Degree questions.</p>`;
   if(weak.length){
     html += weak.map(w => masteryRow(w.label, w, `<button class="link-btn" data-focus="${escAttr(w.label)}">Practice</button>`, 3)).join('');
@@ -3036,7 +2955,7 @@ function renderProgress(){
   </div>`;
 
   // review list
-  html += `<div class="dash-card"><h2>Questions to review</h2>
+  html += `<div class="dash-card"><h2>Questions to revisit</h2>
     <p class="hint">Questions you missed or guessed on. They also come back on their own every so often during practice.</p>`;
   const recent = progress.mistakes.slice(-8).reverse();
   if(recent.length){
@@ -3047,7 +2966,7 @@ function renderProgress(){
     }).join('');
     html += `<div class="dash-actions"><button class="btn" data-action="review">Review all ${progress.mistakes.length}</button></div>`;
   } else {
-    html += `<div class="dash-empty">Nothing to review. 🎉</div>`;
+    html += `<div class="dash-empty">Nothing to revisit. You’re all caught up.</div>`;
   }
   html += `</div>`;
 
@@ -3064,14 +2983,15 @@ function renderProgress(){
 }
 
 function wireDashboard(box){
-  box.querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', () => startFocusPractice([b.dataset.focus])));
-  box.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => startTypePractice(b.dataset.type)));
+  box.querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', () => { startFocusPractice([b.dataset.focus]); window.scrollTo(0, 0); }));
+  box.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => { startTypePractice(b.dataset.type); window.scrollTo(0, 0); }));
   box.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => {
     const a = b.dataset.action;
     if(a === 'focus-weak') startFocusPractice(weakGroups().slice(0, 8).map(w => w.label));
     if(a === 'review') startReview();
     if(a === 'go-quiz') showTab('quiz');
     if(a === 'flash-weak') document.querySelector('#flash-deck-toggle [data-deck="weak"]').click(), showTab('learn');
+    window.scrollTo(0, 0);
   }));
 }
 

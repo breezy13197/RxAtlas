@@ -40,7 +40,7 @@ const VIEWS = [
   { name: 'phone', options: { ...devices['iPhone 13'] } },
   { name: 'laptop', options: { viewport: { width: 1280, height: 800 } } },
 ];
-const TABS = ['browse', 'learn', 'quiz', 'progress', 'bank'];
+const TABS = ['browse', 'learn', 'quiz', 'stereopairs', 'progress', 'bank'];
 const QUESTIONS = 6;
 
 // Where the site saves each answered question (STORE_KEY in
@@ -129,7 +129,15 @@ async function main() {
       }
     };
     const showTab = async tab => {
-      await page.click(`.tab-btn[data-tab="${tab}"]`);
+      // On phones "Same or different?" has no button in the bottom bar: open
+      // Quiz first, then use the switch at the top, as a student would.
+      const main = page.locator(`.tab-btn[data-tab="${tab}"]`);
+      if (await main.isVisible()) await main.click();
+      else {
+        await page.click('.tab-btn[data-tab="quiz"]');
+        await page.click(`#quiz-switch [data-tab="${tab}"]`);
+      }
+      if (!(await page.locator(`#${tab}-panel`).isVisible())) problems.push({ view: view.name, step, kind: 'stuck', detail: `the ${tab} section did not open` });
       await page.waitForTimeout(250);
     };
 
@@ -153,11 +161,23 @@ async function main() {
     // 2. Open a drug from Browse
     step = 'opening a drug from Browse';
     await showTab('browse');
-    await page.click('#grid .card');
+    // The second drug, because a laptop already shows the first one.
+    const card = page.locator('#grid .card').nth(1);
+    const wanted = await card.getAttribute('data-name');
+    await card.click();
     await page.waitForTimeout(300);
     await checkLayout();
     await shot('drug-details');
-    await page.click('#drug-modal-close').catch(() => problems.push({ view: view.name, step, kind: 'stuck', detail: 'could not close the drug details window' }));
+    // Laptop: details appear beside the list. Phone: they open in a window.
+    const inWindow = view.name === 'phone';
+    const nameShown = (await page.textContent(inWindow ? '#drug-modal-name' : '#viewer-name', { timeout: 5000 }).catch(() => '') || '').trim();
+    const detailVisible = await page.locator(inWindow ? '#drug-modal .detail-struct svg' : '#viewer .detail-struct svg').isVisible().catch(() => false);
+    if (nameShown !== wanted || !detailVisible) problems.push({ view: view.name, step, kind: 'drug details',
+      detail: `clicked ${wanted}, but its details did not appear (showing: ${nameShown || 'nothing'})` });
+    if (inWindow) {
+      await page.click('#drug-modal-close', { timeout: 5000 }).catch(() => {});
+      if (await page.locator('#drug-modal').isVisible()) problems.push({ view: view.name, step, kind: 'stuck', detail: 'could not close the drug details window' });
+    }
 
     // 3. Flip a flashcard
     step = 'flipping a flashcard on Learn';

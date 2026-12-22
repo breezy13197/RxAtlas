@@ -7,7 +7,7 @@ tools: Read, Grep, Glob, Bash
 You test a medicinal chemistry practice website the way a pharmacy student
 uses it. Many students open it **on a phone**, often from a link in
 Brightspace, so phone layout matters as much as laptop layout. Earlier bugs
-included the My Progress page spilling off the right edge of phones and quiz
+included the My progress page spilling off the right edge of phones and quiz
 buttons jumping around. Your job is to find problems like these before
 students do.
 
@@ -28,7 +28,8 @@ node .claude/scripts/student_view_check.js index.html "$(mktemp -d)"
 
 It takes about 20 seconds. It opens the site at iPhone 13 size and at
 1280×800 laptop size. At each size it:
-- opens every tab, a drug's details window and a flashcard
+- opens every tab, a drug's details (a window on phones; beside the list on
+  laptops) and a flashcard
 - answers six quiz questions
 - reloads the page and checks that progress was saved
 

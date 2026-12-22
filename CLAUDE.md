@@ -40,7 +40,8 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 3. `python3 validate.py`: checks for mistakes that would otherwise go
    unnoticed. **Errors must be fixed before building.** Warnings should be read
    and reported to the maintainer.
-4. `python3 build.py`: inserts the JSON into `app_template.html` (replacing
+4. `python3 build.py`: recolors the drawings to match the site, embeds the font
+   from `fonts/`, inserts the JSON into `app_template.html` (replacing
    `__DATA_JSON__` and `__SVGS_JSON__`) and writes `index.html`.
 
 - The maintainer can type `/rebuild` (`.claude/skills/rebuild/`) to run the
@@ -71,6 +72,9 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - `patterns.csv`: `category` must be exactly `Heterocycle` or
   `Functional group`; `acid_base` must be exactly `acidic`, `basic`, or
   `neutral`.
+- If a heterocycle is added or renamed, add its plain textbook ring to
+  `PARENT_RINGS` in `process.py` so it gets an icon in the group list. The build
+  stops if the ring doesn't match the group's own pattern.
 - If a pattern is added or renamed, check `CONFUSE_GROUPS` in
   `app_template.html` (the look-alike groups used for wrong quiz answers);
   `validate.py` compares the two.
@@ -102,7 +106,7 @@ button. When changing SMARTS patterns, acid/base labels, pKa notes,
 - `index.html` is large (about 4 MB) because every drawing is embedded. Search
   it rather than reading it whole; read `app_template.html` instead.
 - Test layout changes at both phone and laptop widths. Past bugs included mobile
-  overflow on My Progress and quiz buttons reflowing. After changing
+  overflow on My progress and quiz buttons reflowing. After changing
   `app_template.html`, have the **student-view-tester** subagent
   (`.claude/agents/student-view-tester.md`) check the rebuilt site. It runs
   `.claude/scripts/student_view_check.js` (needs Playwright), looks at the

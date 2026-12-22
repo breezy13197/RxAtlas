@@ -1,28 +1,35 @@
 <style>
-.stereo-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
-.stereo-pair figure{margin:0;border:1px solid var(--paper-line);border-radius:12px;padding:10px;background:white;color:#222}
-.stereo-pair figcaption{font-weight:700;text-align:center}
+.stereo-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.stereo-pair figure{margin:0;border-radius:26px;padding:14px;background:var(--white)}
+.stereo-pair figcaption{font-weight:800;text-align:center}
 .stereo-pair svg{width:100%;height:auto;display:block}
-.stereo-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
-#stereopairs-panel{max-width:980px;margin:auto}
-#stereo-level{max-width:100%;padding:8px;font:inherit}
+.stereo-controls{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:16px 0;border:0;padding:0}
+.stereo-controls legend{padding:0 0 8px;font-weight:700}
+.stereo-controls label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px;border-radius:14px;background:var(--soft);font-weight:700}
+.stereo-controls input{width:20px;height:20px;accent-color:var(--action)}
+#stereopairs-panel{max-width:900px}
+body[data-tab="stereopairs"] #topbar{max-width:972px}
+#stereopairs-panel h2{font-size:clamp(22px,3vw,29px);text-align:center;margin:18px 0}
+#stereopairs-panel .level-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-weight:800}
+#stereo-level{width:auto;max-width:100%;background:var(--white);font-weight:700}
 #stereo-centers{min-width:0}
 #stereopairs-panel [hidden]{display:none!important}
-#stereo-feedback{margin:16px 0;line-height:1.6}
-#stereo-options button[aria-pressed="true"]{outline:3px solid var(--ink-soft)}
+#stereo-options{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+#stereo-feedback:not(:empty){margin:16px 0;background:var(--ink);color:#fff;border-radius:24px;padding:18px 22px}
+#stereo-hint-text{background:var(--honey-soft);border-radius:18px;padding:12px 16px}
 @media(max-width:580px){.stereo-pair{grid-template-columns:1fr;gap:10px}.stereo-pair svg{max-height:230px}}
 </style>
 <div id="stereopairs-panel" style="display:none">
-  <div class="quiz-card">
-    <label for="stereo-level">Practice level</label>
-    <select id="stereo-level">
+  <div>
+    <div class="level-row"><label for="stereo-level">Practice level</label>
+    <select id="stereo-level" class="field">
       <option value="1">1 · Same or different?</option>
       <option value="2">2 · Identical or enantiomers?</option>
       <option value="3">3 · Two stereocenters</option>
       <option value="4">4 · Rings: cis and trans</option>
       <option value="5">5 · Double bonds: E and Z</option>
       <option value="6">6 · Meso compounds</option>
-    </select>
+    </select></div>
     <p class="hint">Compare configuration, not the direction of the drawing. Solid wedges point toward you; dashed wedges point away. Numbers label corresponding stereocenters or double bonds, not CIP priorities. These practice molecules are not necessarily drugs.</p>
     <p id="stereo-status" role="status"></p>
     <h2 id="stereo-stem" tabindex="-1">How are these two structures related?</h2>
@@ -37,6 +44,6 @@
     </div>
     <p id="stereo-hint-text" hidden></p>
     <div id="stereo-feedback" role="status" aria-live="polite"></div>
-    <p class="hint">Classification results are saved in My Progress. On levels 1–5, center and double-bond selections give additional feedback. Hinted answers count as assisted. This activity does not add questions to the quiz review list or question bank.</p>
+    <p class="hint">Classification results are saved in My progress. On levels 1–5, center and double-bond selections give additional feedback. Hinted answers count as assisted. This activity does not add questions to the quiz review list or question bank.</p>
   </div>
 </div>
