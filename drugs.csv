@@ -353,7 +353,7 @@ Diclofenac,Voltaren,NSAID,O=C(O)Cc1ccccc1Nc2c(Cl)cccc2Cl
 Empagliflozin,Jardiance,SGLT2 inhibitor,OC[C@H]1O[C@@H](c2ccc(Cl)c(Cc3ccc(O[C@H]4CCOC4)cc3)c2)[C@H](O)[C@@H](O)[C@@H]1O
 Ipratropium bromide,Atrovent,M3 receptor antagonist,CC(C)[N+]1(C2CCC1CC(C2)OC(=O)C(CO)C3=CC=CC=C3)C.[Br-]
 Ondansetron,Zofran,5HT3 receptor antagonist,O=C1c2c3ccccc3n(C)c2CCC1Cn4ccnc4C
-N-acetyl cysteine,(NAC),L-cysteine prodrug,C/C(=N/[C@@H](CS)C(=O)O)/O
+N-acetyl cysteine,(NAC),L-cysteine prodrug,CC(=O)N[C@@H](CS)C(=O)O
 Spironolactone,Aldactone,Mineralocorticoid receptor antagonist,O=C5O[C@@]4([C@@]3([C@H]([C@@H]2[C@H](SC(=O)C)C/C1=C/C(=O)CC[C@]1(C)[C@H]2CC3)CC4)C)CC5
 Ceftiofur,Excenel,Cephalosporin antibiotic,O=C2N1/C(=C(\CS[C@@H]1[C@@H]2NC(=O)C(=N\OC)/c3nc(sc3)N)CSC(=O)c4occc4)C(=O)O
 Zofenopril,Zofen,ACE inhibitor,O=C(N2[C@H](C(=O)O)C[C@H](Sc1ccccc1)C2)[C@H](C)CSC(=O)c3ccccc3
