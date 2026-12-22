@@ -319,9 +319,9 @@ AMINE_EXCEPTIONS = {
     ("Lapatinib", "Secondary amine"):
         ('unclear', "one N is attached to an aromatic ring; the other is weakened by the nearby sulfone and furan, so it is less basic than a simple amine"),
     ("Enalapril", "Secondary amine"):
-        ('unclear', "N sits between two C=O groups, each one carbon away, so it is less basic than a simple amine"),
+        ('basic', "less basic than a simple amine because it sits between two C=O groups, each one carbon away, but still a base"),
     ("Lisinopril", "Secondary amine"):
-        ('unclear', "N sits between two C=O groups, each one carbon away, so it is less basic than a simple amine"),
+        ('basic', "less basic than a simple amine because it sits between two C=O groups, each one carbon away, but still a base"),
     ("Clopidogrel", "Tertiary amine"):
         ('unclear', "N is one carbon away from both an ester C=O and an aromatic ring, which pull electron density away, so it is much less basic than a simple amine"),
     ("Atrasentan", "Tertiary amine"):

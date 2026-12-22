@@ -208,6 +208,7 @@ def main():
         ("Amoxicillin", "Primary amine"): "basic", ("Propranolol", "Secondary amine"): "basic", ("Diclofenac", "Secondary amine"): "unclear",
         ("Haloperidol", "Tertiary amine"): "basic", ("Lidocaine", "Tertiary amine"): "basic",
         ("Linezolid", "Tertiary amine"): "unclear", ("Moclobemide", "Tertiary amine"): "unclear",
+        ("Enalapril", "Secondary amine"): "basic", ("Lisinopril", "Secondary amine"): "basic",
     }.items():
         got = by_name.get(name, {}).get(label)
         if name in by_name and got != want:
