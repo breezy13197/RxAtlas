@@ -197,14 +197,15 @@ def main():
                      "The 'Degree of Substitution' quiz mode depends on these six exact labels.")
 
     # ---- 5a. acid/base labels that depend on the drug ------------------------
-    # process.py judges piperidine-type rings (ring_acid_base) and secondary and
-    # tertiary amines (amine_acid_base) by their N in each drug. These clear-cut cases guard against sliding back to one label for all.
+    # process.py judges piperidine-type rings (ring_acid_base) and primary, secondary
+    # and tertiary amines (amine_acid_base) by their N in each drug. These clear-cut cases guard against sliding back to one label for all.
     by_name = {d["name"]: {m["label"]: m["acidBase"] for m in d["matches"]} for d in drugs}
     for (name, label), want in {
         ("Haloperidol", "Piperidine"): "basic", ("Loratadine", "Piperidine"): "neutral",
         ("Enalapril", "Pyrrolidine"): "neutral", ("Rivaroxaban", "Morpholine"): "neutral",
         ("Cetirizine", "Piperazine"): "basic", ("Ipratropium bromide", "Quaternary amine"): "charged",
-        ("Propranolol", "Secondary amine"): "basic", ("Diclofenac", "Secondary amine"): "unclear",
+        ("Gabapentin", "Primary amine"): "basic", ("Sulfamethoxazole", "Primary amine"): "unclear",
+        ("Amoxicillin", "Primary amine"): "basic", ("Propranolol", "Secondary amine"): "basic", ("Diclofenac", "Secondary amine"): "unclear",
         ("Haloperidol", "Tertiary amine"): "basic", ("Lidocaine", "Tertiary amine"): "basic",
         ("Linezolid", "Tertiary amine"): "unclear",
     }.items():

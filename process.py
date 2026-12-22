@@ -294,10 +294,10 @@ def ring_acid_base(mol, matches, pka):
         return ('unclear', "this drug has more than one of these rings: " + "; ".join(say[k] for k in say if k in labels).replace("in another", "in one", "basic" not in labels))
     return found[0]
 
-# Secondary and tertiary amines get the same treatment: propranolol's is basic,
+# Primary, secondary and tertiary amines get the same treatment: propranolol's is basic,
 # but the N in linezolid's ring or diclofenac's N-H is attached to an aromatic
 # ring and is far less basic, so no acid/base question is made for it.
-AMINE_LABELS = ("Secondary amine", "Tertiary amine")
+AMINE_LABELS = ("Primary amine", "Secondary amine", "Tertiary amine")
 AMINE_GROUP_NOTE = (" It depends on the drug: an amine N attached to an aromatic ring, a C=C or an "
                     "electron-withdrawing group is much less basic than a simple amine.")
 
@@ -319,8 +319,8 @@ AMINE_EXCEPTIONS = {
         ('unclear', "these N's hold the gadolinium ion with their lone pairs, so the lone pairs are not free to accept a proton"),
 }
 
-def amine_acid_base(mol, matches, pka):
-    """(label, note) for all the secondary (or all the tertiary) amine N's in a drug."""
+def amine_acid_base(mol, matches, pka, label):
+    """(label, note) for all the primary (or secondary, or tertiary) amine N's in a drug."""
     kinds = [classify_nitrogen(mol, m[0]) for m in matches]
     simple = [k for k, score in kinds if score >= 10]
     weak = list(dict.fromkeys(k for k, score in kinds if score < 10))
@@ -336,6 +336,10 @@ def amine_acid_base(mol, matches, pka):
         if kind.startswith('Amine next to a carbonyl'):
             return "one carbon away from a C=O, which pulls electron density away"
         return "near an electron-withdrawing group"
+    # The NH2 of an amino acid or its amide (amoxicillin, melphalan) has a pKaH of
+    # about 7-9: weaker than a simple amine, but still taught, and acting, as a base.
+    if label == 'Primary amine' and weak and all(k.startswith('Amine next to a carbonyl') for k in weak) and not simple:
+        return ('basic', "less basic than a simple amine because of the C=O one carbon away, but still a base")
     if simple and not weak:
         return ('basic', pka)
     if simple:
@@ -735,7 +739,7 @@ for name, brand, cls, smi in DRUGS:
             if (name, label) in UNCLEAR_RINGS:
                 acid_base, pka = 'unclear', UNCLEAR_RINGS[name, label]
         elif label in AMINE_LABELS:
-            acid_base, pka = AMINE_EXCEPTIONS.get((name, label)) or amine_acid_base(mol, matches, pka)
+            acid_base, pka = AMINE_EXCEPTIONS.get((name, label)) or amine_acid_base(mol, matches, pka, label)
         boxes = []
         xy = {i: (drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())}
         for m in matches:
