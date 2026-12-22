@@ -197,18 +197,21 @@ def main():
                      "The 'Degree of Substitution' quiz mode depends on these six exact labels.")
 
     # ---- 5a. acid/base labels that depend on the drug ------------------------
-    # process.py ring_acid_base() judges piperidine-type rings by their N in each
-    # drug. These clear-cut cases guard against sliding back to one label for all.
+    # process.py judges piperidine-type rings (ring_acid_base) and secondary and
+    # tertiary amines (amine_acid_base) by their N in each drug. These clear-cut cases guard against sliding back to one label for all.
     by_name = {d["name"]: {m["label"]: m["acidBase"] for m in d["matches"]} for d in drugs}
     for (name, label), want in {
         ("Haloperidol", "Piperidine"): "basic", ("Loratadine", "Piperidine"): "neutral",
         ("Enalapril", "Pyrrolidine"): "neutral", ("Rivaroxaban", "Morpholine"): "neutral",
         ("Cetirizine", "Piperazine"): "basic", ("Ipratropium bromide", "Quaternary amine"): "charged",
+        ("Propranolol", "Secondary amine"): "basic", ("Diclofenac", "Secondary amine"): "unclear",
+        ("Haloperidol", "Tertiary amine"): "basic", ("Lidocaine", "Tertiary amine"): "basic",
+        ("Linezolid", "Tertiary amine"): "unclear",
     }.items():
         got = by_name.get(name, {}).get(label)
         if name in by_name and got != want:
             error(f"{name}: {label} is labeled {got!r}, but it should be {want!r}",
-                  "Check ring_acid_base() in process.py and the acid_base column of patterns.csv.")
+                  "Check ring_acid_base() and amine_acid_base() in process.py and the acid_base column of patterns.csv.")
     for d in drugs:
         for m in d["matches"]:
             if m["acidBase"] not in ("acidic", "basic", "neutral", "charged", "unclear"):

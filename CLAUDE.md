@@ -75,6 +75,9 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - Piperidine, pyrrolidine, piperazine, morpholine and azetidine get their
   acid/base label drug by drug from `ring_acid_base()` in `process.py`, not
   from `patterns.csv`. It can also say `unclear`, which means no question.
+- Secondary and tertiary amines are labeled drug by drug too, by
+  `amine_acid_base()` in `process.py`, with hand-listed exceptions in
+  `AMINE_EXCEPTIONS`.
 - If a heterocycle is added or renamed, add its plain textbook ring to
   `PARENT_RINGS` in `process.py` so it gets an icon in the group list. The build
   stops if the ring doesn't match the group's own pattern.

@@ -294,6 +294,59 @@ def ring_acid_base(mol, matches, pka):
         return ('unclear', "this drug has more than one of these rings: " + "; ".join(say[k] for k in say if k in labels).replace("in another", "in one", "basic" not in labels))
     return found[0]
 
+# Secondary and tertiary amines get the same treatment: propranolol's is basic,
+# but the N in linezolid's ring or diclofenac's N-H is attached to an aromatic
+# ring and is far less basic, so no acid/base question is made for it.
+AMINE_LABELS = ("Secondary amine", "Tertiary amine")
+AMINE_GROUP_NOTE = (" It depends on the drug: an amine N attached to an aromatic ring, a C=C or an "
+                    "electron-withdrawing group is much less basic than a simple amine.")
+
+# Amines the rules below would get wrong. {(drug, amine): (label, note)}
+AMINE_EXCEPTIONS = {
+    ("Lidocaine", "Tertiary amine"):
+        ('basic', "less basic than a simple amine because of the nearby amide C=O, but still basic enough to be mostly protonated at pH 7.4"),
+    ("Vildagliptin", "Secondary amine"):
+        ('basic', "less basic than a simple amine because of the nearby amide C=O, but still basic enough to be mostly protonated at pH 7.4"),
+    ("Oxybutynin", "Tertiary amine"):
+        ('basic', "less basic than a simple amine because of the nearby C≡C, but still basic enough to be mostly protonated at pH 7.4"),
+    ("Aprepitant", "Tertiary amine"): ('unclear', UNCLEAR_RINGS["Aprepitant", "Morpholine"].replace("ring N", "this N")),
+    ("Rilzabrutinib", "Tertiary amine"): ('unclear', UNCLEAR_RINGS["Rilzabrutinib", "Piperazine"].replace("both ring N's", "both N's")),
+    ("Elinzanetant", "Tertiary amine"):
+        ('unclear', "one N is attached to an aromatic ring; the other is weakened by the nearby morpholine O and piperazine N"),
+    ("Maralixibat", "Tertiary amine"):
+        ('unclear', "one N is attached to an aromatic ring; the other shares its ring with a permanently charged N, which makes it a much weaker base"),
+    ("Gadopiclenol", "Tertiary amine"):
+        ('unclear', "these N's hold the gadolinium ion with their lone pairs, so the lone pairs are not free to accept a proton"),
+}
+
+def amine_acid_base(mol, matches, pka):
+    """(label, note) for all the secondary (or all the tertiary) amine N's in a drug."""
+    kinds = [classify_nitrogen(mol, m[0]) for m in matches]
+    simple = [k for k, score in kinds if score >= 10]
+    weak = list(dict.fromkeys(k for k, score in kinds if score < 10))
+    def why(kind):
+        if kind.startswith('Aniline'):
+            return "attached to an aromatic ring, which draws in its lone pair"
+        if kind.startswith('Enamine'):
+            return "attached to a C=C, which draws in its lone pair"
+        if kind.startswith('Hydroxylamine'):
+            return "attached to an O"
+        if kind.startswith('Hydrazine'):
+            return "attached to another N"
+        if kind.startswith('Amine next to a carbonyl'):
+            return "one carbon away from a C=O, which pulls electron density away"
+        return "near an electron-withdrawing group"
+    if simple and not weak:
+        return ('basic', pka)
+    if simple:
+        return ('basic', "this drug has a simple amine N, which is basic; it also has an N that is " +
+                " and one that is ".join(why(k) for k in weak) + ", so that N is less basic")
+    if len(weak) == 1:
+        start = "N is " if len(matches) == 1 else "each N is "
+        return ('unclear', start + why(weak[0]) + ", so it is " +
+                ("" if weak[0].startswith('Amine next to a carbonyl') else "much ") + "less basic than a simple amine")
+    return ('unclear', "one N is " + "; another is ".join(why(k) for k in weak) + ". Both are less basic than simple amines")
+
 def basic_n_candidates(mol):
     out = []
     for a in mol.GetAtoms():
@@ -681,6 +734,8 @@ for name, brand, cls, smi in DRUGS:
             acid_base, pka = ring_acid_base(mol, matches, pka)
             if (name, label) in UNCLEAR_RINGS:
                 acid_base, pka = 'unclear', UNCLEAR_RINGS[name, label]
+        elif label in AMINE_LABELS:
+            acid_base, pka = AMINE_EXCEPTIONS.get((name, label)) or amine_acid_base(mol, matches, pka)
         boxes = []
         xy = {i: (drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())}
         for m in matches:
@@ -803,7 +858,8 @@ for n, s in errors:
 
 # What the group list and flashcards say about a group in general; each drug's
 # own label is in its "matches".
-groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label in SATURATED_N_RINGS else "")}
+groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label in SATURATED_N_RINGS else
+                                                              AMINE_GROUP_NOTE if label in AMINE_LABELS else "")}
           for label, _, _, acid_base, pka in compiled}
 
 with open("data.json", "w") as f:
