@@ -506,7 +506,7 @@
           <button id="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-collapsible">Choose a group</button>
           <div id="sidebar-collapsible">
             <input id="cat-search" class="field" type="search" placeholder="Find a group" aria-label="Find a group">
-            <div class="ab-key" aria-hidden="true"><span><i class="ab-dot acidic"></i>acidic</span><span><i class="ab-dot basic"></i>basic</span><span><i class="ab-dot neutral"></i>neutral</span><span><i class="ab-dot charged"></i>charged</span></div>
+            <div class="ab-key" aria-hidden="true"><span><i class="ab-dot acidic"></i>acidic</span><span><i class="ab-dot basic"></i>basic</span><span><i class="ab-dot neutral"></i>neutral</span><span><i class="ab-dot charged"></i>charged</span><span><i class="ab-dot unclear"></i>not clear-cut</span></div>
             <div id="cat-lists"></div>
             <div class="side-footer"><span id="drug-count"></span> FDA-approved drugs. Groups are found automatically by software (RDKit).</div>
           </div>
@@ -959,7 +959,7 @@ const CONFUSE_GROUPS = [
   ["Quinoline","Isoquinoline","Quinazoline","Quinoxaline","Purine (xanthine/guanine core)"],
   ["beta-Lactam","Oxazolidinone","Benzodiazepine (7-membered N,N)","Hydantoin","Barbiturate (pyrimidinetrione)","Thiazolidinedione"],
   ["Carboxylic acid","Ester","Amide","Carbamate","Urea","Imide"],
-  ["Sulfonamide","Sulfonylurea","Sulfone","Sulfonic acid","Sulfate ester","Sulfoxide","Sulfide","Thioester"],
+  ["Sulfonamide","Acyl sulfonamide","Sulfonylurea","Sulfone","Sulfonic acid","Sulfate ester","Sulfoxide","Sulfide","Thioester"],
   ["Guanidine","Amidine","Hydrazide/hydrazine","Nitrile"],
   ["Nitro group","N-oxide","Azide","Quaternary amine"],
   ["Ether","Phenol","Ketone","Aromatic halide","Alkyl halide"],
@@ -982,8 +982,20 @@ function overlapsHighlight(d, label, other){
   if(!a || !b) return false;
   return a.boxes.some(ba => b.boxes.some(bb => boxInside(ba,bb) || boxInside(bb,ba)));
 }
+// These groups contain a sulfonamide but are not tagged as one, so it would be
+// a second right answer.
+const CONTAINS_SULFONAMIDE = ["Sulfonylurea", "Acyl sulfonamide"];
+// "Click the Group" isn't asked when the drug also has a bigger group that
+// contains the same piece (glimepiride's sulfonylurea has a urea inside it):
+// tapping that piece would be marked wrong though it is chemically right.
+const HIDDEN_INSIDE = {"Urea":["Sulfonylurea"], "Amide":["Acyl sulfonamide"], "Sulfonamide":CONTAINS_SULFONAMIDE};
+function locatable(d, label){
+  return !(HIDDEN_INSIDE[label] || []).some(big => d.matches.some(m => m.label === big));
+}
 function safeDistractorsFor(d, label){
-  return confusablesFor(label).filter(o => !overlapsHighlight(d, label, o));
+  return confusablesFor(label).filter(o => !overlapsHighlight(d, label, o) &&
+    !(o === "Sulfonamide" && CONTAINS_SULFONAMIDE.includes(label)) &&
+    !(o === "Acyl sulfonamide" && label === "Sulfonylurea"));
 }
 const ALL_LABELS = [...new Set(DRUGS.flatMap(d=>d.matches.map(m=>m.label)))];
 
@@ -1556,6 +1568,7 @@ function buildCandidatePool(kind){
     // multiple choice, so any matched heterocycle or functional group qualifies
     return DRUGS.flatMap(d => d.matches
       .filter(m => m.category === 'Heterocycle' || m.category === 'Functional group')
+      .filter(m => locatable(d, m.label))
       .map(m => ({kind:'locate', d, m})));
   }
   // kind is 'Heterocycle' or 'Functional group' — the two "identify the group" categories
@@ -1678,6 +1691,13 @@ function abAskable(m){ return ['acidic','basic','neutral'].includes(m.acidBase);
 function bankAcidBase(b){
   const d = DRUGS.find(x => x.name === b.name);
   return (d && d.matches.find(m => m.label === b.label)) || b;
+}
+
+// A saved question whose group is no longer listed on that drug (or can't be
+// asked fairly any more). It stays in the bank, marked, but is left out of exports.
+function bankOutdated(b){
+  const d = DRUGS.find(x => x.name === b.name), label = b.type === 'quiz-locate' ? b.answer : b.label;
+  return !!(d && label && (!d.matches.some(m => m.label === label) || (b.type === 'quiz-locate' && !locatable(d, label))));
 }
 
 // "Click the Group": right if the click lands on the highlight that is about to
@@ -2271,7 +2291,7 @@ function renderBankPanel(){
       else sub = b.label;
       const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-stereotap' ? '· Tap stereo' : b.type==='quiz-isomers' ? '· Isomers' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : '';
       return `<div class="bank-row">
-      <div class="info"><b>${escHtml(b.name)}</b> — ${escHtml(sub)}<br><span>${escHtml(b.brand)} · ${escHtml(b.cls)} ${tag}</span></div>
+      <div class="info"><b>${escHtml(b.name)}</b> — ${escHtml(sub)}<br><span>${escHtml(b.brand)} · ${escHtml(b.cls)} ${tag}</span>${bankOutdated(b) ? '<br><span><b>Out of date:</b> this group’s label was corrected after you saved the question, so it is left out of exports. You can remove it.</span>' : ''}</div>
       <button class="rm" data-i="${i}">Remove</button>
     </div>`;
     }).join("");
@@ -2281,8 +2301,10 @@ function renderBankPanel(){
     }));
   }
   document.getElementById('export-box').value = buildExportText();
-  document.getElementById('export-box').style.display = bank.length ? '' : 'none';
-  ['clear-bank','copy-export','download-export'].forEach(id => { document.getElementById(id).disabled = !bank.length; });
+  const usable = bank.some(b => !bankOutdated(b));
+  document.getElementById('export-box').style.display = usable ? '' : 'none';
+  document.getElementById('clear-bank').disabled = !bank.length;
+  ['copy-export','download-export'].forEach(id => { document.getElementById(id).disabled = !usable; });
 }
 
 // robust distractor picker: prefers the curated confusables list, but pads
@@ -2362,7 +2384,7 @@ function bankEntryToQuizData(b){
   }
 }
 function buildExportText(){
-  return bank.map((b,i)=>{
+  return bank.filter(b => !bankOutdated(b)).map((b,i)=>{
     let s = `${i+1}. ${b.name} (${b.brand}) — ${b.cls}\n   Formula: ${b.formula}   MW: ${b.mw}   SMILES: ${b.smiles}`;
     if(b.type==='quiz-acidbase'){
       s += `\n   Highlighted group: ${b.label}\n   Question: ${abAskable(bankAcidBase(b)) ? 'Is the highlighted group acidic, basic, or neutral?' : 'Describe the acid/base character of the highlighted group.'}\n   Answer: ${abDisplayLabel(bankAcidBase(b).acidBase)} (${bankAcidBase(b).pka})`;
@@ -2394,6 +2416,7 @@ function buildExportText(){
 }
 
 async function exportBankToDocx(){
+  const items = bank.filter(b => !bankOutdated(b)); // skip out-of-date questions
   const btn = document.getElementById('download-export');
   const origText = btn.textContent;
   btn.disabled = true;
@@ -2403,9 +2426,9 @@ async function exportBankToDocx(){
     const questions = [];
     const answerLines = [];
     const letters = ['A','B','C','D'];
-    for(let i = 0; i < bank.length; i++){
-      btn.textContent = `Rendering ${i+1} of ${bank.length}…`;
-      const b = bank[i];
+    for(let i = 0; i < items.length; i++){
+      btn.textContent = `Rendering ${i+1} of ${items.length}…`;
+      const b = items[i];
       const qd = bankEntryToQuizData(b);
       const svgStr = qd.type === 'basicn'
         ? svgWithBakedLetterDots(qd.drug, qd.letterData)
@@ -2419,9 +2442,9 @@ async function exportBankToDocx(){
     }
     btn.textContent = 'Assembling document…';
     const documentXml = buildDocumentXml('Medicinal Chemistry Question Bank', questions, answerLines);
-    const contentTypesXml = buildContentTypesXml(bank.length);
+    const contentTypesXml = buildContentTypesXml(items.length);
     const rootRelsXml = buildRootRelsXml();
-    const documentRelsXml = buildDocumentRelsXml(bank.length);
+    const documentRelsXml = buildDocumentRelsXml(items.length);
     const enc = new TextEncoder();
     const allFiles = [
       {name:'[Content_Types].xml', data: enc.encode(contentTypesXml)},
@@ -2498,6 +2521,7 @@ function recipeFromMistake(mk){
     const m = d.matches.find(x => x.label === mk.g);
     if(!m) return null;
     if(mk.kind === 'acidbase' && !abAskable(m)) return null;
+    if(mk.kind === 'locate' && !locatable(d, m.label)) return null;
     if(mk.kind === 'identify' && safeDistractorsFor(d, m.label).length < 3) return null;
     return {kind:mk.kind, d, m};
   }
@@ -2681,7 +2705,7 @@ const ACIDBASE_TIPS = {
 
 function seeAllLink(label){
   if(!catIndex[label]) return '';
-  return `<button class="link-btn" data-goto="${escAttr(label)}">See all ${catIndex[label].count} drugs with ${escHtml(label)}</button>`;
+  return `<button class="link-btn" data-goto="${escAttr(label)}">${catIndex[label].count === 1 ? 'See the 1 drug' : `See all ${catIndex[label].count} drugs`} with ${escHtml(label)}</button>`;
 }
 // with a drug `d`, gives the label the group has in that drug instead of the general one
 function groupFacts(label, d){

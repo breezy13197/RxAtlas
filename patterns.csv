@@ -52,17 +52,18 @@ Thiophthalane,Heterocycle,c12c(CSC2)cccc1,neutral,cyclic thioether — non-ioniz
 Carboxylic acid,Functional group,C(=O)[OH],acidic,pKa ~4-5
 Ester,Functional group,[#6][CX3](=O)[OX2][#6],neutral,non-ionizable at physiological pH
 Thioester,Functional group,[#6][CX3](=O)[SX2][#6],neutral,non-ionizable at physiological pH
-Amide,Functional group,[#6][CX3](=O)[NX3;!$([NX3]([#6]=O)[#6]=O);!$(NN)],neutral,amide N essentially non-basic (pKaH ~0)
+Amide,Functional group,"[#6][CX3](=O)[NX3;!$([NX3]([#6]=O)[#6]=O);!$(NN);!$([H1,-]S(=O)=O)]",neutral,amide N essentially non-basic (pKaH ~0)
 Carbamate,Functional group,NC(=O)O,neutral,non-ionizable at physiological pH
-Urea,Functional group,NC(=O)N,neutral,very weakly basic (pKaH ~0.1) — treated as non-ionizable
-Imide,Functional group,[#6](=O)[#7][#6](=O),acidic,N-H pKa ~9-10
-Sulfonamide,Functional group,S(=O)(=O)N,acidic,N-H pKa ~10
+Urea,Functional group,[N;!$(NS(=O)=O)][C;!$(C1(=O)NC(=O)CN1);!$(C1(=O)[NH]C(=O)CC(=O)[NH]1)](=O)[N;!$(NS(=O)=O)],neutral,very weakly basic (pKaH ~0.1) — treated as non-ionizable
+Imide,Functional group,[#6](=O)[#7;!$(N1C(=O)CNC1=O);!$(N1C(=O)CSC1=O);!$([NH]1C(=O)CC(=O)[NH]C1=O)][#6](=O),acidic,N-H pKa ~9-10
+Sulfonamide,Functional group,"S(=O)(=O)[N;!$([H1,-]C=O)]",acidic,N-H pKa ~10
+Acyl sulfonamide,Functional group,"[#6][CX3](=O)[NX3;H1,-]S(=O)(=O)",acidic,N-H pKa ~4-5 — a carboxylic acid bioisostere
 Sulfonylurea,Functional group,NC(=O)NS(=O)(=O),acidic,N-H pKa ~5-6
 Guanidine,Functional group,NC(=N)N,basic,"pKaH ~13.6 — strongest common organic base, protonated at all physiological pH"
 Amidine,Functional group,[N;!$(NC=O)]C(=N)[#6],basic,pKaH ~12
 Nitrile,Functional group,C#N,neutral,non-ionizable
 Nitro group,Functional group,[N+;!$([N+]O[#6])](=O)[O-],neutral,non-ionizable
-Hydrazide/hydrazine,Functional group,NN,basic,hydrazine pKaH ~8; hydrazides are much weaker bases
+Hydrazide/hydrazine,Functional group,[N;!$(N=N)][N;!$(N=N)],basic,hydrazine pKaH ~8; hydrazides are much weaker bases
 Ether,Functional group,[#6][OX2H0;!$(OC=O)][#6],neutral,non-ionizable
 Phenol,Functional group,c[OH],acidic,pKa ~10
 Primary amine,Functional group,[NX3;H2;!$(NC=O);!$(N=*);!$(NS(=O)=O);!$(NN);!$(N-[#6]=[#7]);!$(NP)],basic,"pKaH ~9-11 (aliphatic); anilines weaker, ~4-5. Undergoes oxidative deamination (MAO/CYP) to an aldehyde."
