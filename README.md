@@ -80,7 +80,7 @@ This reads `requirements.txt` and installs RDKit, version 2026.9.1 exactly. *Why
 
 1. **Edit the spreadsheets.** Open `drugs.csv` or `patterns.csv` in Excel (or Google Sheets) and save as CSV.
    - `drugs.csv` columns: `generic_name`, `brand_example`, `drug_class`, `smiles` (the structure written as a SMILES string; PubChem lists one for every drug).
-   - `patterns.csv` columns: `label`, `category` (exactly `Heterocycle` or `Functional group`), `smarts` (the substructure pattern), `acid_base` (exactly `acidic`, `basic`, or `neutral`), `pka_note`.
+   - `patterns.csv` columns: `label`, `category` (exactly `Heterocycle` or `Functional group`), `smarts` (the substructure pattern), `acid_base` (exactly `acidic`, `basic`, `neutral`, or `charged`, which means permanently charged, like a quaternary amine), `pka_note`.
 2. **Process the structures.** Run each of these commands in the terminal, one at a time:
    ```
    python3 process.py
@@ -164,6 +164,11 @@ If a check fails, click **Details** next to it to see why.
   - not rilzabrutinib, whose cyanoacrylamide double bond switches between E and Z in the body (it is registered as an E/Z mixture).
 
   The only exception to 2ⁿ that is asked about is the classic meso case: two identical halves, so (R,S) and (S,R) are one achiral compound and there are 3 stereoisomers, not 4 (Iomeprol, Vorasidenib and Treosulfan). `test_stereo.py` double-checks every count by building a 3D model of each stereoisomer. 150 drugs qualify.
+- **Acidic, basic, or neutral:** the answer comes from the `acid_base` column of `patterns.csv`, except for five rings.
+  - **Piperidine, pyrrolidine, piperazine, morpholine and azetidine** are judged by their ring nitrogen in each drug (`ring_acid_base()` in `process.py`). The ring is basic when it has a simple amine nitrogen (haloperidol), and neutral when every ring nitrogen is part of an amide, imide, carbamate, urea or sulfonamide (loratadine, enalapril). A ring whose only nitrogen is quaternary (cefepime, ipratropium) is labeled "permanently charged." When the call isn't clear-cut, such as a ring nitrogen attached to an aromatic ring, the site explains why and doesn't ask the question. A few drugs the rules would get wrong, such as aprepitant, are listed by hand in `UNCLEAR_RINGS`.
+  - **Quaternary amines** are marked `charged` in `patterns.csv`. Students see "permanently charged" and aren't asked about, because they are neither acids nor bases.
+
+  If a label is corrected later, acid/base questions students already saved to their question bank use the corrected answer.
 - **Most basic nitrogen:** a rule-of-thumb ranking, not a calculated pKa. Each nitrogen is scored by roughly the pKa of its conjugate acid (for example, simple amine ≈ 10, imidazole ≈ 6, pyridine ≈ 5). A question is only created when the winning nitrogen is **genuinely basic** (at least pyridine-like) **and** clearly more basic than every other marked nitrogen. Nitrogens with no available lone pair (amide, quaternary or pyridinium, nitro, nitrile), with a delocalized one (aniline, enamine, imine), or in an electron-poor ring (isoxazole, purine, rings carrying a halogen or C=O) never win. Guanidines and amidines are skipped because their charge is shared across several nitrogens. The wording students see after answering comes from `classify_nitrogen()` in `process.py`. `validate.py` stops the build if a non-basic nitrogen is ever marked as the correct answer.
 
 ## Same or different? stereochemistry activity

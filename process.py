@@ -45,9 +45,9 @@ def load_patterns(path):
             if not smarts:
                 sys.exit(f"ERROR: {path} row {i} ('{label}') has no SMARTS string.")
             ab = (row.get("acid_base") or "").strip()
-            if ab not in ("acidic", "basic", "neutral"):
+            if ab not in ("acidic", "basic", "neutral", "charged"):
                 sys.exit(f"ERROR: {path} row {i} ('{label}') has acid_base='{ab}' — "
-                         f"must be exactly 'acidic', 'basic', or 'neutral'.")
+                         f"must be exactly 'acidic', 'basic', 'neutral', or 'charged'.")
             patterns.append((label, (row.get("category") or "").strip(), smarts, ab,
                              (row.get("pka_note") or "").strip()))
     return patterns
@@ -215,6 +215,84 @@ def classify_nitrogen(mol, idx):
             if any(x.GetSymbol() == 'F' for x in b.GetNeighbors()) or any(bb.GetBondTypeAsDouble() == 3 for bb in b.GetBonds()):
                 return ('Amine next to a CF3/CF2 or nitrile — much less basic than a simple amine', 4)
     return ('Simple aliphatic amine — strongly basic, lone pair fully available', 10)
+
+# ---------------------------------------------------------------------------
+# Acid/base label of a saturated N ring, drug by drug.
+#
+# patterns.csv gives each group one label, but a piperidine is only basic when
+# its N still has a free lone pair: haloperidol's is, loratadine's (a carbamate)
+# is not. For these rings the label comes from the ring N in that drug:
+#   basic    the ring has a simple amine N
+#   neutral  every ring N is part of an amide, imide, carbamate, urea or sulfonamide
+#   charged  the ring N is quaternary
+#   unclear  anything a student couldn't fairly be asked to call, such as a ring
+#            N attached to an aromatic ring. No acid/base question is made.
+# ---------------------------------------------------------------------------
+SATURATED_N_RINGS = ("Azetidine", "Piperidine", "Piperazine", "Morpholine", "Pyrrolidine")
+RING_GROUP_NOTE = (". It depends on the drug: not basic when the ring N is part of an amide, imide, carbamate, urea or "
+                   "sulfonamide, and much less basic when it is attached to an aromatic ring")
+
+# Rings the rules below would call basic, but whose N is weakened by something
+# the rules don't look for. {(drug, ring): note}
+UNCLEAR_RINGS = {
+    ("Aprepitant", "Morpholine"):
+        "ring N is much less basic than a simple amine: the triazolone, aryl and acetal groups near it all pull electron density away",
+    ("Rilzabrutinib", "Piperazine"):
+        "both ring N's are less basic than simple amines: one carries an oxetane ring, and the other is near the electron-poor cyanoacrylamide",
+    ("Elinzanetant", "Morpholine"):
+        "ring N is less basic than a simple amine: the morpholine O and the other piperazine N, both two carbons away, pull electron density from it",
+    ("Elinzanetant", "Piperazine"):
+        "one ring N is attached to an aromatic ring; the other is shared with the morpholine ring, whose O makes it less basic than a simple amine",
+    ("Pafolacianine", "Pyrrolidine"):
+        "ring N is conjugated through the C=C chain to the positively charged N, so the two share the charge and it is not a base",
+}
+
+def ring_acid_base(mol, matches, pka):
+    """(label, note) for all the copies of one saturated N ring in a drug."""
+    def one(match):
+        ns = [i for i in match if mol.GetAtomWithIdx(i).GetSymbol() == 'N']
+        kinds = [(classify_nitrogen(mol, i)[0].split('-type')[0], classify_nitrogen(mol, i)[1]) for i in ns]
+        names = [k for k, _ in kinds]
+        best = max(score for _, score in kinds)
+        if any(mol.GetAtomWithIdx(i).GetFormalCharge() > 0 for i in ns):
+            if len(ns) == 1:
+                return ('charged', "ring N is quaternary: positive at every pH, with no lone pair to accept a proton")
+            return ('unclear', "one ring N is quaternary (permanently charged), which makes the other ring N a much weaker base")
+        if best >= 10 and 'Guanidine/amidine' not in names:
+            others = {k for k, score in kinds if score < 10}
+            if not others:
+                return ('basic', pka)
+            why = ("is part of an amide, imide, carbamate or urea, so it is not basic" if 'Amide' in others else
+                   "is part of a sulfonamide, so it is not basic" if 'Sulfonamide' in others else
+                   "is attached to an aromatic ring, so it is much less basic" if 'Aniline' in others else
+                   "is less basic")
+            return ('basic', f"one ring N is a simple amine, which is basic; the other {why}")
+        if best >= 10:
+            if any(k.startswith('Simple aliphatic') for k in names):
+                return ('basic', "one ring N is a simple amine, which is basic; the other is part of an amidine")
+            return ('unclear', "ring N shares its lone pair with a neighboring C=N, so it can't be judged like a simple amine")
+        if best <= 0:
+            if set(names) == {'Sulfonamide'}:
+                return ('neutral', "ring N is part of a sulfonamide, so its lone pair is not available to accept a proton")
+            both = "both ring N's are" if len(ns) > 1 else "ring N is"
+            return ('neutral', f"{both} part of an amide, imide, carbamate or urea: the lone pair is delocalized into the C=O, so it is not basic")
+        if len(ns) > 1 and set(names) == {'Aniline'}:
+            return ('unclear', "both ring N's are attached to an aromatic ring, which draws in their lone pairs, so they are much less basic than simple amines")
+        if len(ns) > 1 and 'Aniline' in names and 'Amide' in names:
+            return ('unclear', "one ring N is part of an amide, imide, carbamate or urea, so it is not basic; the other is attached to an aromatic ring, so it is much less basic than a simple amine")
+        if 'Aniline' in names:
+            return ('unclear', "ring N is attached to an aromatic ring, which draws in its lone pair, so it is much less basic than a simple amine")
+        if any(k.startswith('Hydrazine') for k in names):
+            return ('unclear', "ring N is attached to another N, so it is less basic than a simple amine")
+        return ('unclear', "ring N is near an electron-withdrawing group, so it is less basic than a simple amine")
+    found = list(dict.fromkeys(one(m) for m in matches))
+    if len({label for label, _ in found}) > 1:
+        say = {"basic": "in one, the ring N is a simple amine, which is basic",
+               "neutral": "in another, the ring N is part of an amide, imide, carbamate or urea, so it is not basic",
+               "unclear": "in another, the ring N is attached to an aromatic ring, so it is much less basic"}
+        labels = {label for label, _ in found}
+        return ('unclear', "this drug has more than one of these rings: " + "; ".join(say[k] for k in say if k in labels).replace("in another", "in one", "basic" not in labels))
+    return found[0]
 
 def basic_n_candidates(mol):
     out = []
@@ -599,6 +677,10 @@ for name, brand, cls, smi in DRUGS:
         matches = mol.GetSubstructMatches(q)
         if not matches:
             continue
+        if label in SATURATED_N_RINGS:
+            acid_base, pka = ring_acid_base(mol, matches, pka)
+            if (name, label) in UNCLEAR_RINGS:
+                acid_base, pka = 'unclear', UNCLEAR_RINGS[name, label]
         boxes = []
         xy = {i: (drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())}
         for m in matches:
@@ -712,8 +794,13 @@ print(f"Processed {len(results)} drugs OK, {len(errors)} failed to parse.", file
 for n, s in errors:
     print(f"  FAILED: {n} -> {s}", file=sys.stderr)
 
+# What the group list and flashcards say about a group in general; each drug's
+# own label is in its "matches".
+groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label in SATURATED_N_RINGS else "")}
+          for label, _, _, acid_base, pka in compiled}
+
 with open("data.json", "w") as f:
-    json.dump({"drugs": results, "canvas": [W, H], "icons": icons}, f)
+    json.dump({"drugs": results, "canvas": [W, H], "icons": icons, "groups": groups}, f)
 
 with open("svgs.json", "w") as f:
     json.dump(svg_by_drug, f)

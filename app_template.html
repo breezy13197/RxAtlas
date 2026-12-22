@@ -128,10 +128,13 @@
   .ab-dot.acidic{ background:var(--clay); }
   .ab-dot.basic{ background:var(--action); }
   .ab-dot.neutral{ background:transparent; border:2px solid #8A9698; }
+  .ab-dot.charged{ background:linear-gradient(currentColor 0 0) center/10px 2px no-repeat, linear-gradient(currentColor 0 0) center/2px 10px no-repeat; border-radius:0; } /* a plus sign */
+  .ab-dot.unclear{ background:linear-gradient(90deg, #8A9698 50%, transparent 50%); border:2px solid #8A9698; }
   /* on a dark or blue background: lighter dots, so "basic" never looks like the hollow "neutral" ring */
   .cat-item.active .ab-dot.basic, .tag.current .ab-dot.basic{ background:#BFD2FF; }
   .cat-item.active .ab-dot.acidic, .tag.current .ab-dot.acidic{ background:#FFB3A0; }
-  .cat-item.active .ab-dot.neutral, .tag.current .ab-dot.neutral{ border-color:#fff; }
+  .cat-item.active .ab-dot.neutral, .tag.current .ab-dot.neutral, .tag.current .ab-dot.unclear{ border-color:#fff; }
+  .tag.current .ab-dot.unclear{ background:linear-gradient(90deg, #fff 50%, transparent 50%); }
   .ab-key{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:14px; padding:12px 8px 0; }
   .ab-key span{ display:inline-flex; align-items:center; gap:6px; }
   #clear-filter{ font-size:15px; padding:0; min-height:32px; }
@@ -503,7 +506,7 @@
           <button id="sidebar-toggle" aria-expanded="false" aria-controls="sidebar-collapsible">Choose a group</button>
           <div id="sidebar-collapsible">
             <input id="cat-search" class="field" type="search" placeholder="Find a group" aria-label="Find a group">
-            <div class="ab-key" aria-hidden="true"><span><i class="ab-dot acidic"></i>acidic</span><span><i class="ab-dot basic"></i>basic</span><span><i class="ab-dot neutral"></i>neutral</span></div>
+            <div class="ab-key" aria-hidden="true"><span><i class="ab-dot acidic"></i>acidic</span><span><i class="ab-dot basic"></i>basic</span><span><i class="ab-dot neutral"></i>neutral</span><span><i class="ab-dot charged"></i>charged</span></div>
             <div id="cat-lists"></div>
             <div class="side-footer"><span id="drug-count"></span> FDA-approved drugs. Groups are found automatically by software (RDKit).</div>
           </div>
@@ -985,10 +988,10 @@ function safeDistractorsFor(d, label){
 const ALL_LABELS = [...new Set(DRUGS.flatMap(d=>d.matches.map(m=>m.label)))];
 
 // ---- build category index ----
-const catIndex = {}; // label -> {category, count, acidBase, pka}
+const catIndex = {}; // label -> {category, count, acidBase, pka}: the group in general (one drug's own label is in d.matches)
 DRUGS.forEach(d=>{
   d.matches.forEach(m=>{
-    if(!catIndex[m.label]) catIndex[m.label] = {category:m.category, count:0, acidBase:m.acidBase, pka:m.pka};
+    if(!catIndex[m.label]) catIndex[m.label] = {category:m.category, count:0, ...DATA.groups[m.label]};
     catIndex[m.label].count++;
   });
 });
@@ -1519,7 +1522,7 @@ function stereoTapEligible(d){
 
 function buildCandidatePool(kind){
   if(kind === 'acidbase'){
-    return DRUGS.flatMap(d => d.matches.map(m => ({kind:'acidbase', d, m})));
+    return DRUGS.flatMap(d => d.matches.filter(abAskable).map(m => ({kind:'acidbase', d, m})));
   }
   if(kind === 'hbond'){
     return DRUGS.flatMap(d => [{kind:'hbond', d, property:'hbd'}, {kind:'hbond', d, property:'hba'}]);
@@ -1647,7 +1650,9 @@ function newQuizQuestion(){
     return renderQuiz();
   }
   const pool = buildCandidatePoolForCurrentMode();
-  if(pool.length === 0) return showEmptyQuiz('No eligible questions for this selection — try including another category.');
+  if(pool.length === 0) return showEmptyQuiz(focusLabels.has('Quaternary amine') && focusLabels.size === 1
+    ? 'Quaternary amines are permanently charged, so there is no acid/base question about them. Turn on another question type in Quiz settings.'
+    : 'No eligible questions for this selection — try including another category.');
   // spaced review: now and then, bring back a question missed at least 5 questions ago
   if(!focusLabels.size){
     const due = progress.mistakes
@@ -1665,7 +1670,15 @@ function newQuizQuestion(){
 }
 function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
-function abDisplayLabel(v){ return v==='acidic'?'Acidic':v==='basic'?'Basic':'Neutral'; }
+function abDisplayLabel(v){ return {acidic:'Acidic', basic:'Basic', charged:'Permanently charged', unclear:'Not clear-cut'}[v] || 'Neutral'; }
+// "Acidic, basic, or neutral?" is only asked when one of the three is a fair answer
+function abAskable(m){ return ['acidic','basic','neutral'].includes(m.acidBase); }
+// The current answer for a saved acid/base question, so a label corrected after
+// the question was saved never goes out on an exam with its old answer.
+function bankAcidBase(b){
+  const d = DRUGS.find(x => x.name === b.name);
+  return (d && d.matches.find(m => m.label === b.label)) || b;
+}
 
 // "Click the Group": right if the click lands on the highlight that is about to
 // be shown, or if the nearest atom belongs to the group (a little leeway for
@@ -2246,7 +2259,7 @@ function renderBankPanel(){
     empty.style.display='none';
     rows.innerHTML = bank.map((b,i)=>{
       let sub;
-      if(b.type==='quiz-acidbase') sub = `${b.label} — ${b.acidBase}`;
+      if(b.type==='quiz-acidbase') sub = `${b.label} — ${abDisplayLabel(bankAcidBase(b).acidBase).toLowerCase()}`;
       else if(b.type==='quiz-hbond') sub = `${b.property}: ${b.answer}`;
       else if(b.type==='quiz-stereo') sub = `stereocenters: ${b.answer}`;
       else if(b.type==='quiz-stereotap') sub = `tap ${b.answer} stereocenter${b.answer==='1'?'':'s'}`;
@@ -2297,10 +2310,13 @@ function bankEntryToQuizData(b){
     return {drug, stem, options, correctIdx: options.indexOf(b.label), answerText: b.label, highlightLabel: b.label};
   }
   if(b.type === 'quiz-acidbase'){
+    const now = bankAcidBase(b);
+    if(!abAskable(now)) return {drug, stem:`${b.name} (${b.brand}) — describe the acid/base character of the highlighted group.`, options: [], correctIdx: -1,
+      answerText: `${abDisplayLabel(now.acidBase)}: ${now.pka}`, highlightLabel: b.label};
     const shuffled = shuffle(['acidic','basic','neutral']);
     const stem = `${b.name} (${b.brand}) — is the highlighted group acidic, basic, or neutral (non-ionizable)?`;
-    return {drug, stem, options: shuffled.map(abDisplayLabel), correctIdx: shuffled.indexOf(b.acidBase),
-      answerText: `${abDisplayLabel(b.acidBase)} (${b.pka})`, highlightLabel: b.label};
+    return {drug, stem, options: shuffled.map(abDisplayLabel), correctIdx: shuffled.indexOf(now.acidBase),
+      answerText: `${abDisplayLabel(now.acidBase)} (${now.pka})`, highlightLabel: b.label};
   }
   if(b.type === 'quiz-hbond'){
     const stem = `How many ${b.property} does ${b.name} (${b.brand}) have?`;
@@ -2349,7 +2365,7 @@ function buildExportText(){
   return bank.map((b,i)=>{
     let s = `${i+1}. ${b.name} (${b.brand}) — ${b.cls}\n   Formula: ${b.formula}   MW: ${b.mw}   SMILES: ${b.smiles}`;
     if(b.type==='quiz-acidbase'){
-      s += `\n   Highlighted group: ${b.label}\n   Question: Is the highlighted group acidic, basic, or neutral?\n   Answer: ${b.acidBase.charAt(0).toUpperCase()+b.acidBase.slice(1)} (${b.pka})`;
+      s += `\n   Highlighted group: ${b.label}\n   Question: ${abAskable(bankAcidBase(b)) ? 'Is the highlighted group acidic, basic, or neutral?' : 'Describe the acid/base character of the highlighted group.'}\n   Answer: ${abDisplayLabel(bankAcidBase(b).acidBase)} (${bankAcidBase(b).pka})`;
     } else if(b.type==='quiz-hbond'){
       s += `\n   Question: How many ${b.property} does this molecule have?\n   Answer choices: ${b.options.join(" / ")}\n   Correct answer: ${b.answer}`;
     } else if(b.type==='quiz-stereo'){
@@ -2481,6 +2497,7 @@ function recipeFromMistake(mk){
   if(['identify','acidbase','degree','locate'].includes(mk.kind)){
     const m = d.matches.find(x => x.label === mk.g);
     if(!m) return null;
+    if(mk.kind === 'acidbase' && !abAskable(m)) return null;
     if(mk.kind === 'identify' && safeDistractorsFor(d, m.label).length < 3) return null;
     return {kind:mk.kind, d, m};
   }
@@ -2666,17 +2683,19 @@ function seeAllLink(label){
   if(!catIndex[label]) return '';
   return `<button class="link-btn" data-goto="${escAttr(label)}">See all ${catIndex[label].count} drugs with ${escHtml(label)}</button>`;
 }
-function groupFacts(label){
+// with a drug `d`, gives the label the group has in that drug instead of the general one
+function groupFacts(label, d){
   const info = catIndex[label];
   if(!info) return '';
-  return `<b>${escHtml(label)}</b> (${info.category.toLowerCase()}): ${abDisplayLabel(info.acidBase).toLowerCase()}, ${escHtml(info.pka.replace(/\.$/, ''))}.`;
+  const {acidBase, pka} = (d && d.matches.find(m => m.label === label)) || info;
+  return `<b>${escHtml(label)}</b> (${info.category.toLowerCase()}): ${abDisplayLabel(acidBase).toLowerCase()}, ${escHtml(pka.replace(/\.$/, ''))}.`;
 }
 
 function showExplanation(q, chosen, isRight){
   const box = document.getElementById('quiz-explain');
   const parts = [];
   if(q.type === 'identify'){
-    parts.push(groupFacts(q.correct));
+    parts.push(groupFacts(q.correct, q.drug));
     if(!isRight && chosen && catIndex[chosen]){
       parts.push(`You chose <b>${escHtml(chosen)}</b>, which is a different group. Compare the two: ${seeAllLink(q.correct)} · ${seeAllLink(chosen)}`);
     } else {
@@ -2684,7 +2703,7 @@ function showExplanation(q, chosen, isRight){
     }
   } else if(q.type === 'acidbase'){
     parts.push(ACIDBASE_TIPS[q.correct]);
-    parts.push(groupFacts(q.groupLabel) + ' ' + seeAllLink(q.groupLabel));
+    parts.push(seeAllLink(q.groupLabel)); // the feedback line above already gives this drug's label and note
   } else if(q.type === 'hbond'){
     parts.push(HBOND_DEFS[q.property]);
   } else if(q.type === 'stereo'){
@@ -2720,7 +2739,7 @@ function showExplanation(q, chosen, isRight){
     parts.push('How each marked nitrogen compares:<br>' + q.letterData.map(c =>
       `${c.correct ? '<b>' : ''}Nitrogen ${c.letter}: ${escHtml(c.label)}${c.correct ? '</b>' : ''}`).join('<br>'));
   } else if(q.type === 'locate'){
-    parts.push(groupFacts(q.correct) + ' ' + seeAllLink(q.correct));
+    parts.push(groupFacts(q.correct, q.drug) + ' ' + seeAllLink(q.correct));
   }
   if(!isRight) parts.push('This question will come back later for review.');
   box.innerHTML = parts.filter(Boolean).map(p => `<p>${p}</p>`).join('');
@@ -2778,7 +2797,7 @@ function newFlashcard(){
 
 function renderFlashcard(){
   const {label, d, others, flipped} = currentCard;
-  const info = catIndex[label];
+  const info = catIndex[label], here = d.matches.find(m => m.label === label);
   const c = progress.cards[label];
   const history = c ? `You have marked this ${c.k || 0}× known, ${c.l || 0}× still learning.` : 'New card.';
   document.getElementById('flash-card').innerHTML = `
@@ -2788,7 +2807,7 @@ function renderFlashcard(){
     <div class="flash-back ${flipped ? 'show' : ''}">
       <div>${escHtml(info.category)}</div>
       <div class="flash-name">${escHtml(label)}</div>
-      <div class="ab-note"><span class="ab-dot ${info.acidBase}"></span>${abDisplayLabel(info.acidBase)} (${escHtml(info.pka)})</div>
+      <div class="ab-note"><span class="ab-dot ${here.acidBase}"></span>${here.acidBase === info.acidBase ? '' : `In ${escHtml(d.name)}: `}${abDisplayLabel(here.acidBase)} (${escHtml(here.pka)})</div>
       <div class="flash-examples">Also found in: ${others.map(x => escHtml(x.name)).join(', ') || 'no other drugs in this set'}.<br>
         ${seeAllLink(label)}</div>
       <div class="flash-actions">
