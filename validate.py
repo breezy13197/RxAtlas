@@ -222,7 +222,7 @@ def main():
     # process.py only offers a question when its correct answer scores as a real
     # base. This guards against the classifier regressing to the old behavior of
     # calling a non-basic N (isoxazole, pyridinium, imine...) "the most basic".
-    BASIC_FAMILIES = ("Simple aliphatic amine", "Amine next to a carbonyl",
+    BASIC_FAMILIES = ("Simple aliphatic amine", "Aliphatic amine — the most basic N here", "Amine next to a carbonyl",
                       "Imidazole-type nitrogen", "Pyridine-type nitrogen —")
     for d in drugs:
         for o in d.get("basicNOptions") or []:
