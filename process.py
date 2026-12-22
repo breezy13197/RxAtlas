@@ -243,6 +243,8 @@ UNCLEAR_RINGS = {
         "ring N is less basic than a simple amine: the morpholine O and the other piperazine N, both two carbons away, pull electron density from it",
     ("Elinzanetant", "Piperazine"):
         "one ring N is attached to an aromatic ring; the other is shared with the morpholine ring, whose O makes it less basic than a simple amine",
+    ("Moclobemide", "Morpholine"):
+        "ring N is less basic than a simple amine: the morpholine O and the nearby amide pull electron density away, so it is mostly not protonated at pH 7.4",
     ("Pafolacianine", "Pyrrolidine"):
         "ring N is conjugated through the C=C chain to the positively charged N, so the two share the charge and it is not a base",
 }
@@ -293,6 +295,101 @@ def ring_acid_base(mol, matches, pka):
         labels = {label for label, _ in found}
         return ('unclear', "this drug has more than one of these rings: " + "; ".join(say[k] for k in say if k in labels).replace("in another", "in one", "basic" not in labels))
     return found[0]
+
+# Primary, secondary and tertiary amines get the same treatment: propranolol's is basic,
+# but the N in linezolid's ring or diclofenac's N-H is attached to an aromatic
+# ring and is far less basic, so no acid/base question is made for it.
+AMINE_LABELS = ("Primary amine", "Secondary amine", "Tertiary amine")
+AMINE_GROUP_NOTE = (" It depends on the drug: an amine N attached to an aromatic ring, a C=C or an "
+                    "electron-withdrawing group is much less basic than a simple amine.")
+
+# Amines the rules below would get wrong. {(drug, amine): (label, note)}
+AMINE_EXCEPTIONS = {
+    ("Lidocaine", "Tertiary amine"):
+        ('basic', "less basic than a simple amine because of the nearby amide C=O, but still basic enough to be mostly protonated at pH 7.4"),
+    ("Vildagliptin", "Secondary amine"):
+        ('basic', "less basic than a simple amine because of the nearby amide C=O, but still basic enough to be mostly protonated at pH 7.4"),
+    ("Oxybutynin", "Tertiary amine"):
+        ('basic', "less basic than a simple amine because of the nearby C≡C, but still basic enough to be mostly protonated at pH 7.4"),
+    ("Aprepitant", "Tertiary amine"): ('unclear', UNCLEAR_RINGS["Aprepitant", "Morpholine"].replace("ring N", "this N")),
+    ("Rilzabrutinib", "Tertiary amine"): ('unclear', UNCLEAR_RINGS["Rilzabrutinib", "Piperazine"].replace("both ring N's", "both N's")),
+    ("Moclobemide", "Tertiary amine"): ('unclear', UNCLEAR_RINGS["Moclobemide", "Morpholine"].replace("ring N", "this N")),
+    ("Mavorixafor", "Tertiary amine"):
+        ('unclear', "less basic than a simple amine: a pyridine ring and a benzimidazole ring, each one carbon away, pull electron density from it"),
+    ("Lapatinib", "Secondary amine"):
+        ('unclear', "one N is attached to an aromatic ring; the other is weakened by the nearby sulfone and furan, so it is less basic than a simple amine"),
+    ("Enalapril", "Secondary amine"):
+        ('basic', "less basic than a simple amine because it sits between two C=O groups, each one carbon away, but still a base"),
+    ("Lisinopril", "Secondary amine"):
+        ('basic', "less basic than a simple amine because it sits between two C=O groups, each one carbon away, but still a base"),
+    ("Clopidogrel", "Tertiary amine"):
+        ('unclear', "N is one carbon away from both an ester C=O and an aromatic ring, which pull electron density away, so it is much less basic than a simple amine"),
+    ("Atrasentan", "Tertiary amine"):
+        ('unclear', "N is one carbon away from both an amide C=O and an aromatic ring, which pull electron density away, so it is less basic than a simple amine"),
+    ("Sarecycline", "Tertiary amine"):
+        ('basic', "the dimethylamine on the ring is basic, as in other tetracyclines; the other N is attached to an O and is much less basic"),
+    ("Linerixibat", "Secondary amine"):
+        ('basic', "one N is a simple amine, which is basic; the other is in a ring with a sulfone, which makes it less basic"),
+    ("Trazodone", "Tertiary amine"):
+        ('basic', "the N on the propyl chain is the drug's basic center, though it is less basic than a simple amine; the other N is attached to an aromatic ring and is much less basic"),
+    ("Ranolazine", "Tertiary amine"):
+        ('basic', "the N on the hydroxypropyl chain is the drug's basic center, though it is less basic than a simple amine; the other N is one carbon away from an amide C=O and is much less basic"),
+    **{(drug, "Tertiary amine"):
+        ('basic', "the most basic N in this drug, though nearby electron-withdrawing atoms make it less basic than a simple amine")
+       for drug in ("Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib")},
+    ("Elinzanetant", "Tertiary amine"):
+        ('unclear', "one N is attached to an aromatic ring; the other is weakened by the nearby morpholine O and piperazine N"),
+    ("Maralixibat", "Tertiary amine"):
+        ('unclear', "one N is attached to an aromatic ring; the other shares its ring with a permanently charged N, which makes it a much weaker base"),
+    ("Gadopiclenol", "Tertiary amine"):
+        ('unclear', "these N's hold the gadolinium ion with their lone pairs, so the lone pairs are not free to accept a proton"),
+}
+
+# The amine itself isn't the base in these drugs, but the ring it is attached to is.
+RING_N_IS_THE_BASE = {("Trimethoprim", "Primary amine"), ("Pyrimethamine", "Primary amine"), ("Methotrexate", "Primary amine"),
+                      ("Chloroquine", "Secondary amine"), ("Hydroxychloroquine", "Secondary amine")}
+
+# The basic center of these drugs is weaker than a simple amine (see their notes in
+# AMINE_EXCEPTIONS), so their piperazine note and their "most basic nitrogen"
+# explanation must not call it one. The answers themselves don't change.
+WEAKER_BASIC_CENTER = {"Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib", "Ranolazine", "Trazodone"}
+WEAKER_CENTER_LABEL = "Aliphatic amine — the most basic N here, though nearby groups make it less basic than a simple amine"
+
+# "Most basic nitrogen" isn't asked for these: the winner is right, but the
+# explanation would call it "strongly basic, lone pair fully available."
+WEAKENED_WINNER = {"Lapatinib"}
+
+def amine_acid_base(mol, matches, pka, label):
+    """(label, note) for all the primary (or secondary, or tertiary) amine N's in a drug."""
+    kinds = [classify_nitrogen(mol, m[0]) for m in matches]
+    simple = [k for k, score in kinds if score >= 10]
+    weak = list(dict.fromkeys(k for k, score in kinds if score < 10))
+    def why(kind):
+        if kind.startswith('Aniline'):
+            return "attached to an aromatic ring, which draws in its lone pair"
+        if kind.startswith('Enamine'):
+            return "attached to a C=C, which draws in its lone pair"
+        if kind.startswith('Hydroxylamine'):
+            return "attached to an O"
+        if kind.startswith('Hydrazine'):
+            return "attached to another N"
+        if kind.startswith('Amine next to a carbonyl'):
+            return "one carbon away from a C=O, which pulls electron density away"
+        return "near an electron-withdrawing group"
+    # The NH2 of an amino acid or its amide (amoxicillin, melphalan) has a pKaH of
+    # about 7-9: weaker than a simple amine, but still taught, and acting, as a base.
+    if label == 'Primary amine' and weak and all(k.startswith('Amine next to a carbonyl') for k in weak) and not simple:
+        return ('basic', "less basic than a simple amine because of the C=O one carbon away, but still a base")
+    if simple and not weak:
+        return ('basic', pka)
+    if simple:
+        return ('basic', "this drug has a simple amine N, which is basic; it also has an N that is " +
+                " and one that is ".join(why(k) for k in weak) + ", so that N is less basic")
+    if len(weak) == 1:
+        start = "N is " if len(matches) == 1 else "each N is "
+        return ('unclear', start + why(weak[0]) + ", so it is " +
+                ("" if weak[0].startswith('Amine next to a carbonyl') else "much ") + "less basic than a simple amine")
+    return ('unclear', "one N is " + "; another is ".join(why(k) for k in weak) + ". Both are less basic than simple amines")
 
 def basic_n_candidates(mol):
     out = []
@@ -681,6 +778,12 @@ for name, brand, cls, smi in DRUGS:
             acid_base, pka = ring_acid_base(mol, matches, pka)
             if (name, label) in UNCLEAR_RINGS:
                 acid_base, pka = 'unclear', UNCLEAR_RINGS[name, label]
+            if name in WEAKER_BASIC_CENTER:
+                pka = pka.replace("one ring N is a simple amine, which is basic", "one ring N is the drug's basic center, though it is less basic than a simple amine")
+        elif label in AMINE_LABELS:
+            acid_base, pka = AMINE_EXCEPTIONS.get((name, label)) or amine_acid_base(mol, matches, pka, label)
+            if (name, label) in RING_N_IS_THE_BASE:
+                pka += ". When this part of the drug picks up a proton, it goes on a nitrogen in the ring"
         boxes = []
         xy = {i: (drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())}
         for m in matches:
@@ -730,7 +833,7 @@ for name, brand, cls, smi in DRUGS:
     eligible, top_candidate = basic_n_eligible(all_n_candidates)
     # Not asked when the winner is weakened by something its score doesn't see: a
     # drug listed in UNCLEAR_RINGS, or a quaternary N in the same ring (maralixibat).
-    if eligible and (any(drug == name for drug, _ in UNCLEAR_RINGS) or
+    if eligible and (name in WEAKENED_WINNER or any(drug == name for drug, _ in UNCLEAR_RINGS) or
                      any(top_candidate['idx'] in ring and
                          any(mol.GetAtomWithIdx(i).GetFormalCharge() > 0 and mol.GetAtomWithIdx(i).GetSymbol() == 'N' for i in ring)
                          for ring in mol.GetRingInfo().AtomRings())):
@@ -742,7 +845,7 @@ for name, brand, cls, smi in DRUGS:
             pt = drawer.GetDrawCoords(c['idx'])
             basic_n_options.append({
                 "x": round(pt.x, 1), "y": round(pt.y, 1),
-                "label": c['label'], "correct": c is top_candidate,
+                "label": WEAKER_CENTER_LABEL if name in WEAKER_BASIC_CENTER and c is top_candidate else c['label'], "correct": c is top_candidate,
             })
 
     # HBD/HBA counts are defined here as direct atom-substructure matches (rather than
@@ -803,7 +906,8 @@ for n, s in errors:
 
 # What the group list and flashcards say about a group in general; each drug's
 # own label is in its "matches".
-groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label in SATURATED_N_RINGS else "")}
+groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label in SATURATED_N_RINGS else
+                                                              AMINE_GROUP_NOTE if label in AMINE_LABELS else "")}
           for label, _, _, acid_base, pka in compiled}
 
 with open("data.json", "w") as f:
