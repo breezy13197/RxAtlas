@@ -196,6 +196,24 @@ def main():
                 warn(f"degree-of-substitution label {label!r} matches no drugs",
                      "The 'Degree of Substitution' quiz mode depends on these six exact labels.")
 
+    # ---- 5a. acid/base labels that depend on the drug ------------------------
+    # process.py ring_acid_base() judges piperidine-type rings by their N in each
+    # drug. These clear-cut cases guard against sliding back to one label for all.
+    by_name = {d["name"]: {m["label"]: m["acidBase"] for m in d["matches"]} for d in drugs}
+    for (name, label), want in {
+        ("Haloperidol", "Piperidine"): "basic", ("Loratadine", "Piperidine"): "neutral",
+        ("Enalapril", "Pyrrolidine"): "neutral", ("Rivaroxaban", "Morpholine"): "neutral",
+        ("Cetirizine", "Piperazine"): "basic", ("Ipratropium bromide", "Quaternary amine"): "charged",
+    }.items():
+        got = by_name.get(name, {}).get(label)
+        if name in by_name and got != want:
+            error(f"{name}: {label} is labeled {got!r}, but it should be {want!r}",
+                  "Check ring_acid_base() in process.py and the acid_base column of patterns.csv.")
+    for d in drugs:
+        for m in d["matches"]:
+            if m["acidBase"] not in ("acidic", "basic", "neutral", "charged", "unclear"):
+                error(f"{d['name']}: {m['label']} has the unknown acid/base label {m['acidBase']!r}")
+
     # ---- 5b. "Most Basic Nitrogen" answers must actually be basic ------------
     # process.py only offers a question when its correct answer scores as a real
     # base. This guards against the classifier regressing to the old behavior of

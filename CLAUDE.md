@@ -70,8 +70,11 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
   and erases their history for that drug. `validate.py` checks for this.
 - `slugify()` in `process.py` and in `validate.py` must stay identical.
 - `patterns.csv`: `category` must be exactly `Heterocycle` or
-  `Functional group`; `acid_base` must be exactly `acidic`, `basic`, or
-  `neutral`.
+  `Functional group`; `acid_base` must be exactly `acidic`, `basic`,
+  `neutral`, or `charged` (permanently charged; no acid/base question is asked).
+- Piperidine, pyrrolidine, piperazine, morpholine and azetidine get their
+  acid/base label drug by drug from `ring_acid_base()` in `process.py`, not
+  from `patterns.csv`. It can also say `unclear`, which means no question.
 - If a heterocycle is added or renamed, add its plain textbook ring to
   `PARENT_RINGS` in `process.py` so it gets an icon in the group list. The build
   stops if the ring doesn't match the group's own pattern.
