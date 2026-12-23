@@ -67,7 +67,9 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - **Never rename or remove a drug** in `drugs.csv` unless the maintainer asks
   explicitly. Students' saved progress and question banks refer to drugs by
   name (through `slugify()` in `process.py`), so a rename looks like a deletion
-  and erases their history for that drug. `validate.py` checks for this.
+  and erases their history for that drug. When the maintainer does ask for a
+  rename, add the old and new names to `RENAMED` in `process.py`, which keeps the
+  drug's ID and saved work. Never remove an entry from `RENAMED`. `validate.py` checks for this.
 - `slugify()` in `process.py` and in `validate.py` must stay identical.
 - `patterns.csv`: `category` must be exactly `Heterocycle` or
   `Functional group`; `acid_base` must be exactly `acidic`, `basic`,

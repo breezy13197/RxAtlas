@@ -823,6 +823,13 @@ def tap_safe(mol, center_atoms, left_out=()):
 def slugify(name):
     return re.sub(r'[^a-z0-9]+', '_', name.lower()).strip('_')
 
+# Drugs whose name was corrected: new name -> the name students' saved work
+# still uses. The drug keeps the ID made from its old name, so quiz history
+# and review lists still match, and the page updates the name in saved question
+# banks and restored backups. Never remove an entry: a student may come back, or
+# restore an old backup, at any time.
+RENAMED = {"Fluticasone furoate": "Fluticasone fuorate"}
+
 W, H = 260, 200
 
 def highlight_path(mol, hit, xy):
@@ -938,7 +945,7 @@ for name, brand, cls, smi in DRUGS:
     rdMolDraw2D.PrepareAndDrawMolecule(drawer, mol)
     drawer.FinishDrawing()
     svg = drawer.GetDrawingText()
-    slug = slugify(name)
+    slug = slugify(RENAMED.get(name, name))
     svg_by_drug[slug] = svg
 
     matched = []
@@ -1086,7 +1093,8 @@ groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label 
           for label, _, _, acid_base, pka in compiled}
 
 with open("data.json", "w") as f:
-    json.dump({"drugs": results, "canvas": [W, H], "icons": icons, "groups": groups}, f)
+    json.dump({"drugs": results, "canvas": [W, H], "icons": icons, "groups": groups,
+               "renamed": {old: new for new, old in RENAMED.items()}}, f)
 
 with open("svgs.json", "w") as f:
     json.dump(svg_by_drug, f)

@@ -74,7 +74,13 @@ def common(x, other):
 
 
 old = load_committed()
-new = {d["name"]: d for d in json.load(open("data.json"))["drugs"]}
+data = json.load(open("data.json"))
+new = {d["name"]: d for d in data["drugs"]}
+# A renamed drug (RENAMED in process.py) keeps its ID and saved progress, so
+# compare it with its old self instead of calling it removed and added.
+renamed = {o: n for o, n in data.get("renamed", {}).items() if o in old and n in new and n not in old}
+for o, n in renamed.items():
+    old[n] = old.pop(o)
 
 removed = sorted(set(old) - set(new))
 added = sorted(set(new) - set(old))
@@ -88,6 +94,8 @@ for name in sorted(set(old) & set(new)):
         redrawn += 1
 
 print(f"Drugs before: {len(old)}   Drugs now: {len(new)}")
+for o, n in renamed.items():
+    print(f"\nRENAMED (saved progress is kept): {o} -> {n}")
 if removed:
     print(f"\nREMOVED ({len(removed)}) - students lose saved progress for these:")
     for n in removed:
