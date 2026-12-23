@@ -213,6 +213,8 @@ def main():
         ("Caffeine", "Imide"): "neutral", ("Losartan", "Tetrazole"): "acidic", ("Cefazolin", "Tetrazole"): "neutral",
         ("Trazodone", "Pyridine"): "neutral", ("Nicotine", "Pyridine"): "basic", ("Domperidone", "Benzimidazole"): "neutral",
         ("Pyridostigmine", "Pyridine"): "charged", ("Zafirlukast", "Acyl sulfonamide"): "acidic",
+        ("Metronidazole", "Imidazole"): "unclear", ("Mefloquine", "Quinoline"): "unclear", ("Omeprazole", "Pyridine"): "basic",
+        ("Chloroquine", "Quinoline"): "basic", ("Ketoconazole", "Imidazole"): "basic", ("Cimetidine", "Guanidine"): "neutral",
         ("Isoniazid", "Hydrazide/hydrazine"): "neutral", ("Hydralazine", "Hydrazide/hydrazine"): "basic",
     }.items():
         got = by_name.get(name, {}).get(label)
