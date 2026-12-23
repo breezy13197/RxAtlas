@@ -209,11 +209,16 @@ def main():
         ("Haloperidol", "Tertiary amine"): "basic", ("Lidocaine", "Tertiary amine"): "basic",
         ("Linezolid", "Tertiary amine"): "unclear", ("Moclobemide", "Tertiary amine"): "unclear",
         ("Enalapril", "Secondary amine"): "basic", ("Lisinopril", "Secondary amine"): "basic",
+        ("Sildenafil", "Sulfonamide"): "neutral", ("Celecoxib", "Sulfonamide"): "acidic",
+        ("Caffeine", "Imide"): "neutral", ("Losartan", "Tetrazole"): "acidic", ("Cefazolin", "Tetrazole"): "neutral",
+        ("Trazodone", "Pyridine"): "neutral", ("Nicotine", "Pyridine"): "basic", ("Domperidone", "Benzimidazole"): "neutral",
+        ("Pyridostigmine", "Pyridine"): "charged", ("Zafirlukast", "Acyl sulfonamide"): "acidic",
+        ("Isoniazid", "Hydrazide/hydrazine"): "neutral", ("Hydralazine", "Hydrazide/hydrazine"): "basic",
     }.items():
         got = by_name.get(name, {}).get(label)
         if name in by_name and got != want:
             error(f"{name}: {label} is labeled {got!r}, but it should be {want!r}",
-                  "Check ring_acid_base() and amine_acid_base() in process.py and the acid_base column of patterns.csv.")
+                  "Check ring_acid_base(), amine_acid_base() and other_acid_base() in process.py and the acid_base column of patterns.csv.")
     for d in drugs:
         for m in d["matches"]:
             if m["acidBase"] not in ("acidic", "basic", "neutral", "charged", "unclear"):

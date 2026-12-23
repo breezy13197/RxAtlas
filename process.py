@@ -187,6 +187,8 @@ def classify_nitrogen(mol, idx):
             return ('Thiazole/thiadiazole-type nitrogen — very weakly basic (pKaH ≤ ~2.5)', 1)
         system_n = sum(1 for i in system if mol.GetAtomWithIdx(i).GetSymbol() == 'N')
         if system_n >= 3:
+            if len(system) == len(ring):   # a lone triazole or tetrazole, not a fused ring
+                return ('Pyrazole/triazole/tetrazole-type nitrogen — very weakly basic (pKaH ≤ ~2.5)', 3)
             return ('Pyridine-type nitrogen in an electron-poor fused azole (purine-like) — weakly basic (pKaH ~2–4)', 3)
         if n_n == 1 and not any(mol.GetBondBetweenAtoms(idx, a.GetIdx()) for a in others if a.GetSymbol() == 'N'):
             return ('Imidazole-type nitrogen — moderately basic (pKaH ~5–7)', 6)
@@ -390,6 +392,67 @@ def amine_acid_base(mol, matches, pka, label):
         return ('unclear', start + why(weak[0]) + ", so it is " +
                 ("" if weak[0].startswith('Amine next to a carbonyl') else "much ") + "less basic than a simple amine")
     return ('unclear', "one N is " + "; another is ".join(why(k) for k in weak) + ". Both are less basic than simple amines")
+
+# Other groups whose label in patterns.csv doesn't fit every drug.
+NEEDS_NH = ("Sulfonamide", "Imide", "Tetrazole")   # acids only when their N has an H to lose
+AROMATIC_N_RINGS = ("Pyridine", "Quinoline", "Isoquinoline", "Imidazole", "Benzimidazole")
+OTHER_GROUP_NOTES = {
+    **{label: ". It depends on the drug: not acidic when the N has no H to lose" for label in NEEDS_NH},
+    **{label: ". It depends on the drug: not basic when the ring N has no free lone pair, such as an N next to a C=O in the ring"
+       for label in AROMATIC_N_RINGS},
+    "Hydrazide/hydrazine": ". It depends on the drug: a hydrazide (N next to a C=O) is treated as neutral",
+}
+
+# Cases the rules below would get wrong. {(drug, group): (label, note)}
+GROUP_EXCEPTIONS = {
+    ("Aztreonam", "Sulfonamide"):
+        ('acidic', "the acid here is the SO3H on the ring N, a strong acid; the N itself has no H"),
+    ("Daprodustat", "Barbiturate (pyrimidinetrione)"):
+        ('acidic', "neither N has an H; the acidic H is on the ring carbon between the C=O groups"),
+    ("Theophylline", "Imide"):
+        ('neutral', "the N between the C=O groups has no H to lose; theophylline is a weak acid through the N-H of its imidazole ring instead"),
+    ("Phenylbutazone", "Hydrazide/hydrazine"):
+        ('neutral', "each N is next to a C=O that draws in its lone pair, so it is not basic; the drug itself is acidic, through the H on the ring carbon between the C=O groups"),
+    ("Nitrofurantoin", "Hydrazide/hydrazine"):
+        ('neutral', "one N is next to a C=O and the other is double-bonded to a carbon, so neither is treated as basic"),
+    ("Famotidine", "Amidine"):
+        ('neutral', "the SO2 attached to this amidine draws in its lone pairs, so it is essentially non-basic; the guanidine is the base in famotidine"),
+    ("Dordaviprone", "Guanidine"):
+        ('unclear', "a C=O is attached to one of the guanidine N's and pulls electron density away, so it is much less basic than a simple guanidine"),
+}
+
+def other_acid_base(mol, matches, label, acid_base, pka):
+    """(label, note) for the remaining groups: the patterns.csv label unless this drug's N rules it out."""
+    ns = [[i for i in m if mol.GetAtomWithIdx(i).GetAtomicNum() == 7] for m in matches]
+    atom = mol.GetAtomWithIdx
+    if label in NEEDS_NH:
+        if not any(atom(i).GetTotalNumHs() or atom(i).GetFormalCharge() < 0 for m in ns for i in m):
+            if label == "Tetrazole":
+                return ('neutral', "no ring N has an H to lose, so this tetrazole is not acidic")
+            return ('neutral', "the N has no H to lose, so this group is not acidic")
+        if label == "Sulfonamide" and any(atom(i).GetTotalNumHs() == 1 and
+                any(c.GetIsAromatic() and any(x.GetIsAromatic() and x.GetSymbol() in 'NOS' for x in c.GetNeighbors())
+                    for c in atom(i).GetNeighbors()) for m in ns for i in m):
+            return (acid_base, "N-H more acidic than in a simple sulfonamide (pKa ~10), because the aromatic heterocycle on the N helps spread out the negative charge")
+    if label in AROMATIC_N_RINGS:
+        kinds = [classify_nitrogen(mol, i) for m in ns for i in m]
+        if max(score for _, score in kinds) > 0:
+            return (acid_base, pka)
+        names = [k for k, _ in kinds]
+        if any(k.startswith('Quaternary') for k in names):
+            return ('charged', "ring N carries a permanent positive charge, with no lone pair to accept a proton")
+        if any(k.startswith('Nitro/N-oxide') for k in names):
+            return ('neutral', "ring N is an N-oxide: its lone pair is used to bond the O, so it is not basic")
+        if any(k.startswith('Amide') for k in names):
+            return ('neutral', "ring N is next to a C=O and its lone pair is delocalized into it, so it is not basic")
+        return ('neutral', "ring N has three single bonds and its lone pair is delocalized into the ring, toward the C=O, so it is not basic")
+    if label == "Hydrazide/hydrazine" and all(any(_acylated(atom(i)) for i in m) for m in ns):
+        return ('neutral', "this is a hydrazide: a C=O next to the N's draws in their lone pairs, so it is not treated as basic")
+    if label == "Pyrimidine":
+        whole = mol.GetSubstructMatches(QUINAZOLINE)
+        if whole and all(any(set(m) <= set(w) for w in whole) for m in matches):
+            return ('unclear', "this ring is part of the drug's quinazoline, so its acid/base character is judged there")
+    return (acid_base, pka)
 
 def basic_n_candidates(mol):
     out = []
@@ -740,6 +803,8 @@ def ring_icon(smiles):
     return {"d": d, "t": letters}
 
 
+QUINAZOLINE = next(q for label, _, q, _, _ in compiled if label == "Quinazoline")
+
 # Every icon must contain the group it stands for, by the same pattern used on the drugs.
 icons = {}
 for label, cat, q, _, _ in compiled:
@@ -784,6 +849,8 @@ for name, brand, cls, smi in DRUGS:
             acid_base, pka = AMINE_EXCEPTIONS.get((name, label)) or amine_acid_base(mol, matches, pka, label)
             if (name, label) in RING_N_IS_THE_BASE:
                 pka += ". When this part of the drug picks up a proton, it goes on a nitrogen in the ring"
+        else:
+            acid_base, pka = GROUP_EXCEPTIONS.get((name, label)) or other_acid_base(mol, matches, label, acid_base, pka)
         boxes = []
         xy = {i: (drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())}
         for m in matches:
@@ -907,7 +974,8 @@ for n, s in errors:
 # What the group list and flashcards say about a group in general; each drug's
 # own label is in its "matches".
 groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label in SATURATED_N_RINGS else
-                                                              AMINE_GROUP_NOTE if label in AMINE_LABELS else "")}
+                                                              AMINE_GROUP_NOTE if label in AMINE_LABELS else
+                                                              OTHER_GROUP_NOTES.get(label, ""))}
           for label, _, _, acid_base, pka in compiled}
 
 with open("data.json", "w") as f:
