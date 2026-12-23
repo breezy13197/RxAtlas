@@ -117,7 +117,7 @@ request (a green ✓ or a red ✗):
 
 If a check fails, click **Details** next to it to see why.
 
-> **Tip:** don't rename a drug in `drugs.csv` unless you need to. Students' saved progress and question banks refer to drugs by name, so a renamed drug looks like a deleted one, and their history for it is dropped.
+> **Tip:** don't rename a drug in `drugs.csv` unless you need to. Students' saved progress and question banks refer to drugs by name, so a renamed drug looks like a deleted one, and their history for it is dropped. To correct a name (as was done for fluticasone furoate), also list the old and new names in `RENAMED` in `process.py`. The site then keeps students' history and updates the name in their saved questions.
 
 ---
 

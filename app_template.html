@@ -1011,8 +1011,17 @@ const heteroLabels = Object.keys(catIndex).filter(l=>catIndex[l].category==="Het
 const fgLabels = Object.keys(catIndex).filter(l=>catIndex[l].category==="Functional group").sort((a,b)=>catIndex[b].count-catIndex[a].count);
 
 let activeFilter = null; // label string or null
-// drop saved entries whose drug was removed or renamed in a later update
-let bank = (Array.isArray(loadJSON(BANK_KEY, [])) ? loadJSON(BANK_KEY, []) : []).filter(b => b && DRUGS.some(d=>d.name===b.name)); // list of {type:'browse'|'quiz', name, brand, cls, label, formula, mw, smiles, options?, correct?}
+// Saved entries store the drug's name and brand. Update any that were corrected
+// since (names: RENAMED in process.py), and drop entries whose drug was removed.
+function cleanBank(list){
+  return (Array.isArray(list) ? list : []).flatMap(b => {
+    if(!b) return [];
+    const name = Object.hasOwn(DATA.renamed, b.name) ? DATA.renamed[b.name] : b.name;
+    const d = DRUGS.find(x => x.name === name);
+    return d ? [{...b, name, brand: d.brand}] : [];
+  });
+}
+let bank = cleanBank(loadJSON(BANK_KEY, [])); // list of {type:'browse'|'quiz', name, brand, cls, label, formula, mw, smiles, options?, correct?}
 
 // ---------- Sidebar rendering ----------
 function renderCatLists(filterText=""){
@@ -3074,7 +3083,7 @@ document.getElementById('progress-restore-file').addEventListener('change', asyn
     const restored = normalizeProgress(data.progress);
     if(!confirm(`Replace your current progress (${progress.log.length} answers) with this backup (${restored.log.length} answers, saved ${new Date(data.exported).toLocaleDateString()})?`)) return;
     progress = restored;
-    if(Array.isArray(data.bank)) bank = data.bank.filter(b => b && DRUGS.some(d => d.name === b.name));
+    if(Array.isArray(data.bank)) bank = cleanBank(data.bank);
     if(data.name && !nameInput.value) { nameInput.value = data.name; prefs.name = data.name; savePrefs(); }
     saveProgress();
     updateBankCount();

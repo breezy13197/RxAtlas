@@ -139,15 +139,26 @@ def main():
     # by name. A drug that disappears takes that saved history with it.
     try:
         committed = subprocess.run(["git", "show", f"HEAD:{args.data}"], capture_output=True, text=True, check=True).stdout
-        old_drugs = json.loads(committed)["drugs"]
+        old_data = json.loads(committed)
+        old_drugs = old_data["drugs"]
     except Exception:
         old_drugs = None
     if old_drugs is not None:
+        renamed = data.get("renamed", {})  # old name -> new name
+        now = {d["name"] for d in drugs}
+        for old, new in renamed.items():
+            if new not in now or old in now:
+                error(f"RENAMED in process.py says {old!r} is now {new!r}, but drugs.csv doesn't agree",
+                      "drugs.csv must have the new name and not the old one, or saved work for this drug is lost.")
+        dropped = old_data.get("renamed", {}).keys() - renamed.keys()
+        if dropped:
+            error(f"renamed drug(s) are missing from RENAMED in process.py: {sorted(dropped)}",
+                  "Saved question banks and old backups that use the old name would lose this drug. Put the entry back.")
         lost = {d["slug"] for d in old_drugs} - data_slugs
         if lost:
             warn(f"{len(lost)} drug(s) in the last committed version have disappeared: {sorted(lost)[:8]}",
                  "Students' saved progress and question-bank entries for these drugs will be dropped "
-                 "the next time they open the page. Fine if intended; otherwise check for a renamed drug.")
+                 "the next time they open the page. Fine if intended; otherwise check for a renamed drug, and list it in RENAMED in process.py.")
         added = data_slugs - {d["slug"] for d in old_drugs}
         if added:
             note(f"{len(added)} new drug(s) since the last commit")
