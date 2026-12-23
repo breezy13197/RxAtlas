@@ -213,7 +213,8 @@ def main():
         ("Caffeine", "Imide"): "neutral", ("Losartan", "Tetrazole"): "acidic", ("Cefazolin", "Tetrazole"): "neutral",
         ("Trazodone", "Pyridine"): "neutral", ("Nicotine", "Pyridine"): "basic", ("Domperidone", "Benzimidazole"): "neutral",
         ("Pyridostigmine", "Pyridine"): "charged", ("Zafirlukast", "Acyl sulfonamide"): "acidic",
-        ("Metronidazole", "Imidazole"): "unclear", ("Midazolam", "Imidazole"): "basic", ("Mefloquine", "Quinoline"): "unclear", ("Omeprazole", "Pyridine"): "basic",
+        ("Metronidazole", "Imidazole"): "unclear", ("Midazolam", "Imidazole"): "basic",
+        ("Azathioprine", "Imidazole"): "unclear", ("Tenofovir alafenamide", "Imidazole"): "unclear", ("Fruquintinib", "Quinazoline"): "unclear", ("Mefloquine", "Quinoline"): "unclear", ("Omeprazole", "Pyridine"): "basic",
         ("Chloroquine", "Quinoline"): "basic", ("Ketoconazole", "Imidazole"): "basic", ("Cimetidine", "Guanidine"): "neutral",
         ("Isoniazid", "Hydrazide/hydrazine"): "neutral", ("Hydralazine", "Hydrazide/hydrazine"): "basic",
     }.items():
