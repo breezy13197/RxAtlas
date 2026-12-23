@@ -358,8 +358,8 @@ WEAKER_BASIC_CENTER = {"Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", 
 WEAKER_CENTER_LABEL = "Aliphatic amine — the most basic N here, though nearby groups make it less basic than a simple amine"
 
 # "Most basic nitrogen" isn't asked for these: the winner is right, but the
-# explanation would call it "strongly basic, lone pair fully available."
-WEAKENED_WINNER = {"Lapatinib"}
+# explanation would overstate how basic it is.
+WEAKENED_WINNER = {"Lapatinib", "Alpelisib"}
 
 def amine_acid_base(mol, matches, pka, label):
     """(label, note) for all the primary (or secondary, or tertiary) amine N's in a drug."""
@@ -449,6 +449,28 @@ GROUP_EXCEPTIONS = {
         ('unclear', "less basic than plain pyridine, because the ethoxy group next to the ring N and a nearby C=O pull electron density away"),
     ("Suzetrigine", "Pyridine"):
         ('unclear', "less basic than plain pyridine, because the C=O attached next to the ring N pulls electron density away"),
+    ("Azathioprine", "Imidazole"):
+        ('unclear', "less basic than plain imidazole: one imidazole has a nitro group attached, which pulls electron density away, and the other is part of the purine"),
+    ("Azathioprine", "Purine (xanthine/guanine core)"):
+        ('unclear', "only very weakly basic: the other N's in the fused rings pull electron density away from each ring N. The ring N-H is weakly acidic"),
+    ("Tenofovir alafenamide", "Purine (xanthine/guanine core)"):
+        ('basic', "weakly basic, like adenine (pKaH ~4.2)"),
+    ("Fruquintinib", "Quinazoline"):
+        ('unclear', "only very weakly basic (pKaH ~2.8): each ring N pulls electron density away from the other"),
+    ("Gadopiclenol", "Pyridine"):
+        ('unclear', "the ring N holds the gadolinium ion with its lone pair, so the lone pair is not free to accept a proton"),
+    **{(drug, "Imidazole"):
+        ('unclear', "this ring is part of the drug's purine and is less basic than plain imidazole, so its acid/base character is judged there")
+       for drug in ("Tenofovir alafenamide", "Duvelisib")},
+    ("Capmatinib", "Imidazole"):
+        ('unclear', "less basic than plain imidazole, because it is fused to a ring with more N's, which pull electron density away"),
+    **{(drug, "Imidazole"):
+        ('unclear', "less basic than plain imidazole, because it is fused to a ring that contains another N, which pulls electron density away")
+       for drug in ("Upadacitinib", "Taletrectinib")},
+    ("Pralsetinib", "Pyridine"):
+        ('unclear', "less basic than plain pyridine, because the pyrazole attached next to the ring N pulls electron density away"),
+    ("Alpelisib", "Pyridine"):
+        ('unclear', "less basic than plain pyridine, because the nearby CF3 pulls electron density away from the ring N"),
     ("Methaqualone", "Quinazoline"):
         ('unclear', "this is a quinazolinone: one ring N is next to a C=O, so it is not basic, and the other is only weakly basic"),
     ("Cimetidine", "Guanidine"):
