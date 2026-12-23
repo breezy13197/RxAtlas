@@ -341,7 +341,7 @@ Milsaperidone,Bysanti,Atypical antipsychotic (schizophrenia/bipolar I),C[C@@H](C
 Difamilast,Adquey,"PDE4 inhibitor, topical (atopic dermatitis)",CCOC1=CC=CC=C1C(=O)NCC2=COC(=N2)C3=CC(=C(C=C3)OC(F)F)OC(C)C
 Imatinib,Gleevec,Bcr-Abl inhibitor,Cc1ccc(cc1Nc2nccc(n2)c3cccnc3)NC(=O)c4ccc(cc4)CN5CCN(CC5)C
 Propranolol,Inderal,Beta blocker,OC(COC1=C2C=CC=CC2=CC=C1)CNC(C)C
-Fluticasone furoate,Flonase,Corticosteroid,C[C@@H]1C[C@H]2[C@@H]3C[C@H](F)C4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@]2(C)[C@]1(C(=O)SCF)OC(=O)c1ccco1
+Fluticasone furoate,Flonase Sensimist,Corticosteroid,C[C@@H]1C[C@H]2[C@@H]3C[C@H](F)C4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@]2(C)[C@]1(C(=O)SCF)OC(=O)c1ccco1
 Tamsulosin,Flomax,Alpha blocker,CCOc1ccccc1OCCN[C@H](C)Cc1ccc(OC)c(c1)S(=O)(=O)N
 Sitagliptin,Januvia,DPP-IV inhibitor,Fc1cc(c(F)cc1F)C[C@@H](N)CC(=O)N3Cc2nnc(n2CC3)C(F)(F)F
 Finasteride,Proscar,5alpha reductase inhibitor,O=C(NC(C)(C)C)[C@@H]2[C@]1(CC[C@H]3[C@H]([C@@H]1CC2)CC[C@H]4NC(=O)\C=C/[C@]34C)C
