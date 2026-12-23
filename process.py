@@ -430,7 +430,7 @@ GROUP_EXCEPTIONS = {
     ("Acyclovir", "Purine (xanthine/guanine core)"):
         ('unclear', "only very weakly basic (pKaH ~2.3), about the same as plain purine"),
     ("Midazolam", "Imidazole"):
-        ('unclear', "pKaH ~6: somewhat less basic than plain imidazole (~7), but still basic enough for midazolam to form a water-soluble salt in acid"),
+        ('basic', "pKaH ~6: somewhat less basic than plain imidazole (~7), but still basic enough for midazolam to form a water-soluble salt in acid"),
     **{("Maribavir", ring):
         ('unclear', "the two halogens pull electron density away from the ring N, but the amine attached next to it gives some back, so the effects partly cancel")
        for ring in ("Imidazole", "Benzimidazole")},
