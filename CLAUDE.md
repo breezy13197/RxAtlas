@@ -79,9 +79,9 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
   `amine_acid_base()` in `process.py`, with hand-listed exceptions in
   `AMINE_EXCEPTIONS`.
 - Sulfonamides, imides, tetrazoles, hydrazides, pyrimidines and the aromatic N
-  rings (pyridine, quinoline, isoquinoline, imidazole, benzimidazole) are also
+  rings (pyridine, quinoline, isoquinoline, imidazole, benzimidazole, purine) are also
   checked drug by drug, by `other_acid_base()` in `process.py`, with exceptions
-  in `GROUP_EXCEPTIONS`.
+  in `GROUP_EXCEPTIONS` and `STILL_BASIC`.
 - If a heterocycle is added or renamed, add its plain textbook ring to
   `PARENT_RINGS` in `process.py` so it gets an icon in the group list. The build
   stops if the ring doesn't match the group's own pattern.

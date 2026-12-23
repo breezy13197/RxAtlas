@@ -395,10 +395,17 @@ def amine_acid_base(mol, matches, pka, label):
 
 # Other groups whose label in patterns.csv doesn't fit every drug.
 NEEDS_NH = ("Sulfonamide", "Imide", "Tetrazole")   # acids only when their N has an H to lose
-AROMATIC_N_RINGS = ("Pyridine", "Quinoline", "Isoquinoline", "Imidazole", "Benzimidazole")
+AROMATIC_N_RINGS = ("Pyridine", "Quinoline", "Isoquinoline", "Imidazole", "Benzimidazole", "Purine (xanthine/guanine core)")
+# Still basic despite a group on the ring: the ring amine of the chloroquines makes
+# their ring N a strong base, and the others are close to plain pyridine
+# (zidesamtinib's F and baxdrostat's amide are not on the pyridine itself).
+STILL_BASIC = {("Chloroquine", "Pyridine"), ("Chloroquine", "Quinoline"), ("Hydroxychloroquine", "Pyridine"),
+               ("Hydroxychloroquine", "Quinoline"), ("Niacin", "Pyridine"), ("Loratadine", "Pyridine"),
+               ("Zidesamtinib", "Pyridine"), ("Baxdrostat", "Pyridine")}
 OTHER_GROUP_NOTES = {
     **{label: ". It depends on the drug: not acidic when the N has no H to lose" for label in NEEDS_NH},
-    **{label: ". It depends on the drug: not basic when the ring N has no free lone pair, such as an N next to a C=O in the ring"
+    **{label: ". It depends on the drug: not basic when the ring N has no free lone pair, such as an N next to a C=O in the ring, and less basic when an "
+            "electron-withdrawing group such as a halogen, CF3 or C=O is attached"
        for label in AROMATIC_N_RINGS},
     "Hydrazide/hydrazine": ". It depends on the drug: a hydrazide (N next to a C=O) is treated as neutral",
 }
@@ -417,11 +424,74 @@ GROUP_EXCEPTIONS = {
         ('neutral', "one N is next to a C=O and the other is double-bonded to a carbon, so neither is treated as basic"),
     ("Famotidine", "Amidine"):
         ('neutral', "the SO2 attached to this amidine draws in its lone pairs, so it is essentially non-basic; the guanidine is the base in famotidine"),
+    # Ring N's weakened (or partly made up for) by something withdrawing_groups() doesn't describe well.
+    ("Vanzacaftor", "Pyridine"):
+        ('unclear', "less basic than plain pyridine: one pyridine has an SO2 attached and the other has a C=O attached, and both pull electron density away from the ring N"),
+    ("Acyclovir", "Purine (xanthine/guanine core)"):
+        ('unclear', "only very weakly basic (pKaH ~2.3), about the same as plain purine"),
+    ("Midazolam", "Imidazole"):
+        ('basic', "pKaH ~6: somewhat less basic than plain imidazole (~7), but still basic enough for midazolam to form a water-soluble salt in acid"),
+    **{("Maribavir", ring):
+        ('unclear', "the two halogens pull electron density away from the ring N, but the amine attached next to it gives some back, so the effects partly cancel")
+       for ring in ("Imidazole", "Benzimidazole")},
+    **{("Netarsudil", ring):
+        ('unclear', "an amide N is attached to the far ring, so its effect on the ring N is small and hard to judge")
+       for ring in ("Pyridine", "Isoquinoline")},
+    **{("Imlunestrant", ring):
+        ('unclear', "a CF3 on a distant fused ring pulls some electron density away, but its effect on the ring N is small and hard to judge")
+       for ring in ("Pyridine", "Quinoline")},
+    ("Elinzanetant", "Pyridine"):
+        ('unclear', "an amide N pulls electron density away from the ring, but the amine attached next to the ring N gives some back, so the two effects compete"),
+    **{("Candesartan", ring):
+        ('unclear', f"less basic than plain {ring.lower()}, because the ethoxy group next to the ring N and the C=O pull electron density away")
+       for ring in ("Imidazole", "Benzimidazole")},
+    ("Finerenone", "Pyridine"):
+        ('unclear', "less basic than plain pyridine, because the ethoxy group next to the ring N and a nearby C=O pull electron density away"),
+    ("Suzetrigine", "Pyridine"):
+        ('unclear', "less basic than plain pyridine, because the C=O attached next to the ring N pulls electron density away"),
+    ("Methaqualone", "Quinazoline"):
+        ('unclear', "this is a quinazolinone: one ring N is next to a C=O, so it is not basic, and the other is only weakly basic"),
+    ("Cimetidine", "Guanidine"):
+        ('neutral', "the nitrile on this guanidine draws in its lone pairs, so it is essentially non-basic; the imidazole is the base in cimetidine"),
+    ("Famotidine", "Guanidine"):
+        ('basic', "pKaH ~7: much less basic than a simple guanidine, because it is attached to an electron-poor thiazole ring, but still the drug's main base"),
+    **{(drug, "Guanidine"):
+        ('basic', "much less basic than a simple guanidine, because one N is attached to an electron-poor aromatic ring system, but still the drug's main base")
+       for drug in ("Tizanidine", "Brimonidine")},
     ("Dordaviprone", "Guanidine"):
         ('unclear', "a C=O is attached to one of the guanidine N's and pulls electron density away, so it is much less basic than a simple guanidine"),
 }
 
-def other_acid_base(mol, matches, label, acid_base, pka):
+def withdrawing_groups(mol, system, group):
+    """Names of the electron-withdrawing groups _electron_poor() sees on a ring system."""
+    found = set()
+    for i in system:
+        a = mol.GetAtomWithIdx(i)
+        found |= {f"a C={x} in {'the' if i in group else 'a fused'} ring" for x in 'OS' if _has_double(mol, a, x)}
+        for n in a.GetNeighbors():
+            if n.GetIdx() in system:
+                continue
+            sym = n.GetSymbol()
+            triple = any(b.GetBondTypeAsDouble() == 3 for b in n.GetBonds())
+            if sym in ('F', 'Cl', 'Br', 'I'):
+                found.add("a halogen")
+            elif sym == 'N' and n.GetFormalCharge() > 0:
+                found.add("a nitro group")
+            elif sym == 'N' and any(m.GetIdx() != i and m.GetSymbol() == 'S' and _has_double(mol, m, 'O') for m in n.GetNeighbors()):
+                found.add("a sulfonamide")
+            elif sym == 'N' and _acylated(n):
+                found.add("an N attached to a C=O")
+            elif sym == 'C' and _has_double(mol, n, 'O'):
+                found.add("a C=O")
+            elif sym == 'C' and sum(m.GetSymbol() == 'F' for m in n.GetNeighbors()) >= 2:
+                found.add("a CF3" if sum(m.GetSymbol() == 'F' for m in n.GetNeighbors()) == 3 else "a CF2")
+            elif sym == 'C' and triple:
+                found.add("a nitrile" if any(m.GetSymbol() == 'N' for m in n.GetNeighbors()) else "a C≡C")
+            elif sym == 'S' and _has_double(mol, n, 'O'):
+                found.add("an S=O group")
+    return sorted(found)
+
+def other_acid_base(name, mol, matches, label, acid_base, pka):
     """(label, note) for the remaining groups: the patterns.csv label unless this drug's N rules it out."""
     ns = [[i for i in m if mol.GetAtomWithIdx(i).GetAtomicNum() == 7] for m in matches]
     atom = mol.GetAtomWithIdx
@@ -436,8 +506,18 @@ def other_acid_base(mol, matches, label, acid_base, pka):
             return (acid_base, "N-H more acidic than in a simple sulfonamide (pKa ~10), because the aromatic heterocycle on the N helps spread out the negative charge")
     if label in AROMATIC_N_RINGS:
         kinds = [classify_nitrogen(mol, i) for m in ns for i in m]
-        if max(score for _, score in kinds) > 0:
+        best = max(score for _, score in kinds)
+        if best > 1 or (name, label) in STILL_BASIC:
             return (acid_base, pka)
+        if best == 1:   # a free lone pair, but an electron-poor ring
+            why = []
+            for i in {i for m in ns for i in m if classify_nitrogen(mol, i)[1] == 1}:
+                why += [w for w in withdrawing_groups(mol, _ring_system(mol, i), {a for m in matches for a in m}) if w not in why]
+            if not why:
+                sys.exit(f"{name}: no reason found for calling its {label} less basic. Check withdrawing_groups() in process.py.")
+            why.sort(key=lambda x: (x.endswith(" ring"), x))
+            return ('unclear', f"less basic than plain {label.split(' (')[0].lower()}, because " + (", ".join(why[:-1]) + " and " + why[-1] if len(why) > 1 else why[0]) +
+                    (" pull" if len(why) > 1 else " pulls") + " electron density away from the ring N")
         names = [k for k, _ in kinds]
         if any(k.startswith('Quaternary') for k in names):
             return ('charged', "ring N carries a permanent positive charge, with no lone pair to accept a proton")
@@ -850,7 +930,7 @@ for name, brand, cls, smi in DRUGS:
             if (name, label) in RING_N_IS_THE_BASE:
                 pka += ". When this part of the drug picks up a proton, it goes on a nitrogen in the ring"
         else:
-            acid_base, pka = GROUP_EXCEPTIONS.get((name, label)) or other_acid_base(mol, matches, label, acid_base, pka)
+            acid_base, pka = GROUP_EXCEPTIONS.get((name, label)) or other_acid_base(name, mol, matches, label, acid_base, pka)
         boxes = []
         xy = {i: (drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())}
         for m in matches:
