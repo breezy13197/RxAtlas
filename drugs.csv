@@ -137,7 +137,7 @@ Bicalutamide,Casodex,"Antiandrogen (also sulfonyl, amide)",CC(O)(CS(=O)(=O)c1ccc
 Vildagliptin,Galvus,DPP-4 inhibitor (also pyrrolidine),N#C[C@@H]1CCCN1C(=O)CNC12CC3CC(CC(O)(C3)C1)C2
 Aspirin,Bayer,NSAID (also carboxylic acid),CC(=O)Oc1ccccc1C(=O)O
 Cocaine,generic (illicit/topical anesthetic),Local anesthetic (ester),COC(=O)C1C(OC(=O)c2ccccc2)CC2CCC1N2C
-Oseltamivir,Tamiflu,Antiviral (ester prodrug),CCC(CC)OC1C=C(C(=O)OCC)CC(N)C1NC(C)=O
+Oseltamivir,Tamiflu,Antiviral (ester prodrug),CCC(CC)O[C@@H]1C=C(C(=O)OCC)C[C@H](N)[C@H]1NC(C)=O
 Enalapril,Vasotec,ACE inhibitor (ester prodrug),CCOC(=O)C(CCc1ccccc1)NC(C)C(=O)N1CCCC1C(=O)O
 Acetaminophen,Tylenol,Analgesic/antipyretic (also phenol),CC(=O)Nc1ccc(O)cc1
 Lidocaine,Xylocaine,Local anesthetic (amide),CCN(CC)CC(=O)Nc1c(C)cccc1C
@@ -166,7 +166,7 @@ Ivosidenib,Tibsovo,Acute myeloid leukemia with IDH1 mutation,C1CC(=O)N([C@@H]1C(
 Enasidenib,Idhifa,Acute myeloid leukemia with IDH2 mutation,CC(C)(CNC1=NC(=NC(=N1)C2=NC(=CC=C2)C(F)(F)F)NC3=CC(=NC=C3)C(F)(F)F)O
 Gilteritinib,Xospata,FLT3-mutated acute myeloid leukemia,CCC1=C(N=C(C(=N1)C(=O)N)NC2=CC(=C(C=C2)N3CCC(CC3)N4CCN(CC4)C)OC)NC5CCOCC5
 Capmatinib,Tabrecta,MET exon 14 skipping-mutated NSCLC,CNC(=O)C1=C(C=C(C=C1)C2=NN3C(=CN=C3N=C2)CC4=CC5=C(C=C4)N=CC=C5)F
-Pralsetinib,Gavreto,RET fusion-positive NSCLC,CC1=CC(=NN1)NC2=NC(=NC(=C2)C)C3CCC(CC3)(C(=O)N[C@@H](C)C4=CN=C(C=C4)N5C=C(C=N5)F)OC
+Pralsetinib,Gavreto,RET fusion-positive NSCLC,Cc1cc(Nc2nc([C@H]3CC[C@@](C(=O)N[C@@H](C)c4cnc(-n5cc(F)cn5)cc4)(OC)CC3)nc(C)c2)n[nH]1
 Brexanolone,Zulresso,Neurosteroid GABA-A modulator (postpartum depression),CC(=O)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC[C@@H]4[C@@]3(CC[C@H](C4)O)C)C
 Solriamfetol,Sunosi,Dopamine/norepinephrine reuptake inhibitor (narcolepsy/OSA wakefulness),C1=CC=C(C=C1)C[C@H](COC(=O)N)N
 Siponimod,Mayzent,S1P receptor modulator (relapsing multiple sclerosis),CCC1=C(C=CC(=C1)/C(=N/OCC2=CC(=C(C=C2)C3CCCCC3)C(F)(F)F)/C)CN4CC(C4)C(=O)O
@@ -182,7 +182,7 @@ Pitolisant,Wakix,Histamine H3 receptor antagonist/inverse agonist (narcolepsy),C
 Entrectinib,Rozlytrek,"TRK/ROS1 kinase inhibitor (NTRK+ tumors, ROS1+ NSCLC)",CN1CCN(CC1)C2=CC(=C(C=C2)C(=O)NC3=NNC4=C3C=C(C=C4)CC5=CC(=CC(=C5)F)F)NC6CCOCC6
 Fedratinib,Inrebic,JAK2 kinase inhibitor (myelofibrosis),CC1=CN=C(N=C1NC2=CC(=CC=C2)S(=O)(=O)NC(C)(C)C)NC3=CC=C(C=C3)OCCN4CCCC4
 Upadacitinib,Rinvoq,JAK1 inhibitor (rheumatoid arthritis and other autoimmune disease),CC[C@@H]1CN(C[C@@H]1C2=CN=C3N2C4=C(NC=C4)N=C3)C(=O)NCC(F)(F)F
-Lefamulin,Xenleta,Pleuromutilin antibiotic (community-acquired pneumonia),C[C@H]1[C@@H]([C@](C[C@H]([C@]2([C@H]3[C@@]1(CCC2C)CCC3=O)C)OC(=O)CS[C@@H]4CC[C@H](C[C@H]4O)N)(C)C=C)O
+Lefamulin,Xenleta,Pleuromutilin antibiotic (community-acquired pneumonia),C[C@H]1[C@H](O)[C@](C)(C=C)C[C@@H](OC(=O)CS[C@@H]2CC[C@@H](N)C[C@H]2O)[C@@]2(C)[C@H]3[C@@]1(CC[C@H]2C)CCC3=O
 Istradefylline,Nourianz,Adenosine A2A receptor antagonist (Parkinson's 'off' episodes),CCN1C2=C(C(=O)N(C1=O)CC)N(C(=N2)/C=C/C3=CC(=C(C=C3)OC)OC)C
 Trifarotene,Aklief,Topical retinoid (acne vulgaris),CC(C)(C)C1=C(C=CC(=C1)C2=C(C=CC(=C2)C3=CC=C(C=C3)C(=O)O)OCCO)N4CCCC4
 Fluorodopa F 18,Fluorodopa F 18,"PET radiotracer, dopamine precursor analog (Parkinsonian imaging)",C1=C(C(=CC(=C1O)O)[18F])C[C@@H](C(=O)O)N
@@ -239,7 +239,7 @@ Oteseconazole,Vivjoa,"Tetrazole antifungal, CYP51 inhibitor (recurrent vulvovagi
 Ganaxolone,Ztalmy,Neurosteroid GABA-A modulator (CDKL5 deficiency seizures),CC(=O)[C@H]1CC[C@@H]2[C@@]1(CC[C@H]3[C@H]2CC[C@@H]4[C@@]3(CC[C@@](C4)(C)O)C)C
 Pacritinib,Vonjo,JAK2/IRAK1 inhibitor (myelofibrosis with thrombocytopenia),C1CCN(C1)CCOC2=C3COC/C=C/COCC4=CC(=CC=C4)C5=NC(=NC=C5)NC(=C3)C=C2
 Mitapivat,Pyrukynd,Pyruvate kinase activator (hemolytic anemia),C1CC1CN2CCN(CC2)C(=O)C3=CC=C(C=C3)NS(=O)(=O)C4=CC=CC5=C4N=CC=C5
-Abrocitinib,Cibinqo,JAK1 inhibitor (atopic dermatitis),CCCS(=O)(=O)NC1CC(C1)N(C)C2=NC=NC3=C2C=CN3
+Abrocitinib,Cibinqo,JAK1 inhibitor (atopic dermatitis),CCCS(=O)(=O)N[C@H]1C[C@@H](N(C)c2ncnc3c2cc[nH]3)C1
 Daridorexant,Quviviq,Dual orexin receptor antagonist (insomnia),CC1=C(C=CC2=C1N=C(N2)[C@@]3(CCCN3C(=O)C4=C(C=CC(=C4)OC)N5N=CC=N5)C)Cl
 Bexagliflozin,Brenzavvy,SGLT2 inhibitor (type 2 diabetes),C1CC1OCCOC2=CC=C(C=C2)CC3=C(C=CC(=C3)[C@H]4[C@@H]([C@H]([C@@H]([C@H](O4)CO)O)O)O)Cl
 Pirtobrutinib,Jaypirca,Non-covalent BTK inhibitor (mantle cell lymphoma),C[C@@H](C(F)(F)F)N1C(=C(C(=N1)C2=CC=C(C=C2)CNC(=O)C3=C(C=CC(=C3)F)OC)C(=O)N)N
@@ -272,13 +272,13 @@ Crinecerfont,Crenessity,CRF1 receptor antagonist (congenital adrenal hyperplasia
 Iomeprol,Iomervu,Iodinated radiographic contrast agent,CN(C1=C(C(=C(C(=C1I)C(=O)NCC(CO)O)I)C(=O)NCC(CO)O)I)C(=O)CO
 Landiolol,Rapiblyk,Ultra-short-acting beta-1 blocker (supraventricular tachycardia),CC1(OC[C@H](O1)COC(=O)CCC2=CC=C(C=C2)OC[C@H](CNCCNC(=O)N3CCOCC3)O)C
 Acoramidis,Attruby,Transthyretin stabilizer (ATTR cardiomyopathy),CC1=C(C(=NN1)C)CCCOC2=C(C=CC(=C2)C(=O)O)F
-Revumenib,Revuforj,Menin inhibitor (acute leukemia),CCN(C(C)C)C(=O)C1=C(C=CC(=C1)F)OC2=CN=CN=C2N3CC4(C3)CCN(CC4)CC5CCC(CC5)NS(=O)(=O)CC
+Revumenib,Revuforj,Menin inhibitor (acute leukemia),CCN(C(C)C)C(=O)c1c(Oc2cncnc2N2CC3(C2)CCN(C[C@H]2CC[C@H](NS(=O)(=O)CC)CC2)CC3)ccc(F)c1
 Sulopenem Etzadroxil,Orlynvah,"Oral penem antibiotic (uncomplicated UTI, combo w/ probenecid)",CCC(CC)C(=O)OCOC(=O)C1=C(S[C@H]2N1C(=O)[C@@H]2[C@@H](C)O)S[C@H]3CC[S@@](=O)C3
 Inavolisib,Itovebi,PI3K-alpha inhibitor (PIK3CA-mutated breast cancer),C[C@@H](C(=O)N)NC1=CC2=C(C=C1)C3=NC(=CN3CCO2)N4[C@@H](COC4=O)C(F)F
 Flurpiridaz F 18,Flyrcado,PET myocardial perfusion imaging agent,CC(C)(C)N1C(=O)C(=C(C=N1)OCC2=CC=C(C=C2)COCC[18F])Cl
 Xanomeline,Cobenfy,"Muscarinic M1/M4 receptor agonist (schizophrenia, combo w/ trospium)",CCCCCCOC1=NSN=C1C2=CCCN(C2)C
 Levacetylleucine,Aqneursa,Neuronal signaling modulator (Niemann-Pick disease type C),CC(C)C[C@@H](C(=O)O)NC(=O)C
-Arimoclomol,Miplyffa,Heat shock protein co-inducer (Niemann-Pick disease type C),C1CCN(CC1)C[C@H](CON=C(C2=C[N+](=CC=C2)[O-])Cl)O
+Arimoclomol,Miplyffa,Heat shock protein co-inducer (Niemann-Pick disease type C),C1CCN(C[C@H](CO/N=C(/c2c[n+]([O-])ccc2)Cl)O)CC1
 Lazertinib,Lazcluze,3rd-generation EGFR kinase inhibitor (NSCLC),CN(C)CC1=CN(N=C1C2=CC=CC=C2)C3=NC(=NC=C3)NC4=C(C=C(C(=C4)NC(=O)C=C)N5CCOCC5)OC
 Seladelpar,Livdelzi,PPAR-delta agonist (primary biliary cholangitis),CCO[C@H](COC1=CC=C(C=C1)C(F)(F)F)CSC2=CC(=C(C=C2)OCC(=O)O)C
 Vorasidenib,Voranigo,IDH1/IDH2 inhibitor (glioma),C[C@H](C(F)(F)F)NC1=NC(=NC(=N1)C2=NC(=CC=C2)Cl)N[C@H](C)C(F)(F)F
@@ -331,7 +331,7 @@ Tebipenem Pivoxil,Utebzi,Oral carbapenem antibiotic prodrug (complicated UTI),C[
 Cipepofol,Cypsedo,"GABA-A modulator, IV anesthetic (fluorinated propofol analog)",C[C@H](C1CC1)C2=CC=CC(=C2O)C(C)C
 Ensitrelvir,Xocova,SARS-CoV-2 3CL protease inhibitor (COVID-19 post-exposure prophylaxis),CN1C=C2C=C(C(=CC2=N1)Cl)NC3=NC(=O)N(C(=O)N3CC4=CC(=C(C=C4F)F)F)CC5=NN(C=N5)C
 Baxdrostat,Baxfendy,Aldosterone synthase inhibitor (hypertension),CCC(=O)N[C@@H]1CCCC2=C1C=NC=C2C3=CC4=C(C=C3)N(C(=O)CC4)C
-Sonrotoclax,Beqalzi,BCL2 inhibitor (mantle cell lymphoma),CC(C)C1=CC=CC=C1[C@@H]2CCCN2C3CC4(C3)CCN(CC4)C5=CC(=C(C=C5)C(=O)NS(=O)(=O)C6=CC(=C(C=C6)NCC7CCC(CC7)(C)O)[N+](=O)[O-])OC8=CN=C9C(=C8)C=CN9
+Sonrotoclax,Beqalzi,BCL2 inhibitor (mantle cell lymphoma),CC(C)c1ccccc1[C@@H]1CCCN1C1CC2(C1)CCN(c1cc(Oc3cnc4c(c3)cc[nH]4)c(C(=O)NS(=O)(=O)c3cc([N+](=O)[O-])c(NC[C@H]4CC[C@](C)(O)CC4)cc3)cc1)CC2
 Vepdegestrant,Veppanu,Oral PROTAC estrogen receptor degrader (ESR1-mutated breast cancer),C1CC2=C(C=CC(=C2)O)[C@H]([C@H]1C3=CC=CC=C3)C4=CC=C(C=C4)N5CCC(CC5)CN6CCN(CC6)C7=CC8=C(C=C7)C(=O)N(C8)[C@H]9CCC(=O)NC9=O
 Doravirine,Idvynso,"NNRTI (HIV, combo w/ islatravir)",CN1C(=NNC1=O)CN2C=CC(=C(C2=O)OC3=CC(=CC(=C3)C#N)Cl)C(F)(F)F
 Orforglipron,Foundayo,"Oral GLP-1 receptor agonist, non-peptide (obesity/weight management)",C[C@H]1C[C@]1(C2=NOC(=O)N2)N3C4=C(C=C(C=C4)[C@H]5CCOC(C5)(C)C)C=C3C(=O)N6CCC7=NN(C(=C7[C@@H]6C)N8C=CN(C8=O)C9=C(C1=C(C=C9)N(N=C1)C)F)C1=CC(=C(C(=C1)C)F)C
@@ -341,7 +341,7 @@ Milsaperidone,Bysanti,Atypical antipsychotic (schizophrenia/bipolar I),C[C@@H](C
 Difamilast,Adquey,"PDE4 inhibitor, topical (atopic dermatitis)",CCOC1=CC=CC=C1C(=O)NCC2=COC(=N2)C3=CC(=C(C=C3)OC(F)F)OC(C)C
 Imatinib,Gleevec,Bcr-Abl inhibitor,Cc1ccc(cc1Nc2nccc(n2)c3cccnc3)NC(=O)c4ccc(cc4)CN5CCN(CC5)C
 Propranolol,Inderal,Beta blocker,OC(COC1=C2C=CC=CC2=CC=C1)CNC(C)C
-Fluticasone fuorate,Flonase,Corticosteroid,CC1CC2C3CC(C4=CC(=O)C=CC4(C3(C(CC2(C1(C(=O)SCF)OC(=O)C5=CC=CO5)C)O)F)C)F
+Fluticasone fuorate,Flonase,Corticosteroid,C[C@@H]1C[C@H]2[C@@H]3C[C@H](F)C4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@]2(C)[C@]1(C(=O)SCF)OC(=O)c1ccco1
 Tamsulosin,Flomax,Alpha blocker,CCOc1ccccc1OCCN[C@H](C)Cc1ccc(OC)c(c1)S(=O)(=O)N
 Sitagliptin,Januvia,DPP-IV inhibitor,Fc1cc(c(F)cc1F)C[C@@H](N)CC(=O)N3Cc2nnc(n2CC3)C(F)(F)F
 Finasteride,Proscar,5alpha reductase inhibitor,O=C(NC(C)(C)C)[C@@H]2[C@]1(CC[C@H]3[C@H]([C@@H]1CC2)CC[C@H]4NC(=O)\C=C/[C@]34C)C
