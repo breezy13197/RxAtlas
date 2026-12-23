@@ -428,7 +428,7 @@ GROUP_EXCEPTIONS = {
     ("Vanzacaftor", "Pyridine"):
         ('unclear', "less basic than plain pyridine: one pyridine has an SO2 attached and the other has a C=O attached, and both pull electron density away from the ring N"),
     ("Acyclovir", "Purine (xanthine/guanine core)"):
-        ('unclear', "only very weakly basic (pKaH ~2.3), about the same as plain purine"),
+        ('unclear', "only very weakly basic (pKaH ~2.3), about the same as plain purine. The ring N-H next to the C=O is weakly acidic"),
     ("Midazolam", "Imidazole"):
         ('basic', "pKaH ~6: somewhat less basic than plain imidazole (~7), but still basic enough for midazolam to form a water-soluble salt in acid"),
     **{("Maribavir", ring):
@@ -451,6 +451,8 @@ GROUP_EXCEPTIONS = {
         ('unclear', "less basic than plain pyridine, because the C=O attached next to the ring N pulls electron density away"),
     ("Azathioprine", "Imidazole"):
         ('unclear', "less basic than plain imidazole: one imidazole has a nitro group attached, which pulls electron density away, and the other is part of the purine"),
+    ("Mercaptopurine", "Purine (xanthine/guanine core)"):
+        ('unclear', "less basic than plain purine, because a C=S in the ring pulls electron density away from the ring N. The ring N-H next to the C=S is weakly acidic"),
     ("Azathioprine", "Purine (xanthine/guanine core)"):
         ('unclear', "only very weakly basic: the other N's in the fused rings pull electron density away from each ring N. The ring N-H is weakly acidic"),
     ("Tenofovir alafenamide", "Purine (xanthine/guanine core)"):
@@ -551,9 +553,10 @@ def other_acid_base(name, mol, matches, label, acid_base, pka):
     if label == "Hydrazide/hydrazine" and all(any(_acylated(atom(i)) for i in m) for m in ns):
         return ('neutral', "this is a hydrazide: a C=O next to the N's draws in their lone pairs, so it is not treated as basic")
     if label == "Pyrimidine":
-        whole = mol.GetSubstructMatches(QUINAZOLINE)
-        if whole and all(any(set(m) <= set(w) for w in whole) for m in matches):
-            return ('unclear', "this ring is part of the drug's quinazoline, so its acid/base character is judged there")
+        for parent, core in (("quinazoline", QUINAZOLINE), ("purine", PURINE)):
+            whole = mol.GetSubstructMatches(core)
+            if whole and all(any(set(m) <= set(w) for w in whole) for m in matches):
+                return ('unclear', f"this ring is part of the drug's {parent}, so its acid/base character is judged there")
     return (acid_base, pka)
 
 def basic_n_candidates(mol):
@@ -906,6 +909,8 @@ def ring_icon(smiles):
 
 
 QUINAZOLINE = next(q for label, _, q, _, _ in compiled if label == "Quinazoline")
+# Any purine, including ones with C=O groups in the ring (caffeine, acyclovir).
+PURINE = Chem.MolFromSmarts('[#6]1~[#7]~[#6]~[#7]~[#6]2~[#6]~1~[#7]~[#6]~[#7]~2')
 
 # Every icon must contain the group it stands for, by the same pattern used on the drugs.
 icons = {}
