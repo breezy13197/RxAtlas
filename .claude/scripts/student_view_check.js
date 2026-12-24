@@ -4,8 +4,8 @@
  *
  * Opens the built site (index.html) in a real browser, once at phone size and
  * once at laptop size, and does what a student would: opens every tab, opens
- * a drug, flips a flashcard, answers several quiz questions, then reloads the
- * page to make sure progress was saved. Along the way it records:
+ * a drug, flips a flashcard, answers several quiz questions, presents a quiz
+ * set in Class mode, then reloads the page to make sure progress was saved. Along the way it records:
  *   - JavaScript errors (things that break buttons or leave panels blank)
  *   - anything wider than the screen (causes sideways scrolling on phones)
  *   - buttons too small to tap comfortably on a phone
@@ -223,7 +223,39 @@ async function main() {
     if (answered < QUESTIONS) problems.push({ view: view.name, step: 'answering quiz questions', kind: 'quiz',
       detail: `only managed to answer ${answered} of ${QUESTIONS} questions (no answer buttons or feedback appeared)` });
 
-    // 5. Progress after answering, then reload to confirm it was saved
+    // 5. Class mode: the answer stays hidden until revealed, and nothing done
+    // there (including quiz shortcut keys) may be saved to My progress.
+    step = 'presenting a quiz set in Class mode';
+    const logBeforeClass = JSON.stringify(await page.evaluate(readAnswerLog));
+    const classProblem = detail => problems.push({ view: view.name, step, kind: 'Class mode', detail });
+    try {
+      await page.click('#quiz-settings-toggle', { timeout: 5000 });
+      await page.fill('#quiz-set-count', '25', { timeout: 5000 });
+      await page.click('#quiz-set-generate', { timeout: 5000 });
+      await page.click('#quiz-set-present', { timeout: 5000 });
+      await page.waitForTimeout(250);
+      await checkLayout();
+      await shot('class-question');
+      const answerShown = () => page.evaluate(() => document.getElementById('class-answer').textContent !== '' || !!document.querySelector('#class-options .correct'));
+      const count = () => page.textContent('#class-count');
+      if (await answerShown()) classProblem('the answer was visible before "Reveal answer"');
+      const first = await count();
+      for (const key of ['a', '1', 'g', 'Enter']) await page.keyboard.press(key);
+      if (await answerShown() || await count() !== first) classProblem('a quiz shortcut key changed the question or showed the answer');
+      await page.click('#class-reveal', { timeout: 5000 });
+      if (!(await answerShown())) classProblem('"Reveal answer" did not show the answer');
+      await page.waitForTimeout(250);
+      await checkLayout();
+      await shot('class-revealed');
+      await page.keyboard.press('PageDown'); // what most slide clickers send
+      if (await count() === first) classProblem('Page Down did not move to the next question');
+      if (await answerShown()) classProblem('the next question opened with its answer showing');
+      await page.click('#class-exit', { timeout: 5000 });
+      if (await page.locator('#class-mode').isVisible()) classProblem('Exit did not close Class mode');
+    } catch (e) { classProblem(e.message.split('\n')[0]); }
+    if (JSON.stringify(await page.evaluate(readAnswerLog)) !== logBeforeClass) classProblem('something done in Class mode was saved to My progress');
+
+    // 6. Progress after answering, then reload to confirm it was saved
     step = 'viewing My Progress after answering';
     await showTab('progress');
     await checkLayout();

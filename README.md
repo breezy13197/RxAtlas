@@ -24,7 +24,31 @@ The whole site is a single file, `index.html`. It needs no server, no logins, an
 | **Quiz me** | Practice questions with an explanation after every answer. Students can mark an answer as a guess, review questions they missed, or build a 5–25 question quiz set. |
 | **Same or different?** (on a phone, inside **Quiz**) | Guided stereochemistry practice in six levels: compare rotated structures, identify enantiomers or diastereomers, and select which numbered centers (or double bonds) have opposite configurations. Later levels cover cis/trans rings, E/Z double bonds and meso compounds. |
 | **My progress** | A dashboard showing mastery by question type, the groups they struggle with (with a one-click "Practice these" button), a 14-day activity chart, and a list of questions to review. |
-| **Question Bank** | Students save questions here and download them as a Word document. |
+| **Question Bank** | Students save questions here and download them as a Word document. Instructors can present them in class (see below). |
+
+### Using it in class with live polling
+
+**Class mode** shows questions one at a time on your projector, with the answer hidden until you reveal it. Students vote in a separate polling tool, such as Poll Everywhere, because this site has no way to collect votes.
+
+**Before class**
+
+1. **Save the questions you want.** In **Quiz me**, press **Add to bank** on each question you like. *Why:* the question bank is remembered by your browser, so your questions will still be there on the day. (Save them on the same computer and browser you will teach from.)
+2. **Make one reusable poll** in your polling tool: multiple choice, with the choices A, B, C and D and no question text. Set responses to anonymous if you only want class totals. *Why:* the site shows the question and structure, so the poll only needs to collect letters.
+
+**In class**
+
+1. Open **Question bank** and press **Present in class**, then **Full screen**.
+2. Let students vote. Switch to your polling tool to show the results, then come back.
+3. Press **Reveal answer** (or the **R** key) to show the answer and explanation.
+4. Clear the poll's responses, then move on with **Next** or the right arrow key. **Back** or the left arrow key returns to earlier questions. Many slide clickers work too, but try yours first.
+
+Good to know:
+
+- For a quick set of random questions, use **Quiz me → Quiz settings → Build a quiz set → Present in class**. That set is **not** remembered if you close or refresh the page.
+- "Click the Group" and "Tap the Stereocenters" questions are skipped, because they have no A–D choices.
+- Some questions have only two or three choices, so nobody should vote for the unused letters.
+- You can press **Download .docx** in the question bank for a printed answer key. The letters match what Class mode shows. If a question was skipped, Class mode also shows its number in the Word file.
+- Nothing you do in Class mode is saved to **My progress**.
 
 ### Where student progress is saved (and why it matters)
 
