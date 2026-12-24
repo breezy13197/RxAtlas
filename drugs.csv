@@ -404,3 +404,28 @@ Ezetimibe,Zetia,Cholesterol absorption inhibitor (NPC1L1),O=C1[C@H](CC[C@H](O)c2
 Sotalol,Betapace,Beta blocker/class III antiarrhythmic,CC(C)NCC(O)c1ccc(NS(C)(=O)=O)cc1
 Diphenhydramine,Benadryl,Antihistamine,CN(C)CCOC(c1ccccc1)c1ccccc1
 Ketorolac,Toradol,NSAID,O=C(c1ccccc1)c1ccc2n1CCC2C(=O)O
+Simvastatin,Zocor,HMG-CoA reductase inhibitor (statin),CCC(C)(C)C(=O)O[C@H]1C[C@@H](C)C=C2C=C[C@H](C)[C@H](CC[C@@H]3C[C@@H](O)CC(=O)O3)[C@H]21
+Valsartan,Diovan,ARB (also tetrazole),CCCCC(=O)N(Cc1ccc(-c2ccccc2-c2nnn[nH]2)cc1)[C@H](C(=O)O)C(C)C
+Diltiazem,Cardizem,Calcium channel blocker (benzothiazepine),COc1ccc([C@@H]2Sc3ccccc3N(CCN(C)C)C(=O)[C@@H]2OC(C)=O)cc1
+Verapamil,Calan,Calcium channel blocker (phenylalkylamine),COc1ccc(CCN(C)CCCC(C#N)(c2ccc(OC)c(OC)c2)C(C)C)cc1OC
+Clonidine,Catapres,Alpha-2 agonist antihypertensive,Clc1cccc(Cl)c1NC1=NCCN1
+Chlorthalidone,Hygroton,Thiazide-like diuretic,NS(=O)(=O)c1cc(C2(O)NC(=O)c3ccccc32)ccc1Cl
+Digoxin,Lanoxin,Cardiac glycoside,C[C@H]1O[C@@H](O[C@H]2[C@@H](O)C[C@H](O[C@H]3[C@@H](O)C[C@H](O[C@H]4CC[C@@]5(C)[C@H](CC[C@@H]6[C@@H]5C[C@@H](O)[C@]5(C)[C@@H](C7=CC(=O)OC7)CC[C@]65O)C4)O[C@@H]3C)O[C@@H]2C)C[C@H](O)[C@@H]1O
+Sertraline,Zoloft,SSRI antidepressant,CN[C@H]1CC[C@@H](c2ccc(Cl)c(Cl)c2)c2ccccc21
+Bupropion,Wellbutrin,Norepinephrine/dopamine reuptake inhibitor (antidepressant),CC(NC(C)(C)C)C(=O)c1cccc(Cl)c1
+Venlafaxine,Effexor,SNRI antidepressant,COc1ccc(C(CN(C)C)C2(O)CCCCC2)cc1
+Amitriptyline,Elavil,Tricyclic antidepressant,CN(C)CCC=C1c2ccccc2CCc2ccccc21
+Quetiapine,Seroquel,Atypical antipsychotic (dibenzothiazepine),OCCOCCN1CCN(C2=Nc3ccccc3Sc3ccccc32)CC1
+Aripiprazole,Abilify,Atypical antipsychotic (D2 partial agonist),O=C1CCc2ccc(OCCCCN3CCN(c4cccc(Cl)c4Cl)CC3)cc2N1
+Lamotrigine,Lamictal,Anticonvulsant (triazine),Nc1nnc(-c2cccc(Cl)c2Cl)c(N)n1
+Phenytoin,Dilantin,Anticonvulsant (hydantoin),O=C1NC(=O)C(c2ccccc2)(c2ccccc2)N1
+Levodopa,Component of Sinemet,Dopamine precursor (Parkinson's),N[C@@H](Cc1ccc(O)c(O)c1)C(=O)O
+Oxycodone,OxyContin,Opioid analgesic,COc1ccc2c3c1O[C@H]1C(=O)CC[C@@]4(O)[C@@H](C2)N(C)CC[C@]314
+Tramadol,Ultram,Opioid analgesic/SNRI,COc1cccc(C2(O)CCCCC2CN(C)C)c1
+Naloxone,Narcan,Opioid antagonist (overdose reversal),C=CCN1CC[C@]23c4c5ccc(O)c4O[C@H]2C(=O)CC[C@@]3(O)[C@H]1C5
+Azithromycin,Zithromax,Macrolide antibiotic (azalide),CC[C@H]1OC(=O)[C@H](C)[C@@H](O[C@H]2C[C@@](C)(OC)[C@@H](O)[C@H](C)O2)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@](C)(O)C[C@@H](C)CN(C)[C@H](C)[C@@H](O)[C@]1(C)O
+Doxycycline,Vibramycin,Tetracycline antibiotic,C[C@H]1c2cccc(O)c2C(=O)C2=C(O)[C@]3(O)C(=O)C(C(N)=O)=C(O)[C@@H](N(C)C)[C@@H]3[C@@H](O)[C@@H]21
+Levofloxacin,Levaquin,Fluoroquinolone antibiotic,C[C@H]1COc2c(N3CCN(C)CC3)c(F)cc3c(=O)c(C(=O)O)cn1c23
+Penicillin G,Pfizerpen,Penicillin antibiotic,CC1(C)S[C@@H]2[C@H](NC(=O)Cc3ccccc3)C(=O)N2[C@H]1C(=O)O
+Prednisone,Deltasone,Corticosteroid,C[C@]12C=CC(=O)C=C1CC[C@@H]1[C@@H]2C(=O)C[C@@]2(C)[C@H]1CC[C@]2(O)C(=O)CO
+Estradiol,Estrace,Estrogen,C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@H]2O
