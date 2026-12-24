@@ -90,6 +90,9 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - If a pattern is added or renamed, check `CONFUSE_GROUPS` in
   `app_template.html` (the look-alike groups used for wrong quiz answers);
   `validate.py` compares the two.
+- Class mode (`openClass()` in `app_template.html`) must never show an answer
+  before "Reveal answer" or save anything to My progress. If a question type is
+  added, teach `bankToClassQuestion()` about it, or saved ones are skipped.
 - Student progress lives only in the browser's local storage. Don't change the
   saved-data format, or the backup/restore format, in a way that would make
   existing saved progress or backup files unreadable.
