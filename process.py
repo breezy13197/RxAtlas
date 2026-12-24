@@ -343,8 +343,6 @@ AMINE_EXCEPTIONS = {
         ('unclear', "one N is attached to an aromatic ring; the other is weakened by the nearby morpholine O and piperazine N"),
     ("Maralixibat", "Tertiary amine"):
         ('unclear', "one N is attached to an aromatic ring; the other shares its ring with a permanently charged N, which makes it a much weaker base"),
-    ("Gadopiclenol", "Tertiary amine"):
-        ('unclear', "these N's hold the gadolinium ion with their lone pairs, so the lone pairs are not free to accept a proton"),
 }
 
 # The amine itself isn't the base in these drugs, but the ring it is attached to is.
@@ -412,6 +410,10 @@ OTHER_GROUP_NOTES = {
 
 # Cases the rules below would get wrong. {(drug, group): (label, note)}
 GROUP_EXCEPTIONS = {
+    ("Levothyroxine", "Phenol"):
+        ('acidic', "pKa ~6.7: much more acidic than a simple phenol (~10), because the two iodines next to the OH pull electron density away and help stabilize the negative charge"),
+    ("Sotalol", "Sulfonamide"):
+        ('acidic', "N-H pKa ~8.3: more acidic than a simple sulfonamide (~10), because the N is attached to an aromatic ring that helps spread out the negative charge"),
     ("Aztreonam", "Sulfonamide"):
         ('acidic', "the acid here is the SO3H on the ring N, a strong acid; the N itself has no H"),
     ("Daprodustat", "Barbiturate (pyrimidinetrione)"):
@@ -459,8 +461,6 @@ GROUP_EXCEPTIONS = {
         ('basic', "weakly basic, like adenine (pKaH ~4.2)"),
     ("Fruquintinib", "Quinazoline"):
         ('unclear', "only very weakly basic (pKaH ~2.8): each ring N pulls electron density away from the other"),
-    ("Gadopiclenol", "Pyridine"):
-        ('unclear', "the ring N holds the gadolinium ion with its lone pair, so the lone pair is not free to accept a proton"),
     **{(drug, "Imidazole"):
         ('unclear', "this ring is part of the drug's purine and is less basic than plain imidazole, so its acid/base character is judged there")
        for drug in ("Tenofovir alafenamide", "Duvelisib")},
