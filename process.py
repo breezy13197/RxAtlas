@@ -319,6 +319,8 @@ AMINE_EXCEPTIONS = {
         ('basic', "pKaH ~8: less basic than a simple amine because the nearby C=C and OH pull electron density away, but still basic enough to be mostly protonated at pH 7.4"),
     ("Quetiapine", "Tertiary amine"):
         ('basic', "pKaH ~7: the drug's main base, but less basic than a simple amine because the ether O and the amidine, each two carbons away, pull electron density from it"),
+    ("Olanzapine", "Tertiary amine"):
+        ('basic', "pKaH ~7.4: the drug's main base, but less basic than a simple amine because the amidine two carbons away pulls electron density from it"),
     ("Oxybutynin", "Tertiary amine"):
         ('basic', "less basic than a simple amine because of the nearby C≡C, but still basic enough to be mostly protonated at pH 7.4"),
     ("Aprepitant", "Tertiary amine"): ('unclear', UNCLEAR_RINGS["Aprepitant", "Morpholine"].replace("ring N", "this N")),
@@ -362,7 +364,7 @@ RING_N_IS_THE_BASE = {("Trimethoprim", "Primary amine"), ("Pyrimethamine", "Prim
 # The basic center of these drugs is weaker than a simple amine (see their notes in
 # AMINE_EXCEPTIONS), so their piperazine note and their "most basic nitrogen"
 # explanation must not call it one. The answers themselves don't change.
-WEAKER_BASIC_CENTER = {"Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib", "Ranolazine", "Trazodone", "Diltiazem", "Quetiapine", "Aripiprazole"}
+WEAKER_BASIC_CENTER = {"Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib", "Ranolazine", "Trazodone", "Diltiazem", "Quetiapine", "Aripiprazole", "Olanzapine"}
 WEAKER_CENTER_LABEL = "Aliphatic amine — the most basic N here, though nearby groups make it less basic than a simple amine"
 
 # "Most basic nitrogen" isn't asked for these: the winner is right, but the
@@ -423,14 +425,19 @@ NOT_THIS_GROUP = {
     # Its OH carbon also holds the ring N (a hemiaminal), so it has only two carbon
     # neighbors: a student counting carbons, as the site teaches, would not get "tertiary".
     ("Chlorthalidone", "Tertiary alcohol"),
+    # Same problem: the OH carbon has one carbon neighbor and one N, so it isn't "secondary".
+    ("Lorazepam", "Secondary alcohol"),
+    # Both OH's share one carbon (a ketone hydrate), which has two carbon neighbors, not three.
+    ("Fosdenopterin", "Tertiary alcohol"),
 }
 
 # Cases the rules below would get wrong. {(drug, group): (label, note)}
 GROUP_EXCEPTIONS = {
     ("Levothyroxine", "Phenol"):
         ('acidic', "pKa ~6.7: much more acidic than a simple phenol (~10), because the two iodines next to the OH pull electron density away and help stabilize the negative charge"),
-    ("Doxycycline", "Phenol"):
-        ('acidic', "more acidic than a simple phenol (~10): the phenol and the ketone and enol next to it act together as one acid (pKa ~7-8), which spreads out the negative charge"),
+    **{(drug, "Phenol"):
+        ('acidic', "more acidic than a simple phenol (~10): the phenol and the ketone and enol next to it act together as one acid (pKa ~7-8), which spreads out the negative charge")
+       for drug in ("Doxycycline", "Sarecycline")},
     ("Sotalol", "Sulfonamide"):
         ('acidic', "N-H pKa ~8.3: more acidic than a simple sulfonamide (~10), because the N is attached to an aromatic ring that helps spread out the negative charge"),
     ("Aztreonam", "Sulfonamide"):
@@ -503,8 +510,9 @@ GROUP_EXCEPTIONS = {
        for drug in ("Tizanidine", "Brimonidine")},
     ("Clonidine", "Guanidine"):
         ('basic', "pKaH ~8: much less basic than a simple guanidine (~13.6), because one N is attached to an aromatic ring carrying two electron-withdrawing chlorines, but still the drug's base and mostly protonated at pH 7.4"),
-    ("Quetiapine", "Amidine"):
-        ('unclear', "much less basic than a simple amidine (~12), because the C=N is attached to an aromatic ring at both ends, which draws in its electrons; the main base in quetiapine is the other piperazine N"),
+    **{(drug, "Amidine"):
+        ('unclear', f"much less basic than a simple amidine (~12), because the C=N is attached to an aromatic ring at both ends, which draws in its electrons; the main base in {drug.lower()} is the other piperazine N")
+       for drug in ("Quetiapine", "Olanzapine")},
     ("Dordaviprone", "Guanidine"):
         ('unclear', "a C=O is attached to one of the guanidine N's and pulls electron density away, so it is much less basic than a simple guanidine"),
 }
