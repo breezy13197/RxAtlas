@@ -2,8 +2,8 @@
 
 A free medicinal chemistry practice website for pharmacy students. About 400 drug
 structures; students name groups, judge acid/base character, count H-bond
-donors/acceptors and stereocenters, apply Lipinski's rules, and pick the most
-basic nitrogen. The whole site ships as one self-contained file, `index.html`,
+donors/acceptors and stereocenters, apply Lipinski's rules, pick the most
+basic nitrogen, and work out how a drug is charged at a given pH. The whole site ships as one self-contained file, `index.html`,
 hosted on GitHub Pages at https://breezy13197.github.io/RxAtlas/.
 
 ## About the maintainer
@@ -90,6 +90,16 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - If a pattern is added or renamed, check `CONFUSE_GROUPS` in
   `app_template.html` (the look-alike groups used for wrong quiz answers);
   `validate.py` compares the two.
+- "Which Drug Contains…?" relies on `contains_check()` in `process.py`: only a
+  textbook copy of a group can be the right answer, and a drug with a look-alike
+  (`maybe`) is never offered as a wrong one. A new functional group needs an
+  entry in `LOOKALIKES`; the build stops without it. `NOT_CLEAR` holds
+  exceptions.
+- "Donor or Acceptor?" uses `hbond_role()`, which skips atoms textbooks
+  disagree on. The build stops if it ever contradicts the H-bond counts.
+- "Ionization at a pH" uses the hand-listed pKa values in `PKA`. List **every**
+  group of the drug that ionizes, use published values, and have the
+  chemistry-checker confirm them.
 - Class mode (`openClass()` in `app_template.html`) must never show an answer
   before "Reveal answer" or save anything to My progress. If a question type is
   added, teach `bankToClassQuestion()` about it, or saved ones are skipped.
