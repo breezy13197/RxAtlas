@@ -374,6 +374,34 @@
   .modal-close{ flex:none; width:44px; height:44px; border:0; border-radius:14px; background:var(--linen); font-size:24px; line-height:1; }
   .modal-body{ padding:0 22px 22px; overflow-y:auto; }
 
+  /* ---------- Class mode: one question at a time, sized for a projector ---------- */
+  .class-mode{ display:none; position:fixed; inset:0; z-index:60; background:var(--linen); flex-direction:column; }
+  .class-mode.show{ display:flex; }
+  body.class-open{ overflow:hidden; }
+  .class-bar{ flex:none; display:flex; align-items:center; gap:12px; padding:10px clamp(14px,2vw,32px); }
+  .class-bar h2{ font-size:20px; white-space:nowrap; }
+  .class-number{ margin-right:auto; font-size:16px; line-height:1.25; color:var(--ink-soft); }
+  .class-main{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(14px,2vw,32px); padding:0 clamp(14px,2vw,32px); }
+  .class-struct{ min-height:0; background:var(--white); border-radius:30px; padding:14px; display:flex; align-items:center; justify-content:center; }
+  .class-struct .struct-wrap{ width:min(100%, calc((100vh - 180px) * var(--canvas-ratio, 1))); margin:0; }
+  .class-struct .letter-dot{ width:clamp(26px,2.3vw,44px); height:clamp(26px,2.3vw,44px); font-size:clamp(14px,1.4vw,27px); }
+  .class-side{ min-height:0; overflow-y:auto; padding:4px; }
+  .class-stem:focus{ outline:none; }
+  .class-stem .stem-drug{ font-size:clamp(18px,1.7vw,28px); }
+  .class-stem .stem-q{ font-size:clamp(24px,2.5vw,44px); }
+  .class-stem .stem-note{ font-size:clamp(16px,1.3vw,22px); margin:10px 0 0; max-width:none; }
+  .class-options{ list-style:none; margin:18px 0 0; padding:0; display:grid; gap:10px; }
+  .class-options .opt-btn{ min-height:56px; font-size:clamp(20px,1.9vw,34px); }
+  .class-options .opt-btn .letter{ width:1.1em; color:var(--action); }
+  .class-answer{ display:none; margin-top:14px; background:var(--ink); color:#fff; border-radius:24px; padding:16px 22px; font-size:clamp(17px,1.35vw,23px); }
+  .class-answer.show{ display:block; }
+  .class-answer .class-answer-line{ font-size:clamp(20px,1.7vw,30px); font-weight:800; line-height:1.3; }
+  .class-answer p{ margin:8px 0 0; }
+  .class-foot{ justify-content:center; }
+  .class-foot .btn{ min-width:130px; }
+  .class-foot #class-reveal{ min-width:180px; } /* same width for both labels, so the row never shifts */
+  .present-note{ flex-basis:100%; margin:0; }
+
   .quiz-switch{ display:none; }
   .print-only{ display:none; }
 
@@ -403,6 +431,13 @@
     .quiz-switch button{ flex:1; min-height:44px; border:0; border-radius:14px; background:transparent; font-size:15px; font-weight:700; }
     .quiz-switch button.active{ background:var(--ink); color:#fff; }
     .kbd-hint{ display:none; }
+    .class-main{ display:block; overflow-y:auto; }
+    .class-side{ overflow:visible; padding:14px 0; }
+    .class-struct .struct-wrap{ width:100%; max-width:min(520px,45vh); }
+    .class-foot{ padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+    .class-foot .btn, .class-foot #class-reveal{ flex:1 1 0; min-width:0; padding:9px 8px; }
+    .class-foot #class-reveal{ flex-grow:1.8; }
+    .class-mode #class-full{ display:none; }
 
     #site-head{ padding-top:14px; padding-bottom:4px; }
     #topbar{ padding-top:10px; padding-bottom:16px; }
@@ -611,12 +646,13 @@ body[data-tab="stereopairs"] #topbar{max-width:972px}
 
         <div class="quiz-set-panel" id="quiz-set-panel">
           <h2>Build a quiz set</h2>
-          <p class="hint">Get a fixed number of questions (5–25) from the types above. Take it here with a score at the end, or export it to Word with an answer key.</p>
+          <p class="hint">Get a fixed number of questions (5–25) from the types above. Take it here with a score at the end, or export it to Word with an answer key, or present it on a projector. A set is not kept if you refresh or close the page; to prepare for class ahead of time, save questions to your question bank instead.</p>
           <label for="quiz-set-count">Questions:</label>
           <input type="number" id="quiz-set-count" class="field quiz-set-input" min="5" max="25" value="10">
           <button class="btn ghost" id="quiz-set-generate">Generate set</button>
           <button class="btn" id="quiz-set-take" disabled>Take it here</button>
           <button class="btn ghost" id="quiz-set-export" disabled>Export to Word</button>
+          <button class="btn ghost" id="quiz-set-present" disabled>Present in class</button>
           <div class="quiz-set-status" id="quiz-set-status"></div>
           <div class="quiz-set-list" id="quiz-set-list"></div>
         </div>
@@ -693,6 +729,8 @@ body[data-tab="stereopairs"] #topbar{max-width:972px}
             <textarea id="export-box" readonly aria-label="Your saved questions as text"></textarea>
           </div>
           <div class="bank-panel-foot">
+            <p class="hint present-note" id="bank-present-note"></p>
+            <button class="btn ghost" id="bank-present">Present in class</button>
             <button class="btn ghost" id="copy-export">Copy to clipboard</button>
             <button class="btn" id="download-export">Download .docx</button>
           </div>
@@ -709,6 +747,28 @@ body[data-tab="stereopairs"] #topbar{max-width:972px}
       <button class="modal-close" id="drug-modal-close" aria-label="Close">×</button>
     </div>
     <div class="modal-body" id="drug-modal-body"></div>
+  </div>
+</div>
+
+<div class="class-mode" id="class-mode" role="dialog" aria-modal="true" aria-labelledby="class-count">
+  <div class="class-bar">
+    <h2 id="class-count"></h2>
+    <span class="class-number" id="class-number"></span>
+    <button class="btn ghost" id="class-full">Full screen</button>
+    <button class="btn ghost" id="class-exit">Exit</button>
+  </div>
+  <div class="class-main" id="class-main">
+    <div class="class-struct" id="class-struct"></div>
+    <div class="class-side" id="class-side">
+      <div class="class-stem" id="class-stem" tabindex="-1"></div>
+      <ul class="class-options" id="class-options"></ul>
+      <div class="class-answer" id="class-answer" role="status"></div>
+    </div>
+  </div>
+  <div class="class-bar class-foot">
+    <button class="btn ghost" id="class-back">← Back</button>
+    <button class="btn" id="class-reveal">Reveal answer</button>
+    <button class="btn ghost" id="class-next">Next →</button>
   </div>
 </div>
 
@@ -1871,6 +1931,42 @@ function stemDrug(d){
   return `<span class="stem-drug"><b>${escHtml(d.name)}</b> (${escHtml(d.brand)}), ${escHtml(d.class.split(" (")[0])}</span>`;
 }
 
+// the question as shown on screen, in Quiz me and in Class mode
+function stemHtmlFor(q){
+  const {type, drug, correct} = q;
+  if(type==='identify'){
+    return stemDrug(drug) + `<span class="stem-q">Which group is highlighted?</span>`;
+  }
+  if(type==='acidbase'){
+    return stemDrug(drug) + `<span class="stem-q">Is the highlighted group acidic, basic, or neutral (non-ionizable)?</span>`;
+  }
+  if(type==='hbond'){
+    const propName = q.property==='hbd' ? 'hydrogen bond donors' : 'hydrogen bond acceptors';
+    return stemDrug(drug) + `<span class="stem-q">How many ${propName} does this molecule have?</span><span class="stem-note">${HBOND_DEFS[q.property]}</span>`;
+  }
+  if(type==='stereo'){
+    return stemDrug(drug) + `<span class="stem-q">How many stereocenters does this molecule have?</span><span class="stem-note">${STEREO_DEF}</span>`;
+  }
+  if(type==='stereotap'){
+    return stemDrug(drug) + `<span class="stem-q">Tap (or click) every stereocenter in this structure, then check your answer.</span><span class="stem-note">${STEREO_DEF} Tap a marked atom again to unmark it.</span>`;
+  }
+  if(type==='isomers'){
+    return stemDrug(drug) + `<span class="stem-q">How many stereoisomers are possible for this structure, counting ${escHtml(drug.name)} itself?</span><span class="stem-note">${ISOMER_DEF}</span>`;
+  }
+  if(type==='ro5'){
+    return stemDrug(drug) + `<span class="stem-q">Does this molecule violate Lipinski's Rule of Five? If so, which criterion?</span>`;
+  }
+  if(type==='degree'){
+    return stemDrug(drug) + `<span class="stem-q">Is the highlighted ${q.groupType} primary, secondary, or tertiary?</span>`;
+  }
+  if(type==='basicn'){
+    return stemDrug(drug) + `<span class="stem-q">Which marked nitrogen is most basic?</span>`;
+  }
+  if(type==='locate'){
+    return stemDrug(drug) + `<span class="stem-q">Tap or click the ${escHtml(correct)} in this structure.</span>`;
+  }
+}
+
 function renderQuiz(){
   const {type, drug, correct, options} = currentQuiz;
   // Every showing is a fresh attempt. Retaking a quiz set shows the same
@@ -1887,28 +1983,7 @@ function renderQuiz(){
   syncGuessBtn();
   document.getElementById('quiz-guess').disabled = false;
   showResult(false);
-  if(type==='identify'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Which group is highlighted?</span>`;
-  } else if(type==='acidbase'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Is the highlighted group acidic, basic, or neutral (non-ionizable)?</span>`;
-  } else if(type==='hbond'){
-    const propName = currentQuiz.property==='hbd' ? 'hydrogen bond donors' : 'hydrogen bond acceptors';
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">How many ${propName} does this molecule have?</span><span class="stem-note">${HBOND_DEFS[currentQuiz.property]}</span>`;
-  } else if(type==='stereo'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">How many stereocenters does this molecule have?</span><span class="stem-note">${STEREO_DEF}</span>`;
-  } else if(type==='stereotap'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Tap (or click) every stereocenter in this structure, then check your answer.</span><span class="stem-note">${STEREO_DEF} Tap a marked atom again to unmark it.</span>`;
-  } else if(type==='isomers'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">How many stereoisomers are possible for this structure, counting ${escHtml(drug.name)} itself?</span><span class="stem-note">${ISOMER_DEF}</span>`;
-  } else if(type==='ro5'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Does this molecule violate Lipinski's Rule of Five? If so, which criterion?</span>`;
-  } else if(type==='degree'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Is the highlighted ${currentQuiz.groupType} primary, secondary, or tertiary?</span>`;
-  } else if(type==='basicn'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Which marked nitrogen is most basic?</span>`;
-  } else if(type==='locate'){
-    stem.innerHTML = stemDrug(drug) + `<span class="stem-q">Tap or click the ${escHtml(correct)} in this structure.</span>`;
-  }
+  stem.innerHTML = stemHtmlFor(currentQuiz);
   if(currentQuiz.isRetry) stem.innerHTML = `<span class="retry-tag">A question you missed earlier</span>` + stem.innerHTML;
   document.getElementById('quiz-struct').innerHTML = (type==='stereo' || type==='stereotap' || type==='isomers')
     ? structSvgWithStereoDots(drug, false)
@@ -2144,6 +2219,7 @@ function generateQuizSet(n){
     listEl.classList.remove('show');
     document.getElementById('quiz-set-export').disabled = true;
     document.getElementById('quiz-set-take').disabled = true;
+    document.getElementById('quiz-set-present').disabled = true;
     return;
   }
   const shuffled = shuffle(pool);
@@ -2151,12 +2227,14 @@ function generateQuizSet(n){
   for(let i = 0; i < n; i++) chosen.push(shuffled[i % shuffled.length]);
   quizSet = chosen.map(questionFromRecipe);
 
+  const tapCount = quizSet.filter(q => !hasChoices(q)).length;
   const repeatNote = shuffled.length < n ? ` (only ${shuffled.length} unique questions available for this filter — some repeats included)` : '';
-  statusEl.textContent = `${n}-question set ready${repeatNote}. Take it in the browser, or export it to Word.`;
+  statusEl.textContent = `${n}-question set ready${repeatNote}. ${tapCount < n ? 'Take it in the browser, export it to Word, or present it in class.' : 'Take it in the browser, or export it to Word.'}${tapCount === n ? ' None of these can be presented in class, because tap-the-structure questions have no A–D choices.' : tapCount ? ` Class mode skips ${tapCount} tap-the-structure question${tapCount === 1 ? '' : 's'}, which ${tapCount === 1 ? 'has' : 'have'} no A–D choices.` : ''}`;
   listEl.classList.add('show');
   listEl.innerHTML = quizSet.map((q,i) => `<div>${i+1}. ${escHtml(q.drug.name)} — ${escHtml(categoryForQuestion(q))}</div>`).join('');
   document.getElementById('quiz-set-export').disabled = false;
   document.getElementById('quiz-set-take').disabled = false;
+  document.getElementById('quiz-set-present').disabled = !quizSet.some(hasChoices);
 }
 
 function setTakingModeUI(active){
@@ -2164,6 +2242,7 @@ function setTakingModeUI(active){
   document.getElementById('quiz-set-generate').disabled = active;
   document.getElementById('quiz-set-export').disabled = active || quizSet.length === 0;
   document.getElementById('quiz-set-take').disabled = active || quizSet.length === 0;
+  document.getElementById('quiz-set-present').disabled = active || !quizSet.some(hasChoices);
   document.querySelectorAll('#quiz-mode-toggle .mode-btn').forEach(b => b.disabled = active);
   document.getElementById('review-start').disabled = active;
   document.getElementById('quiz-set-progress').style.display = active ? 'flex' : 'none';
@@ -2362,18 +2441,23 @@ function renderBankPanel(){
   const usable = bank.some(b => !bankOutdated(b));
   document.getElementById('export-box').style.display = usable ? '' : 'none';
   document.getElementById('clear-bank').disabled = !bank.length;
+  const ready = bankClassQuestions().length, skipped = bank.length - ready;
+  document.getElementById('bank-present').disabled = !ready;
+  document.getElementById('bank-present-note').textContent = !bank.length ? '' : !ready ? 'None of these can be presented in class: they have no A–D choices, or are out of date.' :
+    `Present in class shows ${ready} question${ready === 1 ? '' : 's'} on a projector, one at a time, with the answer hidden until you reveal it.` +
+    (skipped ? ` ${skipped} saved item${skipped === 1 ? ' is' : 's are'} skipped (no A–D choices, or out of date).` : '');
   ['copy-export','download-export'].forEach(id => { document.getElementById(id).disabled = !usable; });
 }
 
 // robust distractor picker: prefers the curated confusables list, but pads
 // from the full label pool if a bookmarked label has fewer than `count` peers
-function distractorsFor(label, count, drug){
+function distractorsFor(label, count, drug, order = shuffle){
   let pool = drug ? safeDistractorsFor(drug, label) : confusablesFor(label);
   if(pool.length < count){
-    const extra = shuffle(ALL_LABELS.filter(l => l !== label && !pool.includes(l) && !(drug && overlapsHighlight(drug, label, l))));
+    const extra = order(ALL_LABELS.filter(l => l !== label && !pool.includes(l) && !(drug && overlapsHighlight(drug, label, l))));
     pool = [...pool, ...extra];
   }
-  return shuffle(pool).slice(0, count);
+  return order(pool).slice(0, count);
 }
 
 // normalizes any of the 7 bank entry shapes into a common {drug, stem, options,
@@ -2383,8 +2467,7 @@ function bankEntryToQuizData(b){
   if(b.type === 'browse' || b.type === 'quiz'){
     let options = b.options;
     if(!options){
-      const distractors = distractorsFor(b.label, 3, drug);
-      options = shuffle([b.label, ...distractors]);
+      options = steadyIdentifyOptions(drug, b.label);
     }
     const stem = `${b.name} is used as ${b.cls.split(" (")[0].toLowerCase()}. Identify the highlighted ${categoryWordFor(b.label)}.`;
     return {drug, stem, options, correctIdx: options.indexOf(b.label), answerText: b.label, highlightLabel: b.label};
@@ -2393,9 +2476,9 @@ function bankEntryToQuizData(b){
     const now = bankAcidBase(b);
     if(!abAskable(now)) return {drug, stem:`${b.name} (${b.brand}) — describe the acid/base character of the highlighted group.`, options: [], correctIdx: -1,
       answerText: `${abDisplayLabel(now.acidBase)}: ${now.pka}`, highlightLabel: b.label};
-    const shuffled = shuffle(['acidic','basic','neutral']);
+    const choices = ['acidic','basic','neutral']; // same order as Class mode, so the letters match
     const stem = `${b.name} (${b.brand}) — is the highlighted group acidic, basic, or neutral (non-ionizable)?`;
-    return {drug, stem, options: shuffled.map(abDisplayLabel), correctIdx: shuffled.indexOf(now.acidBase),
+    return {drug, stem, options: choices.map(abDisplayLabel), correctIdx: choices.indexOf(now.acidBase),
       answerText: `${abDisplayLabel(now.acidBase)} (${now.pka})`, highlightLabel: b.label};
   }
   if(b.type === 'quiz-hbond'){
@@ -2773,19 +2856,21 @@ function groupFacts(label, d){
   return `<b>${escHtml(label)}</b> (${info.category.toLowerCase()}): ${abDisplayLabel(acidBase).toLowerCase()}, ${escHtml(pka.replace(/\.$/, ''))}.`;
 }
 
-function showExplanation(q, chosen, isRight){
-  const box = document.getElementById('quiz-explain');
+// The explanation, one paragraph per item. Class mode passes withLinks = false,
+// because a link would jump out of the presentation.
+function explanationParts(q, chosen, isRight, withLinks = true){
+  const seeAllLinkFor = label => withLinks ? seeAllLink(label) : '';
   const parts = [];
   if(q.type === 'identify'){
     parts.push(groupFacts(q.correct, q.drug));
     if(!isRight && chosen && catIndex[chosen]){
-      parts.push(`You chose <b>${escHtml(chosen)}</b>, which is a different group. Compare the two: ${seeAllLink(q.correct)} · ${seeAllLink(chosen)}`);
+      parts.push(`You chose <b>${escHtml(chosen)}</b>, which is a different group. Compare the two: ${seeAllLinkFor(q.correct)} · ${seeAllLinkFor(chosen)}`);
     } else {
-      parts.push(seeAllLink(q.correct));
+      parts.push(seeAllLinkFor(q.correct));
     }
   } else if(q.type === 'acidbase'){
     parts.push(ACIDBASE_TIPS[q.correct]);
-    parts.push(seeAllLink(q.groupLabel)); // the feedback line above already gives this drug's label and note
+    parts.push(seeAllLinkFor(q.groupLabel)); // the feedback line above already gives this drug's label and note
   } else if(q.type === 'hbond'){
     parts.push(HBOND_DEFS[q.property]);
   } else if(q.type === 'stereo'){
@@ -2821,10 +2906,14 @@ function showExplanation(q, chosen, isRight){
     parts.push('How each marked nitrogen compares:<br>' + q.letterData.map(c =>
       `${c.correct ? '<b>' : ''}Nitrogen ${c.letter}: ${escHtml(c.label)}${c.correct ? '</b>' : ''}`).join('<br>'));
   } else if(q.type === 'locate'){
-    parts.push(groupFacts(q.correct, q.drug) + ' ' + seeAllLink(q.correct));
+    parts.push(groupFacts(q.correct, q.drug) + ' ' + seeAllLinkFor(q.correct));
   }
+  return parts.filter(Boolean);
+}
+function showExplanation(q, chosen, isRight){
+  const parts = explanationParts(q, chosen, isRight);
   if(!isRight) parts.push('This question will come back later for review.');
-  box.innerHTML = parts.filter(Boolean).map(p => `<p>${p}</p>`).join('');
+  document.getElementById('quiz-explain').innerHTML = parts.map(p => `<p>${p}</p>`).join('');
   showResult(true);
 }
 // the dark panel with the answer and explanation
@@ -3153,9 +3242,189 @@ document.getElementById('progress-reset').addEventListener('click', ()=>{
   setBackupStatus('Progress reset.');
 });
 
+// ---------- Class mode: present questions on a projector ----------
+// For an instructor polling the class with a separate tool (such as Poll
+// Everywhere). Shows one lettered question at a time and keeps the answer
+// hidden until "Reveal answer". Nothing here is saved to My progress.
+let classQuestions = [];
+let classIndex = 0;
+let classRevealed = new Set(); // positions of the questions already revealed
+let classReturnFocus = null;
+
+function classOpen(){ return document.getElementById('class-mode').classList.contains('show'); }
+// the tap-the-structure questions have no A-D choices to vote on
+function hasChoices(q){ return q.options.length > 0; }
+
+// The same scrambled order every time for the same question, so the letters an
+// instructor writes down while preparing still match in class.
+function steadyOrder(key){
+  const rank = x => crc32(strToBytes(key + '|' + x));
+  return list => [...list].sort((a, b) => rank(a) - rank(b));
+}
+
+// Choices for a drug saved from Browse: the same letters in Class mode and in
+// the Word file, so a poll prepared from the Word answer key is right.
+function steadyIdentifyOptions(d, label){
+  const order = steadyOrder(d.slug + '|' + label);
+  return order([label, ...distractorsFor(label, 3, d, order)]);
+}
+
+// Turns a saved question into the kind Quiz me uses. Answers come from the
+// current data; returns null when the question has no choices or its saved
+// answer no longer matches, so an outdated answer is never shown to a class.
+function bankToClassQuestion(b){
+  const d = DRUGS.find(x => x.name === b.name);
+  if(!d || bankOutdated(b)) return null;
+  const m = b.label ? d.matches.find(x => x.label === b.label) : null;
+  const numeric = (type, now, extra) => String(now) === String(b.answer) && b.options.map(String).includes(String(now))
+    ? {type, drug:d, correct:String(now), options:b.options.map(String), highlightLabel:null, ...extra} : null;
+  switch(b.type){
+    case 'browse':
+    case 'quiz': {
+      if(!m) return null;
+      let options = b.options;
+      if(!options || !options.includes(b.label)){
+        options = steadyIdentifyOptions(d, b.label);
+      }
+      return {type:'identify', drug:d, correct:b.label, options, highlightLabel:b.label};
+    }
+    case 'quiz-acidbase':
+      return m && abAskable(m) ? {type:'acidbase', drug:d, correct:m.acidBase, options:['acidic','basic','neutral'], groupLabel:m.label, pka:m.pka, highlightLabel:m.label} : null;
+    case 'quiz-hbond': {
+      const property = b.property === 'H-bond donors' ? 'hbd' : 'hba';
+      return numeric('hbond', d[property], {property});
+    }
+    case 'quiz-stereo': return numeric('stereo', d.stereocenters.length);
+    case 'quiz-isomers': return d.stereoisomers ? numeric('isomers', d.stereoisomers.count) : null;
+    case 'quiz-ro5': {
+      const v = ro5Violations(d);
+      return v.length <= 1 ? numeric('ro5', v[0] || 'none') : null;
+    }
+    case 'quiz-degree': {
+      if(!m) return null;
+      const [degree, groupType] = m.label.split(' ');
+      return {type:'degree', drug:d, correct:degree, options:b.options, groupType, groupLabel:m.label, pka:m.pka, highlightLabel:m.label};
+    }
+    case 'quiz-basicn': {
+      // the saved letters must still sit on the same nitrogens of today's drawing
+      const now = (b.letterData || []).map(c => {
+        const n = (d.basicNOptions || []).find(o => o.x === c.x && o.y === c.y && o.correct === c.correct);
+        return n && {...n, letter:c.letter};
+      });
+      return now.length && now.every(Boolean) && now.length === d.basicNOptions.length
+        ? {type:'basicn', drug:d, correct:b.answer, options:b.options, letterData:now, highlightLabel:null} : null;
+    }
+  }
+  return null; // tap-the-structure questions
+}
+
+function classOptionText(q, o){
+  return q.type === 'acidbase' ? abDisplayLabel(o) : q.type === 'ro5' ? RO5_CRITERIA[o] : q.type === 'basicn' ? `Nitrogen ${o}` : o;
+}
+function classStructHtml(q, revealed){
+  const html = q.type === 'basicn' ? structSvgWithLetterDots(q.drug, q.letterData, revealed ? q.correct : null)
+    : revealed && q.type === 'hbond' ? structSvgWithHBondDots(q.drug, true, q.property)
+    : revealed && q.type === 'stereo' ? structSvgWithStereoDots(q.drug, true)
+    : revealed && q.type === 'isomers' ? structSvgWithIsomerMarks(q.drug)
+    : structSvgWithBox(q.drug, q.highlightLabel);
+  return html.replace(/ title="[^"]*"/g, ''); // hovering must not give the answer away
+}
+function classAnswerHtml(q){
+  const letter = 'ABCD'[q.options.indexOf(q.correct)];
+  const text = q.type === 'acidbase' ? `${abDisplayLabel(q.correct)}. ${q.groupLabel}: ${q.pka}`
+    : q.type === 'degree' ? `${q.correct}. ${q.pka}`
+    : q.type === 'isomers' ? isomerSummary(q.drug)
+    : classOptionText(q, q.correct);
+  return `<div class="class-answer-line">Answer: ${letter}. ${escHtml(text)}</div>` +
+    explanationParts(q, null, true, false).map(p => `<p>${p}</p>`).join('');
+}
+
+function renderClass(){
+  const q = classQuestions[classIndex], revealed = classRevealed.has(classIndex);
+  document.getElementById('class-count').textContent = `Question ${classIndex + 1} of ${classQuestions.length}`;
+  document.getElementById('class-number').textContent = q.number && q.number !== classIndex + 1 ? `Number ${q.number} in the Word file` : '';
+  document.getElementById('class-struct').innerHTML = classStructHtml(q, revealed);
+  const stem = document.getElementById('class-stem');
+  stem.innerHTML = stemHtmlFor(q);
+  // the explanation repeats the counting rule for these two, so make room for it
+  const note = stem.querySelector('.stem-note');
+  if(note && revealed && (q.type === 'hbond' || q.type === 'stereo')) note.remove();
+  document.getElementById('class-options').innerHTML = q.options.map((o, i) =>
+    `<li class="opt-btn${revealed && o === q.correct ? ' correct' : ''}"><span class="letter">${'ABCD'[i]}</span>${escHtml(classOptionText(q, o))}</li>`).join('');
+  const answer = document.getElementById('class-answer');
+  answer.innerHTML = revealed ? classAnswerHtml(q) : '';
+  answer.classList.toggle('show', revealed);
+  document.getElementById('class-reveal').textContent = revealed ? 'Hide answer' : 'Reveal answer';
+  document.getElementById('class-back').disabled = classIndex === 0;
+  document.getElementById('class-next').disabled = classIndex === classQuestions.length - 1;
+}
+function toggleClassAnswer(){
+  if(!classRevealed.delete(classIndex)) classRevealed.add(classIndex);
+  renderClass();
+  if(classRevealed.has(classIndex)) document.getElementById('class-answer').scrollIntoView({block:'nearest'});
+}
+function moveClass(step){
+  const to = classIndex + step;
+  if(to < 0 || to >= classQuestions.length) return;
+  classIndex = to;
+  renderClass();
+  document.getElementById('class-main').scrollTop = 0;
+  document.getElementById('class-side').scrollTop = 0;
+  document.getElementById('class-stem').focus({preventScroll:true}); // also has screen readers read the new question
+}
+// Question numbers in the Word file count the tap questions too, so each
+// question carries that number along.
+function bankClassQuestions(){
+  return bank.filter(b => !bankOutdated(b)).map((b, i) => { const q = bankToClassQuestion(b); return q && {...q, number:i + 1}; }).filter(Boolean);
+}
+function setClassQuestions(){
+  return quizSet.map((q, i) => ({...q, number:i + 1})).filter(hasChoices);
+}
+function openClass(questions){
+  if(!questions.length) return;
+  classQuestions = questions;
+  classIndex = 0;
+  classRevealed = new Set();
+  classReturnFocus = document.activeElement;
+  document.getElementById('class-mode').style.setProperty('--canvas-ratio', CW / CH);
+  document.getElementById('class-full').hidden = !document.fullscreenEnabled;
+  document.getElementById('class-mode').classList.add('show');
+  document.body.classList.add('class-open');
+  document.getElementById('app').inert = true;
+  moveClass(0);
+}
+function closeClass(){
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  document.getElementById('class-mode').classList.remove('show');
+  document.body.classList.remove('class-open');
+  document.getElementById('app').inert = false;
+  if(classReturnFocus) classReturnFocus.focus();
+}
+document.getElementById('quiz-set-present').addEventListener('click', () => openClass(setClassQuestions()));
+document.getElementById('bank-present').addEventListener('click', () => openClass(bankClassQuestions()));
+document.getElementById('class-back').addEventListener('click', () => moveClass(-1));
+document.getElementById('class-next').addEventListener('click', () => moveClass(1));
+document.getElementById('class-reveal').addEventListener('click', toggleClassAnswer);
+document.getElementById('class-exit').addEventListener('click', closeClass);
+document.getElementById('class-full').addEventListener('click', () => {
+  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(()=>{});
+});
+document.addEventListener('fullscreenchange', () => {
+  document.getElementById('class-full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen';
+});
+document.addEventListener('keydown', (e)=>{
+  if(!classOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+  // slide clickers usually send Page Down / Page Up
+  if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); moveClass(1); }
+  else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); moveClass(-1); }
+  else if(e.key.toLowerCase() === 'r' && !e.repeat){ e.preventDefault(); toggleClassAnswer(); }
+  else if(e.key === 'Escape' && !document.fullscreenElement) closeClass();
+});
+
 // ---------- Keyboard shortcuts ----------
 document.addEventListener('keydown', (e)=>{
   if(e.ctrlKey || e.metaKey || e.altKey) return;
+  if(classOpen()) return; // Class mode has its own keys; the quiz behind it must not be answered
   if(document.getElementById('drug-modal').classList.contains('show')) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
