@@ -1,4 +1,4 @@
-import json, sys, re, csv
+import json, math, sys, re, csv
 from rdkit import Chem
 from rdkit.Chem import rdDepictor, Descriptors, rdMolDescriptors, Lipinski, FindMolChiralCenters, Crippen
 from rdkit.Chem.Draw import rdMolDraw2D
@@ -864,6 +864,7 @@ def slugify(name):
 RENAMED = {"Fluticasone furoate": "Fluticasone fuorate"}
 
 W, H = 260, 200
+LETTER_R = 7.5   # radius of the lettered marks in "Most Acidic Proton", in drawing units
 
 def highlight_path(mol, hit, xy):
     """SVG path for the soft highlight drawn behind one matched group: every
@@ -989,6 +990,7 @@ LOOKALIKES = {label: Chem.MolFromSmarts(smarts) for label, smarts in {
     "Ketone": "[#6]~[#6](=O)~[#6]",
     "Sulfoxide": "[$([#16;!$([#16](=O)=O)]=O),$([#16+][O-])]",
     "Sulfide": "[$([#16X2]),$([#16]=[#6])]",
+    "Thiol": "[$([#16X2H]),$([#16]=[#6]),$([#16]~[#6]=[O,S])]",
     "Sulfone": "[#6]~[#16](=O)(=O)~[#6]",
     "Sulfonic acid": "[#16](=O)(=O)[OH,O-]",
     "Sulfate ester": "[#16](=O)(=O)[#8]",
@@ -1268,6 +1270,150 @@ def ionization(name, mol, matched, atoms_of, points):
         forms[ph] = "zwitterion" if plus and minus else "cation" if plus else "anion" if minus else "neutral"
     return {"groups": groups, "forms": forms} if forms else None
 
+# ---------------------------------------------------------------------------
+# "Which marked hydrogen is most acidic?" (acidic_proton)
+#
+# Only the hand-picked drugs in MOST_ACIDIC are asked about: the winner loses its H
+# at a pKa of about 10.5 or below and beats every other marked H by about 3 pKa
+# units. The drug is judged as drawn, before it gains or loses a proton. Only H on
+# O, N or S is marked. The build stops if a listed drug breaks one of these rules.
+#
+# A pKa in water can't be measured for the very weak acids, so their numbers are
+# textbook approximations.
+# ---------------------------------------------------------------------------
+MAX_ACID_PKA = 10.5
+MIN_ACID_GAP = 3
+_ACID_WEAK = "far too weak an acid to lose its H in water"
+# kind: (rough pKa used for ranking, name, pKa students see, why). First matching pattern wins;
+# its first atom carries the H.
+ACID_SITES = [(kind, Chem.MolFromSmarts(smarts), rough, title, shown, why) for kind, smarts, rough, title, shown, why in (
+    ("sulfonic", "[OX2H]S(=O)(=O)", 0, "Sulfonic acid O–H", "pKa usually below 2", "The charge left behind is shared by three oxygens."),
+    ("carboxylic", "[OX2H][CX3]=O", 4, "Carboxylic acid O–H", "pKa usually 2–5", "The charge left behind is shared equally by two oxygens."),
+    ("acylsulfonamide", "[NX3;H1](C(=O)[#6])S(=O)=O", 4.5, "N–H between a C=O and an SO₂", "pKa usually 4–5", "Both groups pull electrons away from the N and share the charge left behind."),
+    ("sulfonylurea", "[NX3;H1](S(=O)=O)C(=O)[NX3]", 5.5, "Sulfonylurea N–H next to the SO₂", "pKa usually 5–6", "It sits between the SO₂ and the C=O, and both share the charge left behind."),
+    ("ureaside", "[NX3;H1]C(=O)NS(=O)=O", 13, "Sulfonylurea N–H away from the SO₂", "a much weaker acid", "It is next to the C=O only, not the SO₂."),
+    ("tetrazole", "[nH]1nnnc1", 4.7, "Tetrazole N–H", "pKa usually 4–6", "The charge left behind is spread around the ring, mostly over its nitrogens."),
+    ("imide", "[$([NX3;H1](C=O)C=O),$([nH](c=O)c=O)]", 9, "N–H between two C=O groups", "pKa usually 8–10", "Both C=O groups share the charge left behind."),
+    ("sulfonamideHet", "[NX3;H1](c[n,o,s])S(=O)=O", 6.5, "Sulfonamide N–H on a heteroaromatic ring", "pKa usually 5–8", "The SO₂ and the electron-poor ring both share the charge left behind."),
+    ("sulfonamideAryl", "[NX3;H1](c)S(=O)=O", 8.5, "Sulfonamide N–H on a benzene ring", "pKa usually 8–10", "The SO₂ and the ring both share the charge left behind."),
+    ("sulfonamideNH2", "[NX3;H2]S(=O)(=O)c", 10, "Sulfonamide N–H", "pKa usually about 10", "The SO₂ pulls electrons away from the N and helps it hold the charge left behind."),
+    ("ringEnol", "[OX2H]c~c=O", 7, "O–H on a ring with C=O groups", "pKa usually 6–9", "It behaves like a phenol, but the C=O groups pull electrons away from the ring and make it more acidic than a plain phenol."),
+    ("hydroxypyridine", "[OX2H]c1cnccc1", 8, "O–H on a pyridine ring", "pKa usually 5–9", "It behaves like a phenol: the charge left behind spreads into the aromatic ring."),
+    ("phenol", "[OX2H]c1ccccc1", 10, "Phenol O–H", "pKa usually about 10", "The charge left behind spreads into the aromatic ring."),
+    ("enol", "[OX2H][CX3]=[CX3][CX3]=O", 6, "Enol O–H", "pKa varies widely", "The charge left behind is shared, through the C=C, with the C=O."),
+    ("thiol", "[SX2H][CX4]", 9.5, "Thiol S–H", "pKa usually 8–10.5", "Sulfur is bigger than oxygen, so it holds a charge better than an alcohol O does, but no other atom shares it."),
+    ("lactam", "[nH]c=O", 10, "Ring N–H next to a C=O", "pKa usually 9–12", "The charge left behind spreads onto the C=O and into the ring."),
+    ("azole", "[nH]", 15, "Ring N–H", "pKa about 14–17", "The charge could spread into the ring, but no C=O or SO₂ helps to hold it."),
+    ("carbamate", "[NX3;H1]C(=O)[OX2]", 15, "Carbamate N–H", "pKa about 13–15", "Only one C=O shares the charge left behind, and there is no SO₂ beside this N to help."),
+    ("amide", "[NX3;!H0]C=O", 15, "Amide N–H", "pKa about 15", "Only one C=O shares the charge left behind, and nitrogen holds a charge less well than oxygen."),
+    ("alcohol", "[OX2H][CX4]", 16, "Alcohol O–H", "pKa usually 13–16", "The charge would stay on one oxygen, with nothing to share it."),
+    ("phosphoramidate", "[NX3;!H0]P=O", 15, "N–H on phosphorus", _ACID_WEAK, "The P=O helps a little, but far less than two C=O groups do, and nitrogen holds a negative charge poorly."),
+    ("aryl amine", "[NX3;!H0]c", 20, "Amine N–H on an aromatic ring", _ACID_WEAK, "Nitrogen holds a negative charge poorly, even with the ring's help."),
+    ("amine", "[NX3;!H0]", 35, "Amine N–H", _ACID_WEAK + " (pKa about 35)", "Nitrogen holds a negative charge poorly, so an amine acts as a base instead."),
+)]
+# drug: (the winning kind, its pKa, True if the pKa is an estimate from similar compounds[, wording when one number won't do])
+MOST_ACIDIC = {
+    "Acoramidis": ("carboxylic", 4, True), "Amoxicillin": ("carboxylic", 2.6, False), "Ampicillin": ("carboxylic", 2.5, False),
+    "Atorvastatin": ("carboxylic", 4.5, False), "Captopril": ("carboxylic", 3.7, False), "Cefazolin": ("carboxylic", 2.5, True),
+    "Ceftiofur": ("carboxylic", 2.5, True), "Cephalexin": ("carboxylic", 2.5, False), "Ciprofloxacin": ("carboxylic", 6.1, False),
+    "Delafloxacin": ("carboxylic", 5.5, True), "Diclofenac": ("carboxylic", 4.0, False), "Dicloxacillin": ("carboxylic", 2.8, False),
+    "Enalapril": ("carboxylic", 3.0, False), "Etrasimod": ("carboxylic", 4.5, True), "Fluorodopa F 18": ("carboxylic", 2, True),
+    "Fluvastatin": ("carboxylic", 4.3, False), "Furosemide": ("carboxylic", 3.6, False), "Gabapentin": ("carboxylic", 3.7, False),
+    "Iptacopan": ("carboxylic", 4, True), "Levacetylleucine": ("carboxylic", 3.5, True), "Levodopa": ("carboxylic", 2.3, False),
+    "Levothyroxine": ("carboxylic", 2.2, False), "Montelukast": ("carboxylic", 4.5, True), "Mupirocin": ("carboxylic", 5, True),
+    "N-acetyl cysteine": ("carboxylic", 3.2, False), "Penicillin G": ("carboxylic", 2.7, False), "Pravastatin": ("carboxylic", 4.7, False),
+    "Rosuvastatin": ("carboxylic", 4.6, False), "Sulfasalazine": ("carboxylic", 2.4, False), "Trifarotene": ("carboxylic", 5.7, False),
+    "Aztreonam": ("sulfonic", -0.5, True, "pKa below 0"), "Taurocholic acid": ("sulfonic", 2, False, "pKa below 2"),
+    "Acyclovir": ("lactam", 9.3, False), "Glimepiride": ("sulfonylurea", 5.3, False), "Glipizide": ("sulfonylurea", 5.9, False),
+    "Glyburide": ("sulfonylurea", 5.3, False), "Losartan": ("tetrazole", 5.5, False, "pKa 5–6"), "Phenytoin": ("imide", 8.3, False),
+    "Sofosbuvir": ("imide", 9.3, False), "Sotalol": ("sulfonamideAryl", 8.3, False), "Sulfadiazine": ("sulfonamideHet", 6.4, False),
+    "Sulfamethoxazole": ("sulfonamideHet", 5.6, False), "Sulfathiazole": ("sulfonamideHet", 7.1, False),
+    "Tamsulosin": ("sulfonamideNH2", 10.2, False), "Zafirlukast": ("acylsulfonamide", 4, True), "Zidovudine": ("imide", 9.7, True),
+    "Acetaminophen": ("phenol", 9.5, False), "Albuterol": ("phenol", 10.3, False), "Cabotegravir": ("ringEnol", 7.7, False),
+    "Elacestrant": ("phenol", 10, True), "Estradiol": ("phenol", 10.5, False), "Ezetimibe": ("phenol", 10, True),
+    "Meloxicam": ("enol", 4.1, False), "Morphine": ("phenol", 9.9, False), "Naloxone": ("phenol", 9.4, False),
+    "Paltusotine": ("phenol", 7, True), "Pyridoxine": ("hydroxypyridine", 7, True, "pKa somewhere from 5 to 9"), "Raltegravir": ("ringEnol", 6.7, False),
+}
+# What to say instead about an H in one drug (for the winner, the pKa comes from MOST_ACIDIC): {(drug, kind): (pKa for ranking, name, pKa students see, why)}; None keeps the usual text
+ACID_SITE_NOTES = {
+    ("Captopril", "thiol"): (9.8, None, "pKa 9.8", None),
+    ("N-acetyl cysteine", "thiol"): (9.5, None, "pKa 9.5", None),
+    ("Levothyroxine", "phenol"): (6.7, None, "pKa 6.7", "The two iodines beside it pull electrons away, so it is more acidic than a plain phenol, but still much weaker than the carboxylic acid."),
+    ("Cabotegravir", "amide"): (11.1, None, "pKa about 11 (calculated)", None),
+    ("Phenytoin", "amide"): (15, "N–H next to only one C=O", "a much weaker acid", "Only one C=O shares the charge left behind."),
+    ("Glimepiride", "amide"): (13, "N–H next to only one C=O", "a much weaker acid", "Only one C=O shares the charge left behind, and there is no SO₂ beside it."),
+    ("Meloxicam", "amide"): (12, None, "a much weaker acid", "The C=O and the thiazole ring both share the charge left behind, but nitrogen holds a charge less well than oxygen."),
+    ("Sulfasalazine", "phenol"): (11.5, None, "pKa about 11–12", "The charge left behind spreads into the aromatic ring, but by then the carboxylic acid beside it has lost its own H, and that group holds on to this one."),
+    ("Sulfasalazine", "sulfonamideHet"): (6.5, None, "a weaker acid than the carboxylic acid", None),
+    ("Paltusotine", "phenol"): (7, None, None, "The charge left behind spreads into the aromatic ring, and the nitrile (C≡N) beside it pulls electrons away, so it is more acidic than a plain phenol."),   # the winner: only its reason changes
+    ("Acoramidis", "azole"): (14, "Pyrazole N–H", "pKa about 14", None),
+    ("Etrasimod", "azole"): (17, "Indole N–H", "pKa about 17", None), ("Iptacopan", "azole"): (17, "Indole N–H", "pKa about 17", None),
+}
+
+def _glyph_boxes(svg):
+    """Where the letters of the drawing are (one box for each O, N, H...), so a mark never covers them."""
+    boxes = []
+    for path in re.findall(r"<path[^>]*class='atom-\d+'[^>]*/>", svg):
+        nums = [float(n) for n in re.findall(r"-?\d+\.?\d*", re.search(r" d='([^']*)'", path).group(1))]
+        boxes.append((min(nums[::2]), min(nums[1::2]), max(nums[::2]), max(nums[1::2])))
+    return boxes
+
+def _segment_distance(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+def letter_spots(mol, atoms, xy, svg):
+    """For each marked atom, the clearest spot beside it for its letter (a circle of radius LETTER_R)."""
+    glyphs, spots = _glyph_boxes(svg), []
+    for i in atoms:
+        best = None
+        for dist in (18, 21, 24):
+            for k in range(24):
+                x, y = xy[i][0] + dist * math.cos(k * math.pi / 12), xy[i][1] + dist * math.sin(k * math.pi / 12)
+                if not (LETTER_R + 1 <= x <= W - LETTER_R - 1 and LETTER_R + 1 <= y <= H - LETTER_R - 1):
+                    continue
+                room = min([math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) for x0, y0, x1, y1 in glyphs] +
+                           [_segment_distance((x, y), xy[b.GetBeginAtomIdx()], xy[b.GetEndAtomIdx()]) for b in mol.GetBonds()] +
+                           [math.hypot(x - s[0], y - s[1]) - LETTER_R for s in spots] +
+                           # closer to its own atom than to any other marked one
+                           [math.hypot(x - xy[j][0], y - xy[j][1]) - dist + LETTER_R for j in atoms if j != i]) - LETTER_R
+                score = min(room, 3) - dist / 10
+                if best is None or score > best[0]:
+                    best = (score, x, y, room)
+        spots.append(best[1:])
+    return spots
+
+def acidic_proton(name, mol, xy, svg):
+    """The marked hydrogens for "Most Acidic Proton", or None. At most four: the winner and its strongest rivals."""
+    if name not in MOST_ACIDIC:
+        return None
+    winner, pka, estimate, *wording = MOST_ACIDIC[name]
+    sites = {}
+    for kind, q, rough, title, shown, why in ACID_SITES:
+        for m in mol.GetSubstructMatches(q):
+            if m[0] not in sites:
+                r2, t2, s2, w2 = ACID_SITE_NOTES.get((name, kind), (None,) * 4)
+                sites[m[0]] = {"atom": m[0], "kind": kind, "pka": r2 or rough, "name": t2 or title, "shown": s2 or shown, "why": w2 or why}
+    unknown = [a.GetIdx() for a in mol.GetAtoms() if a.GetSymbol() in "ONS" and a.GetTotalNumHs() and a.GetIdx() not in sites]
+    top = [s for s in sites.values() if s["kind"] == winner]
+    rivals = sorted((s for s in sites.values() if s["kind"] != winner), key=lambda s: (s["pka"], s["atom"]))
+    if unknown or len(top) != 1 or not rivals:
+        sys.exit(f"{name}: MOST_ACIDIC in process.py needs exactly one {winner} H and something to compare it with "
+                 f"(found {len(top)} and {len(rivals)}; {len(unknown)} H not recognized by ACID_SITES).")
+    if pka > MAX_ACID_PKA or rivals[0]["pka"] - pka < MIN_ACID_GAP:
+        sys.exit(f"{name}: its {winner} H (pKa {pka}) is not a clear winner over its {rivals[0]['kind']} H (pKa about {rivals[0]['pka']}). Check MOST_ACIDIC in process.py.")
+    listed = dict(PKA.get(name, []))
+    same = {"carboxylic": "carboxylic acid", "imide": "hydantoin N–H", "sulfonamideAryl": "sulfonamide"}.get(winner, winner)
+    if same in listed and listed[same] != pka:
+        sys.exit(f"{name}: MOST_ACIDIC gives its {winner} pKa as {pka}, but PKA gives {listed[same]}. Students would see two different numbers.")
+    top[0].update(pka=pka, shown=(wording[0] if wording else f"pKa {'about ' if estimate else ''}{pka}") + (" (estimated)" if estimate else ""))
+    chosen = top + rivals[:3]
+    spots = letter_spots(mol, [s["atom"] for s in chosen], xy, svg)
+    return [{"x": round(xy[s["atom"]][0], 1), "y": round(xy[s["atom"]][1], 1), "lx": round(lx, 1), "ly": round(ly, 1), "room": round(room, 1),
+             "kind": s["kind"], "pka": s["pka"], "name": s["name"], "shown": s["shown"], "why": s["why"], "correct": s is top[0]}
+            for s, (lx, ly, room) in zip(chosen, spots)]
+
 # Every icon must contain the group it stands for, by the same pattern used on the drugs.
 icons = {}
 for label, cat, q, _, _ in compiled:
@@ -1279,9 +1425,10 @@ SKELETONS = {label: _skeleton(smiles) for label, smiles in PARENT_RINGS.items()}
 for label, cat, _, _, _ in compiled:
     if cat == "Functional group" and label not in DEGREE_LABELS and label not in LOOKALIKES:
         sys.exit(f"{label!r} has no entry in LOOKALIKES in process.py. Without one, a drug that nearly has this group could be marked wrong.")
-for name in PKA:
-    if name not in {d[0] for d in DRUGS}:
-        sys.exit(f"PKA in process.py lists {name!r}, which is not in drugs.csv.")
+for table, listed in (("PKA", PKA), ("MOST_ACIDIC", MOST_ACIDIC)):
+    for name in listed:
+        if name not in {d[0] for d in DRUGS}:
+            sys.exit(f"{table} in process.py lists {name!r}, which is not in drugs.csv.")
 
 results = []
 errors = []
@@ -1435,6 +1582,9 @@ for name, brand, cls, smi in DRUGS:
     ion = ionization(name, mol, matched, atoms_of, atom_points)
     if ion:
         results[-1]["ionization"] = ion
+    acidic = acidic_proton(name, mol, [(drawer.GetDrawCoords(i).x, drawer.GetDrawCoords(i).y) for i in range(mol.GetNumAtoms())], svg)
+    if acidic:
+        results[-1]["acidicHOptions"] = acidic
     if cage_bridgeheads:
         # how many cage bridgeheads RDKit marked that are not counted, so the
         # explanation can say why (find_stereocenters)
@@ -1460,7 +1610,7 @@ groups = {label: {"acidBase": acid_base, "pka": pka + (RING_GROUP_NOTE if label 
           for label, _, _, acid_base, pka in compiled}
 
 with open("data.json", "w") as f:
-    json.dump({"drugs": results, "canvas": [W, H], "icons": icons, "groups": groups,
+    json.dump({"drugs": results, "canvas": [W, H], "letterR": LETTER_R, "icons": icons, "groups": groups,
                "renamed": {old: new for new, old in RENAMED.items()}}, f)
 
 with open("svgs.json", "w") as f:

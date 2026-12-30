@@ -328,6 +328,30 @@ def main():
         if got != {want}:
             error(f"{name}: its {kind} atom is called {sorted(got)}, but it should be {want!r}", "Check hbond_role() in process.py.")
 
+    # ---- 5e. "Most Acidic Proton": one clear, genuinely acidic winner per drug --------
+    # Worked out again from data.json, separately from acidic_proton() in process.py.
+    for d in drugs:
+        marks = d.get("acidicHOptions")
+        if not marks:
+            continue
+        right, wrong = [m for m in marks if m["correct"]], [m for m in marks if not m["correct"]]
+        if len(right) != 1 or not 1 <= len(wrong) <= 3:
+            error(f"{d['name']}: 'Most Acidic Proton' has {len(right)} right and {len(wrong)} wrong choices",
+                  "It needs exactly one right answer and one to three others. Check MOST_ACIDIC in process.py.")
+        elif right[0]["pka"] > 10.5 or min(m["pka"] for m in wrong) - right[0]["pka"] < 3:
+            error(f"{d['name']}: its most acidic proton is not a clear winner", "Check MOST_ACIDIC in process.py.")
+        donors = {(p["x"], p["y"]) for p in d["hbdAtoms"]}
+        if any((m["x"], m["y"]) not in donors for m in marks):
+            error(f"{d['name']}: 'Most Acidic Proton' marks an atom that isn't an H-bond donor", "Every marked O, N or S must carry an H.")
+        if any(m["room"] < 1 for m in marks):
+            error(f"{d['name']}: a letter in 'Most Acidic Proton' covers part of the drawing", "See letter_spots() in process.py.")
+    # Clear-cut cases: (drug, what the winning H must be)
+    for name, want in {"Captopril": "carboxylic", "Glipizide": "sulfonylurea", "Losartan": "tetrazole", "Phenytoin": "imide",
+                       "Morphine": "phenol", "Meloxicam": "enol", "Aztreonam": "sulfonic", "Sulfamethoxazole": "sulfonamideHet"}.items():
+        got = [m["kind"] for m in by.get(name, {}).get("acidicHOptions") or [] if m["correct"]]
+        if name in by and got != [want]:
+            error(f"{name}: its most acidic proton is {got}, but it should be {want!r}", "Check ACID_SITES and MOST_ACIDIC in process.py.")
+
     # ---- 6. coverage summary ---------------------------------------------
     basic_n = sum(1 for d in drugs if d.get("basicNOptions"))
     stereo = sum(1 for d in drugs if d["stereocenters"])
@@ -336,6 +360,7 @@ def main():
     contains = sum(1 for d in drugs for m in d["matches"] if m.get("clear"))
     roles = sum(1 for d in drugs if len({r[2] for r in d["hbRoles"]}) > 1)
     ionize = sum(len(d["ionization"]["forms"]) for d in drugs if d.get("ionization"))
+    acidic = sum(1 for d in drugs if d.get("acidicHOptions"))
     payload = (os.path.getsize(args.data) + os.path.getsize(args.svgs)) / 1e6
 
     print(f"\n{'='*66}")
@@ -343,7 +368,7 @@ def main():
           f"({sum(1 for p in patterns_csv if p.get('category','').strip()=='Heterocycle')} heterocycles, "
           f"{sum(1 for p in patterns_csv if p.get('category','').strip()=='Functional group')} functional groups)")
     print(f"  quiz pools: {basic_n} basic-N | {stereo} stereo | {len(isomer_drugs)} stereoisomer count | {ro5_eligible} Rule-of-5")
-    print(f"              {contains} which-drug-contains | {roles} donor/acceptor drugs | {ionize} ionization")
+    print(f"              {contains} which-drug-contains | {roles} donor/acceptor drugs | {ionize} ionization | {acidic} most acidic proton")
     print(f"  payload: {payload:.2f} MB uncompressed ({payload/max(len(drugs),1)*1000:.1f} KB per drug)")
     print(f"{'='*66}")
 

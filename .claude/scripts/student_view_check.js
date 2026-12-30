@@ -226,9 +226,9 @@ async function main() {
     if (answered < QUESTIONS) problems.push({ view: view.name, step: 'answering quiz questions', kind: 'quiz',
       detail: `only managed to answer ${answered} of ${QUESTIONS} questions (no answer buttons or feedback appeared)` });
 
-    // 4b. One of each drug-comparison, donor/acceptor and ionization question,
+    // 4b. One of each drug-comparison, donor/acceptor, ionization and most acidic proton question,
     // which a random handful of questions could easily miss
-    for (const type of ['contains', 'hbrole', 'ionize']) {
+    for (const type of ['contains', 'hbrole', 'ionize', 'acidich']) {
       step = `answering a "${type}" question`;
       await showTab('progress');
       await page.click(`#progress-content [data-type="${type}"]`, { timeout: 5000 });
