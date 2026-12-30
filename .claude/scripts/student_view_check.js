@@ -201,6 +201,9 @@ async function main() {
       const options = await page.$$('#quiz-options button:not([disabled])');
       if (options.length) {
         await options[0].click();
+        // "Select all that apply" needs a second press, on "Check my answer"
+        const check = page.locator('#multi-check:not([disabled])');
+        if (await check.count()) await check.click();
       } else {
         // "Click the group" questions: click somewhere on the structure
         const box = await page.$('#quiz-struct svg');
@@ -222,6 +225,26 @@ async function main() {
     }
     if (answered < QUESTIONS) problems.push({ view: view.name, step: 'answering quiz questions', kind: 'quiz',
       detail: `only managed to answer ${answered} of ${QUESTIONS} questions (no answer buttons or feedback appeared)` });
+
+    // 4b. One of each drug-comparison, donor/acceptor and ionization question,
+    // which a random handful of questions could easily miss
+    for (const type of ['contains', 'hbrole', 'ionize']) {
+      step = `answering a "${type}" question`;
+      await showTab('progress');
+      await page.click(`#progress-content [data-type="${type}"]`, { timeout: 5000 });
+      await page.waitForTimeout(250);
+      await checkLayout();
+      await shot(`${type}-question`);
+      await page.locator('#quiz-options .opt-btn').first().click({ timeout: 5000 });
+      const check = page.locator('#multi-check:not([disabled])');
+      if (await check.count()) await check.click();
+      await page.waitForTimeout(250);
+      if ((await page.textContent('#quiz-feedback') || '').trim()) answered++;
+      else problems.push({ view: view.name, step, kind: 'quiz', detail: 'no feedback appeared after answering' });
+      await checkLayout();
+      await shot(`${type}-answered`);
+    }
+    await page.click('#practice-banner-clear', { timeout: 5000 });
 
     // 5. Class mode: the answer stays hidden until revealed, and nothing done
     // there (including quiz shortcut keys) may be saved to My progress.

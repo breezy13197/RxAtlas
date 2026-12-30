@@ -60,6 +60,11 @@ def summarize(d):
         "nitrogen choices": sorted(
             ("CORRECT: " if o.get("correct") else "") + o.get("label", "")
             for o in n_options),
+        "groups used in 'Which drug contains'": sorted(m["label"] for m in d.get("matches") or [] if m.get("clear")) if "maybe" in d else None,
+        "never offered as lacking": sorted(d["maybe"]) if "maybe" in d else None,
+        "donor/acceptor atoms": sorted(f"{kind}: {role}" for _, _, role, kind in d["hbRoles"]) if "hbRoles" in d else None,
+        "ionization": (f"{d['ionization']['forms']} from " + ", ".join(f"{g['name']} {g['pka']}" for g in d["ionization"]["groups"])
+                       if d.get("ionization") else "(no question)") if "hbRoles" in d else None,
     }
 
 
@@ -87,7 +92,7 @@ added = sorted(set(new) - set(old))
 changed, redrawn = [], 0
 for name in sorted(set(old) & set(new)):
     a, b = summarize(old[name]), summarize(new[name])
-    diffs = [(k, a[k], b[k]) for k in a if a[k] != b[k]]
+    diffs = [(k, a[k], b[k]) for k in a if a[k] != b[k] and a[k] is not None]  # None: the older version didn't have this question type
     if diffs:
         changed.append((name, diffs))
     elif common(old[name], new[name]) != common(new[name], old[name]):

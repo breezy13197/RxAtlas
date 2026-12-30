@@ -203,6 +203,17 @@
   .tap-mark.found{ background:var(--good); border-color:var(--good); }
   .tap-mark.extra{ background:var(--clay); border-color:var(--clay); }
   .tap-mark.missed{ border:2.5px dashed var(--orange); width:clamp(20px, 5.5%, 36px); }
+  .charge-dot{ position:absolute; transform:translate(-50%,-50%); width:24px; height:24px; border-radius:50%; border:2px solid #fff; color:#fff; font-size:18px; font-weight:800; line-height:20px; text-align:center; pointer-events:none; }
+  .charge-dot.plus{ background:var(--action); }
+  .charge-dot.minus{ background:var(--clay); }
+  .contains-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%; max-width:min(780px,80vh); margin:0 auto; }
+  .contains-grid figure{ margin:0; min-width:0; padding:6px; border:3px solid var(--linen); border-radius:18px; }
+  .contains-grid figure.picked{ border-color:var(--action); }
+  .contains-grid figure.correct{ border-color:var(--good); }
+  .contains-grid figcaption{ font-size:15px; font-weight:700; line-height:1.3; text-align:center; overflow-wrap:anywhere; }
+  .contains-grid .struct-wrap{ width:100%; max-width:none; }
+  .class-struct .contains-grid{ max-width:min(100%, calc((100vh - 260px) * var(--canvas-ratio, 1))); }
+  .class-struct .contains-grid figcaption{ font-size:clamp(15px,1.4vw,24px); }
   .ez-mark{ padding:1px 5px; border-radius:6px; background:var(--acceptor); border:1.5px solid #fff; font-size:10px; line-height:1.3; }
   .click-marker{ width:16px; height:16px; border-radius:50%; border:2px solid #fff; }
   .click-marker.correct-reveal{ background:var(--good); }
@@ -592,6 +603,9 @@
             <button class="mode-btn active" data-cat="locate">Click the Group</button>
             <button class="mode-btn active" data-cat="stereotap">Tap the Stereocenters</button>
             <button class="mode-btn active" data-cat="isomers">Stereoisomer Count</button>
+            <button class="mode-btn active" data-cat="contains">Which Drug Contains…?</button>
+            <button class="mode-btn active" data-cat="hbrole">Donor or Acceptor?</button>
+            <button class="mode-btn active" data-cat="ionize">Ionization at a pH</button>
           </div>
         </div>
 
@@ -633,7 +647,7 @@
             <button class="btn ghost" id="quiz-add-bank" disabled>Add to bank</button>
             <button class="btn" id="quiz-next">New question →</button>
           </div>
-          <div class="kbd-hint">Keyboard: <kbd>1</kbd>–<kbd>4</kbd> pick an answer choice · <kbd>G</kbd> mark as a guess · <kbd>Enter</kbd> next question</div>
+          <div class="kbd-hint">Keyboard: <kbd>1</kbd>–<kbd>4</kbd> pick an answer choice · <kbd>G</kbd> mark as a guess · <kbd>Enter</kbd> check a select-all answer, or next question</div>
         </div>
 
         <div class="dash-card" id="quiz-summary-card" style="display:none;">
@@ -895,6 +909,7 @@ function xmlEscape(s) {
 const EMU_PER_INCH = 914400;
 // image is drawn at IMG_W_IN x IMG_H_IN inches in the document
 const IMG_W_IN = 2.6, IMG_H_IN = 2.0;
+const BIG_IMG = 1.7;
 
 function paragraph(runsXml, opts) {
   opts = opts || {};
@@ -913,9 +928,9 @@ function run(text, opts) {
 function pageBreak() {
   return `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
 }
-function imageParagraph(relId, picId) {
-  const cx = Math.round(IMG_W_IN * EMU_PER_INCH);
-  const cy = Math.round(IMG_H_IN * EMU_PER_INCH);
+function imageParagraph(relId, picId, big) { // big: four drawings in one picture
+  const cx = Math.round(IMG_W_IN * (big ? BIG_IMG : 1) * EMU_PER_INCH);
+  const cy = Math.round(IMG_H_IN * (big ? BIG_IMG : 1) * EMU_PER_INCH);
   const drawing = `<w:drawing>
     <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
       <wp:extent cx="${cx}" cy="${cy}"/>
@@ -953,7 +968,7 @@ function buildDocumentXml(title, questions, answerLines) {
 
   questions.forEach((q, i) => {
     body += paragraph(run(`${i + 1}. ${q.stem}`, { bold: true }), { spacing: 80 });
-    body += imageParagraph(q.imageRelId, i + 1);
+    body += imageParagraph(q.imageRelId, i + 1, q.big);
     q.options.forEach((opt, j) => {
       body += paragraph(run(`   ${letters[j]}. ${opt}`), { spacing: 40 });
     });
@@ -1490,7 +1505,7 @@ document.querySelectorAll('.tab-btn, #quiz-switch button').forEach(btn=>{
 
 // ---------- Quiz ----------
 let currentQuiz = null;
-let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereotap','isomers']); // all on by default
+let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereotap','isomers','contains','hbrole','ionize']); // all on by default
 let usualCategories = null; // the student's own question types, kept safe while a focused practice narrows them
 let practiceType = null;    // practicing one question type, started from My progress
 let quizSet = []; // batch-generated questions, populated by generateQuizSet()
@@ -1513,6 +1528,7 @@ function categoryForQuestion(q){
   if(q.type === 'ro5') return 'Rule of 5';
   if(q.type === 'degree') return 'Degree of Substitution';
   if(q.type === 'basicn') return 'Most Basic Nitrogen';
+  if(NEW_TYPES.includes(q.type)) return QUIZ_CAT_NAMES[q.type];
   return q.type;
 }
 
@@ -1601,7 +1617,246 @@ function stereoTapEligible(d){
     Math.hypot(a[0] - d.atoms[pt.atom][0], a[1] - d.atoms[pt.atom][1]) >= d.tapRadius * 0.8));
 }
 
+// ---------- "Which drug contains", "Donor or acceptor" and "Ionization" ----------
+const NEW_TYPES = ['contains', 'hbrole', 'ionize'];
+
+// Which drug contains...? The right answers come from process.py's "clear" marks,
+// and a drug with something that could be mistaken for the group ("maybe") is
+// never offered as a wrong answer. See contains_check() in process.py.
+function smallEnough(d){ return d.tapRadius >= 11; } // four drawings share the space, so leave out very large molecules
+function hasClear(d, label){ return d.matches.some(m => m.label === label && m.clear); }
+function clearlyLacks(d, label){ return !d.maybe.includes(label) && !d.matches.some(m => m.label === label); }
+// "a pyridine ring", "an ester", "a nitro group"
+function groupPhrase(label){
+  const plain = label.replace(/ \(.*/, '');
+  const word = plain === 'N-oxide' ? plain : plain.toLowerCase();
+  return `${/^([aeio]|N-)/.test(word) ? 'an' : 'a'} ${word}${catIndex[label] && catIndex[label].category === 'Heterocycle' ? ' ring' : ''}`;
+}
+function buildContains(recipe){
+  const label = recipe.m.label, multi = recipe.property === 'all';
+  const others = list => shuffle(list.filter(x => x !== recipe.d && smallEnough(x)));
+  const right = [recipe.d, ...others(DRUGS.filter(x => hasClear(x, label))).slice(0, multi ? Math.floor(Math.random() * 3) : 0)];
+  // at least half of the wrong answers have a look-alike group, when there are enough
+  const wrongPool = others(DRUGS.filter(x => clearlyLacks(x, label)));
+  const alike = wrongPool.filter(x => confusablesFor(label).some(o => hasClear(x, o)));
+  const need = 4 - right.length;
+  const wrong = alike.slice(0, Math.ceil(need / 2));
+  wrongPool.forEach(x => { if(wrong.length < need && !wrong.includes(x)) wrong.push(x); });
+  return {type:'contains', drug:recipe.d, correct:recipe.d.slug, answers:right.map(x => x.slug), multi,
+    options:shuffle([...right, ...wrong]).map(x => x.slug), groupLabel:label, highlightLabel:null};
+}
+// One drawing with its empty margins trimmed off, so it shows larger in the grid
+function croppedStruct(d, label){
+  const pts = d.atoms.filter(Boolean), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.max(0, Math.min(...xs) - 18), x1 = Math.min(CW, Math.max(...xs) + 18);
+  const y0 = Math.max(0, Math.min(...ys) - 14), y1 = Math.min(CH, Math.max(...ys) + 14);
+  const svg = highlighted(d, label).replace(/viewBox=(['"])[^'"]*\1/, `viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}"`);
+  return `<div class="struct-wrap" role="img" aria-label="${structLabel(d)}">${svg}</div>`;
+}
+function containsGridHtml(q, revealed){
+  return `<div class="contains-grid">` + q.options.map((slug, i) => {
+    const d = DRUG_BY_SLUG[slug], yes = revealed && q.answers.includes(slug);
+    return `<figure data-opt="${escAttr(slug)}"${yes ? ' class="correct"' : ''}>${croppedStruct(d, yes ? q.groupLabel : null)}<figcaption>${'ABCD'[i]}. ${escHtml(d.name)}</figcaption></figure>`;
+  }).join('') + `</div>`;
+}
+// "Aspirin", "Aspirin and Ibuprofen", "Aspirin, Ibuprofen and Naproxen"
+function joinNames(names){ return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]; }
+function containsSummary(q){
+  const names = q.options.filter(o => q.answers.includes(o)).map(o => DRUG_BY_SLUG[o].name);
+  return `${joinNames(names)} ${names.length === 1 ? 'contains' : names.length === 2 ? 'both contain' : 'all contain'} ${groupPhrase(q.groupLabel)}`;
+}
+
+// Donor or acceptor? One marked atom; d.hbRoles is a list of [x, y, role, kind]
+// from hbond_role() in process.py, which leaves out atoms textbooks disagree on.
+const HB_ROLES = {donor:'Donor only', acceptor:'Acceptor only', both:'Both donor and acceptor', neither:'Neither'};
+const HB_KINDS = {
+  alcohol: 'An alcohol OH has an H on its oxygen to donate, and the oxygen has lone pairs to accept with. It can do both.',
+  phenol: 'A phenol OH has an H on its oxygen to donate, and the oxygen has lone pairs to accept with. The ring draws in some of that electron density, so it is a weaker acceptor than an alcohol, but it still counts as both.',
+  carbonyl: 'A C=O oxygen has lone pairs to accept with, but no H to donate.',
+  sulfonyl: 'An S=O oxygen has lone pairs to accept with, but no H to donate.',
+  ether: 'An ether oxygen has lone pairs to accept with, but no H to donate.',
+  nitrile: 'A nitrile nitrogen has a lone pair pointing away from the triple bond to accept with, but no H to donate.',
+  pyridineN: 'This ring nitrogen carries no H, so it cannot donate. Its lone pair points out from the ring and is not part of the aromatic system, so it can accept.',
+  pyrroleNH: 'This ring N–H has an H to donate. Its lone pair is spread out into the ring, so it is not available to accept.',
+  amineNH: 'This amine nitrogen has an H to donate and a free lone pair to accept with. (Once it picks up a proton, as most simple amines do at body pH, the lone pair is used up and it can only donate.)',
+  amineN: 'A tertiary amine nitrogen has a free lone pair to accept with, but no H to donate. (Once it picks up a proton, as most simple amines do at body pH, the reverse is true: it can only donate.)',
+  amideNH: 'This N–H is next to a C=O. It has an H to donate, but its lone pair is spread out into the C=O, so it is not available to accept. The C=O oxygen is the acceptor.',
+  amideN: 'This nitrogen has no H to donate, and its lone pair is spread out into the C=O next to it, so it cannot accept either. The C=O oxygen is the acceptor.',
+  sulfonamideNH: 'This N–H is next to an SO₂. It has an H to donate, but its lone pair is drawn toward the SO₂, so it is not counted as an acceptor. The S=O oxygens are the acceptors.',
+  sulfonamideN: 'This nitrogen has no H to donate, and its lone pair is drawn toward the SO₂ next to it, so it is not counted as an acceptor either. The S=O oxygens are the acceptors.',
+  quaternary: 'A quaternary nitrogen has four bonds to carbon: no H to donate, and no lone pair left to accept with.',
+};
+// for the plain-text export, which has no picture
+const HB_KIND_NAMES = {
+  alcohol:'alcohol O', phenol:'phenol O', carbonyl:'C=O oxygen', sulfonyl:'S=O oxygen', ether:'ether O', nitrile:'nitrile N',
+  pyridineN:'aromatic ring N without an H', pyrroleNH:'aromatic ring N–H', amineNH:'amine N–H', amineN:'tertiary amine N',
+  amideNH:'N–H next to a C=O', amideN:'N (no H) next to a C=O', sulfonamideNH:'sulfonamide N–H', sulfonamideN:'sulfonamide N (no H)', quaternary:'quaternary N',
+};
+const HB_ROLE_NOTE = 'Judge the atom as it is drawn, before it gains or loses a proton.';
+function buildHbRole(d, atom){
+  const [x, y, role, kind] = atom;
+  return {type:'hbrole', drug:d, correct:role, options:Object.keys(HB_ROLES), atom:{x, y, kind}, highlightLabel:null};
+}
+function svgWithMarkedAtom(d, atom){
+  return SVGS[d.slug].replace(/^(\s*<svg[^>]*>)/, `$1<circle class="hl" cx="${atom.x}" cy="${atom.y}" r="${Math.min(14, d.tapRadius)}" fill="#FFD071"/>`);
+}
+
+// Ionization at a pH: d.ionization comes from the pKa table in process.py.
+const ION_FORMS = {cation:'Positively charged (cation)', anion:'Negatively charged (anion)', zwitterion:'Both + and − charges (zwitterion)', neutral:'Uncharged'};
+const PH_NAMES = {'7.4':'pH 7.4 (blood)', '2':'pH 2 (an empty stomach)'};
+function buildIonize(d, ph){
+  return {type:'ionize', drug:d, correct:d.ionization.forms[ph], options:Object.keys(ION_FORMS), ph, highlightLabel:null};
+}
+function pkaLine(d){
+  const values = d.ionization.groups.map(g => g.pka.toFixed(1));
+  return values.length === 1 ? `pKa ${values[0]}` : `pKa values ${joinNames(values)}`;
+}
+function isCharged(g, ph){ return g.kind === 'acid' ? +ph > g.pka : +ph < g.pka; }
+function ionSentence(g, ph){
+  const gap = Math.abs(+ph - g.pka), share = gap >= 2 ? 'more than 99%' : `about ${Math.round(100 / (1 + 10 ** -gap))}%`;
+  const state = g.kind === 'acid'
+    ? (isCharged(g, ph) ? 'has lost its H⁺ and is negative (−)' : 'still has its H⁺ and is uncharged')
+    : (isCharged(g, ph) ? 'has picked up an H⁺ and is positive (+)' : 'has no extra H⁺ and is uncharged');
+  return `<b>${escHtml(g.name[0].toUpperCase() + g.name.slice(1))}</b> (${g.kind}, pKa ${g.pka.toFixed(1)}): pH ${ph} is ${+ph > g.pka ? 'above' : 'below'} its pKa, so ${share} of it ${state}.`;
+}
+// a spot beside the atom, in the direction with the most open space, so the mark doesn't cover its letters
+function besideAtom(d, g){
+  const others = d.atoms.filter(p => p && !(p[0] === g.x && p[1] === g.y));
+  let best = null;
+  for(let k = 0; k < 16; k++){
+    const x = g.x + 30 * Math.cos(k * Math.PI / 8), y = g.y + 20 * Math.sin(k * Math.PI / 8);
+    if(x < 8 || y < 8 || x > CW - 8 || y > CH - 8) continue;
+    const room = Math.min(...others.map(p => Math.hypot(p[0] - x, p[1] - y)));
+    if(!best || room > best.room) best = {x, y, room};
+  }
+  return best || g;
+}
+function structSvgWithCharges(d, ph){
+  const marks = d.ionization.groups.filter(g => isCharged(g, ph)).map(g => {
+    const at = besideAtom(d, g);
+    return `<div class="charge-dot ${g.kind === 'acid' ? 'minus' : 'plus'}" style="left:${(at.x / CW * 100).toFixed(2)}%; top:${(at.y / CH * 100).toFixed(2)}%;">${g.kind === 'acid' ? '−' : '+'}</div>`;
+  }).join('');
+  return `<div class="struct-wrap" role="img" aria-label="${structLabel(d)}">${SVGS[d.slug]}${marks}</div>`;
+}
+
+// The structure area for these three types, before and after the answer shows.
+function newTypeStructHtml(q, revealed){
+  if(q.type === 'contains') return containsGridHtml(q, revealed);
+  if(q.type === 'ionize') return revealed ? structSvgWithCharges(q.drug, q.ph) : structSvgWithBox(q.drug, null);
+  return `<div class="struct-wrap" role="img" aria-label="${structLabel(q.drug)}">${svgWithMarkedAtom(q.drug, q.atom)}</div>`;
+}
+// The picture for the Word files. Four drawings are tiled into one picture.
+function newTypeExportSvg(q){
+  if(q.type === 'hbrole') return svgWithMarkedAtom(q.drug, q.atom);
+  if(q.type === 'ionize') return SVGS[q.drug.slug];
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${CW * 2}px" height="${CH * 2}px" viewBox="0 0 ${CW * 2} ${CH * 2}">` +
+    q.options.map((slug, i) => {
+      const x = (i % 2) * CW, y = Math.floor(i / 2) * CH;
+      return SVGS[slug].replace(/<svg/, `<svg x="${x}" y="${y}"`) +
+        `<text x="${x + 6}" y="${y + 14}" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#1E3338">${'ABCD'[i]}. ${xmlEscape(DRUG_BY_SLUG[slug].name)}</text>`;
+    }).join('') + `</svg>`;
+}
+function newTypeOptionText(type, o){
+  return type === 'contains' ? DRUG_BY_SLUG[o].name : type === 'hbrole' ? HB_ROLES[o] : ION_FORMS[o];
+}
+function newTypeAnswerText(q){
+  if(q.type === 'contains') return containsSummary(q);
+  if(q.type === 'hbrole') return HB_ROLES[q.correct];
+  return `${ION_FORMS[q.correct]} at pH ${q.ph} (${pkaLine(q.drug)})`;
+}
+function answerLetters(q){
+  return joinNames(q.type === 'contains' ? q.options.map((o, i) => q.answers.includes(o) ? 'ABCD'[i] : '').filter(Boolean) : ['ABCD'[q.options.indexOf(q.correct)]]);
+}
+function newTypeStem(q){
+  if(q.type === 'contains') return `Which of these drugs contain${q.multi ? '' : 's'} ${groupPhrase(q.groupLabel)}?${q.multi ? ' Select all that apply.' : ''}`;
+  if(q.type === 'hbrole') return 'Is the highlighted atom a hydrogen bond donor, an acceptor, both, or neither?';
+  return `At ${PH_NAMES[q.ph]}, which form of this drug is most common?`;
+}
+function newTypeNote(q){
+  if(q.type === 'hbrole') return HB_ROLE_NOTE;
+  if(q.type === 'ionize') return `${pkaLine(q.drug)}. Use the structure to decide whether ${q.drug.ionization.groups.length === 1 ? 'it belongs' : 'each one belongs'} to an acid or a base.`;
+  return '';
+}
+function newTypeExplanation(q, chosen, isRight, seeAllLinkFor){
+  if(q.type === 'hbrole') return [HB_KINDS[q.atom.kind]];
+  if(q.type === 'ionize') return [q.drug.ionization.groups.map(g => ionSentence(g, q.ph)).join('<br>') + (q.correct === 'neutral' ? '' : '<br>The structure is drawn uncharged; the marks show where each charge sits.'),
+    'Acids are charged above their pKa, and bases are charged below theirs. (For a base, the pKa listed is that of its protonated form.) The uncharged form crosses membranes more easily; the charged form dissolves better in water.'];
+  const parts = [groupFacts(q.groupLabel)];
+  (chosen || []).filter(o => !q.answers.includes(o)).forEach(o => {
+    const d = DRUG_BY_SLUG[o], alike = confusablesFor(q.groupLabel).filter(l => hasClear(d, l));
+    parts.push(`<b>${escHtml(d.name)}</b> does not have ${escHtml(groupPhrase(q.groupLabel))}.` + (alike.length ? ` It does have ${escHtml(joinNames(alike.slice(0, 2).map(groupPhrase)))}` + '.' : ''));
+  });
+  parts.push(seeAllLinkFor(q.groupLabel));
+  return parts;
+}
+// Rebuilds a saved question from today's data; null when its answer has changed.
+function newTypeFromBank(b){
+  const d = DRUGS.find(x => x.name === b.name);
+  if(!d) return null;
+  if(b.type === 'quiz-ionize') return d.ionization && d.ionization.forms[b.ph] === b.answer ? buildIonize(d, b.ph) : null;
+  if(b.type === 'quiz-hbrole'){
+    const atom = d.hbRoles.find(a => a[0] === b.x && a[1] === b.y && a[2] === b.answer);
+    return atom ? buildHbRole(d, atom) : null;
+  }
+  const stillRight = b.options.every(o => DRUG_BY_SLUG[o] && (b.answers.includes(o) ? hasClear : clearlyLacks)(DRUG_BY_SLUG[o], b.label));
+  return stillRight ? {type:'contains', drug:d, correct:d.slug, answers:b.answers, multi:b.multi, options:b.options, groupLabel:b.label, highlightLabel:null} : null;
+}
+function isNewBankType(b){ return NEW_TYPES.includes(String(b.type).replace('quiz-', '')); }
+
+// "Select all that apply": choices switch on and off until "Check my answer".
+function attachSelectAllHandler(){
+  const q = currentQuiz, box = document.getElementById('quiz-options');
+  const buttons = [...box.querySelectorAll('.opt-btn')], check = document.getElementById('multi-check');
+  // tapping a drawing is the same as tapping its button, and both show the pick
+  const figures = [...document.querySelectorAll('#quiz-struct figure')];
+  figures.forEach((f, i) => { f.style.cursor = 'pointer'; f.addEventListener('click', () => buttons[i].click()); });
+  const picked = () => buttons.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.opt);
+  buttons.forEach(b => {
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+      figures[buttons.indexOf(b)].classList.toggle('picked', b.getAttribute('aria-pressed') === 'true');
+      check.disabled = !picked().length;
+    });
+  });
+  check.addEventListener('click', () => {
+    if(q.answered) return;
+    const chosen = picked();
+    const isRight = chosen.length === q.answers.length && chosen.every(o => q.answers.includes(o));
+    buttons.forEach(b => {
+      b.disabled = true;
+      if(q.answers.includes(b.dataset.opt)) b.classList.add('correct');
+      else if(chosen.includes(b.dataset.opt)) b.classList.add('wrong');
+    });
+    check.disabled = true;
+    if(takingQuizSet) quizSetResults.push({category: categoryForQuestion(q), correct: isRight});
+    q.answered = true;
+    recordAnswer(q, isRight);
+    document.getElementById('quiz-struct').innerHTML = newTypeStructHtml(q, true);
+    const missed = q.answers.filter(o => !chosen.includes(o)).map(o => DRUG_BY_SLUG[o].name);
+    document.getElementById('quiz-feedback').textContent = `${isRight ? 'Correct' : 'Not quite'} — ${containsSummary(q)} (highlighted above).${missed.length ? ` You missed ${joinNames(missed)}.` : ''}`;
+    showExplanation(q, chosen, isRight);
+    document.getElementById('quiz-add-bank').disabled = false;
+  });
+}
+
 function buildCandidatePool(kind){
+  if(kind === 'contains'){
+    // about a third are "select all that apply", as on many exams
+    return DRUGS.filter(smallEnough).flatMap(d => d.matches.filter(m => m.clear)
+      .map(m => ({kind:'contains', d, m, property: Math.random() < 1/3 ? 'all' : null})));
+  }
+  if(kind === 'hbrole'){
+    // one question per role a drug has. Nearly every drug has a plain acceptor,
+    // so drugs with nothing else to tell apart are left out.
+    return DRUGS.flatMap(d => {
+      const roles = [...new Set(d.hbRoles.map(a => a[2]))];
+      return roles.length < 2 ? [] : roles.map(property => ({kind:'hbrole', d, property}));
+    });
+  }
+  if(kind === 'ionize'){
+    return DRUGS.filter(d => d.ionization).flatMap(d => Object.keys(d.ionization.forms).map(property => ({kind:'ionize', d, property})));
+  }
   if(kind === 'acidbase'){
     return DRUGS.flatMap(d => d.matches.filter(abAskable).map(m => ({kind:'acidbase', d, m})));
   }
@@ -1660,6 +1915,9 @@ function questionFromRecipe(recipe){
   return q;
 }
 function buildQuestion(recipe){
+  if(recipe.kind === 'contains') return buildContains(recipe);
+  if(recipe.kind === 'hbrole') return buildHbRole(recipe.d, shuffle(recipe.d.hbRoles.filter(a => a[2] === recipe.property))[0]);
+  if(recipe.kind === 'ionize') return buildIonize(recipe.d, recipe.property);
   if(recipe.kind === 'identify'){
     const distractors = shuffle(safeDistractorsFor(recipe.d, recipe.m.label)).slice(0,3);
     const options = shuffle([recipe.m.label, ...distractors]);
@@ -1765,6 +2023,7 @@ function bankAcidBase(b){
 // A saved question whose group is no longer listed on that drug (or can't be
 // asked fairly any more). It stays in the bank, marked, but is left out of exports.
 function bankOutdated(b){
+  if(isNewBankType(b)) return !newTypeFromBank(b);
   const d = DRUGS.find(x => x.name === b.name), label = b.type === 'quiz-locate' ? b.answer : b.label;
   return !!(d && label && (!d.matches.some(m => m.label === label) || (b.type === 'quiz-locate' && !locatable(d, label))));
 }
@@ -1885,6 +2144,10 @@ function stemDrug(d){
 // the question as shown on screen, in Quiz me and in Class mode
 function stemHtmlFor(q){
   const {type, drug, correct} = q;
+  if(NEW_TYPES.includes(type)){
+    const note = newTypeNote(q);
+    return (type === 'contains' ? '' : stemDrug(drug)) + `<span class="stem-q">${escHtml(newTypeStem(q))}</span>` + (note ? `<span class="stem-note">${escHtml(note)}</span>` : '');
+  }
   if(type==='identify'){
     return stemDrug(drug) + `<span class="stem-q">Which group is highlighted?</span>`;
   }
@@ -1938,6 +2201,8 @@ function renderQuiz(){
   if(currentQuiz.isRetry) stem.innerHTML = `<span class="retry-tag">A question you missed earlier</span>` + stem.innerHTML;
   document.getElementById('quiz-struct').innerHTML = (type==='stereo' || type==='stereotap' || type==='isomers')
     ? structSvgWithStereoDots(drug, false)
+    : NEW_TYPES.includes(type)
+    ? newTypeStructHtml(currentQuiz, false)
     : type==='basicn'
     ? structSvgWithLetterDots(drug, currentQuiz.letterData, null)
     : type==='locate'
@@ -1945,7 +2210,7 @@ function renderQuiz(){
     : structSvgWithBox(drug, currentQuiz.highlightLabel);
   const optBox = document.getElementById('quiz-options');
   const letters = ["A","B","C","D"];
-  const displayText = (o) => type==='acidbase' ? abDisplayLabel(o) : type==='ro5' ? RO5_CRITERIA[o] : o;
+  const displayText = (o) => type==='acidbase' ? abDisplayLabel(o) : type==='ro5' ? RO5_CRITERIA[o] : NEW_TYPES.includes(type) ? newTypeOptionText(type, o) : o;
   if(type==='locate'){
     optBox.innerHTML = '<div class="locate-hint">Tap or click directly on the structure above.</div>';
     document.getElementById('quiz-feedback').textContent = "";
@@ -1966,6 +2231,11 @@ function renderQuiz(){
     : options.map((o,i)=>`<button class="opt-btn" data-opt="${escAttr(o)}"><span class="letter">${letters[i]}</span>${escHtml(displayText(o))}</button>`).join("");
   document.getElementById('quiz-feedback').textContent = "";
   document.getElementById('quiz-add-bank').disabled = true;
+  if(currentQuiz.multi){
+    optBox.insertAdjacentHTML('beforeend', '<div class="tap-tools"><button class="btn" id="multi-check" disabled>Check my answer</button></div>');
+    attachSelectAllHandler();
+    return;
+  }
   optBox.querySelectorAll('.opt-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       optBox.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
@@ -1982,6 +2252,13 @@ function renderQuiz(){
       currentQuiz.answered = true;
       recordAnswer(currentQuiz, isRight);
       let feedback = "";
+      if(NEW_TYPES.includes(type)){
+        document.getElementById('quiz-struct').innerHTML = newTypeStructHtml(currentQuiz, true);
+        const answer = type==='contains' ? `${containsSummary(currentQuiz)} (highlighted above)`
+          : type==='hbrole' ? `the highlighted atom is ${{donor:'a donor only', acceptor:'an acceptor only', both:'both a donor and an acceptor', neither:'neither a donor nor an acceptor'}[correct]}`
+          : `at pH ${currentQuiz.ph}, ${drug.name} is mostly ${{cation:'positively charged', anion:'negatively charged', zwitterion:'a zwitterion, with both a + and a − charge', neutral:'uncharged'}[correct]}`;
+        feedback = `${isRight ? 'Correct' : 'Not quite'} — ${answer}.`;
+      }
       if(type==='identify'){
         feedback = isRight
           ? `Yes, that’s right: ${correct}.`
@@ -2056,6 +2333,10 @@ function categoryWordFor(label){
   return (catIndex[label] && catIndex[label].category === 'Functional group') ? 'functional group' : 'heterocycle';
 }
 function stemTextFor(q){
+  if(NEW_TYPES.includes(q.type)){
+    const note = newTypeNote(q);
+    return (q.type === 'contains' ? '' : `${q.drug.name} (${q.drug.brand}) — `) + newTypeStem(q) + (note ? ` ${note}` : '');
+  }
   if(q.type === 'identify'){
     return `${q.drug.name} is used as ${q.drug.class.split(" (")[0].toLowerCase()}. Identify the highlighted ${categoryWordFor(q.correct)}.`;
   }
@@ -2089,12 +2370,14 @@ function stemTextFor(q){
   }
 }
 function optionTextsFor(q){
+  if(NEW_TYPES.includes(q.type)) return q.options.map(o => newTypeOptionText(q.type, o));
   if(q.type === 'acidbase') return q.options.map(abDisplayLabel);
   if(q.type === 'ro5') return q.options.map(k => RO5_CRITERIA[k]);
   if(q.type === 'basicn') return q.options.map(o => `Nitrogen ${o}`);
   return q.options;
 }
 function answerLineFor(q, n){
+  if(NEW_TYPES.includes(q.type)) return `${n}. ${answerLetters(q)} — ${newTypeAnswerText(q)}`;
   const letters = ['A','B','C','D'];
   if(q.type === 'locate'){
     return `${n}. ${q.correct || q.answerText} (free-response — no lettered choice for this question type)`;
@@ -2178,11 +2461,11 @@ function generateQuizSet(n){
   for(let i = 0; i < n; i++) chosen.push(shuffled[i % shuffled.length]);
   quizSet = chosen.map(questionFromRecipe);
 
-  const tapCount = quizSet.filter(q => !hasChoices(q)).length;
+  const tapCount = quizSet.filter(q => !hasChoices(q)).length; // tap-the-structure and select-all questions
   const repeatNote = shuffled.length < n ? ` (only ${shuffled.length} unique questions available for this filter — some repeats included)` : '';
-  statusEl.textContent = `${n}-question set ready${repeatNote}. ${tapCount < n ? 'Take it in the browser, export it to Word, or present it in class.' : 'Take it in the browser, or export it to Word.'}${tapCount === n ? ' None of these can be presented in class, because tap-the-structure questions have no A–D choices.' : tapCount ? ` Class mode skips ${tapCount} tap-the-structure question${tapCount === 1 ? '' : 's'}, which ${tapCount === 1 ? 'has' : 'have'} no A–D choices.` : ''}`;
+  statusEl.textContent = `${n}-question set ready${repeatNote}. ${tapCount < n ? 'Take it in the browser, export it to Word, or present it in class.' : 'Take it in the browser, or export it to Word.'}${tapCount === n ? ' None of these can be presented in class, because tap-the-structure and select-all questions have no single A–D answer to vote on.' : tapCount ? ` Class mode skips ${tapCount} tap-the-structure or select-all question${tapCount === 1 ? '' : 's'}, which ${tapCount === 1 ? 'has' : 'have'} no single A–D answer to vote on.` : ''}`;
   listEl.classList.add('show');
-  listEl.innerHTML = quizSet.map((q,i) => `<div>${i+1}. ${escHtml(q.drug.name)} — ${escHtml(categoryForQuestion(q))}</div>`).join('');
+  listEl.innerHTML = quizSet.map((q,i) => `<div>${i+1}. ${escHtml(q.type === 'contains' ? q.groupLabel : q.drug.name)} — ${escHtml(categoryForQuestion(q))}</div>`).join('');
   document.getElementById('quiz-set-export').disabled = false;
   document.getElementById('quiz-set-take').disabled = false;
   document.getElementById('quiz-set-present').disabled = !quizSet.some(hasChoices);
@@ -2284,14 +2567,16 @@ document.getElementById('quiz-set-export').addEventListener('click', async () =>
     for(let i = 0; i < quizSet.length; i++){
       statusEl.textContent = `Rendering structure ${i+1} of ${quizSet.length}…`;
       const q = quizSet[i];
-      const svgStr = q.type === 'basicn'
+      const svgStr = NEW_TYPES.includes(q.type)
+        ? newTypeExportSvg(q)
+        : q.type === 'basicn'
         ? svgWithBakedLetterDots(q.drug, q.letterData)
         : q.highlightLabel
         ? highlighted(q.drug, q.highlightLabel)
         : SVGS[q.drug.slug];
-      const pngBytes = await svgToPngBytes(svgStr);
+      const pngBytes = await svgToPngBytes(svgStr, q.type === 'contains' ? 6 : 3);
       imageFiles.push({name:`word/media/image${i+1}.png`, data:pngBytes});
-      questions.push({stem: stemTextFor(q), options: optionTextsFor(q), imageRelId: i+1});
+      questions.push({stem: stemTextFor(q), options: optionTextsFor(q), imageRelId: i+1, big: q.type === 'contains'});
       answerLines.push(answerLineFor(q, i+1));
     }
     statusEl.textContent = 'Assembling document…';
@@ -2342,6 +2627,11 @@ document.getElementById('quiz-add-bank').addEventListener('click', ()=>{
     bank.push({type:'quiz-degree', name:drug.name, brand:drug.brand, cls:drug.class, label:currentQuiz.groupLabel, answer:correct, options, pka:currentQuiz.pka, formula:drug.formula, mw:drug.mw, smiles:drug.smiles});
   } else if(type==='basicn'){
     bank.push({type:'quiz-basicn', name:drug.name, brand:drug.brand, cls:drug.class, answer:correct, options, letterData:currentQuiz.letterData, formula:drug.formula, mw:drug.mw, smiles:drug.smiles});
+  } else if(NEW_TYPES.includes(type)){
+    const extra = type==='contains' ? {label:currentQuiz.groupLabel, answers:currentQuiz.answers, options, multi:currentQuiz.multi}
+      : type==='hbrole' ? {answer:correct, x:currentQuiz.atom.x, y:currentQuiz.atom.y}
+      : {answer:correct, ph:currentQuiz.ph};
+    bank.push({type:'quiz-' + type, name:drug.name, brand:drug.brand, cls:drug.class, formula:drug.formula, mw:drug.mw, smiles:drug.smiles, ...extra});
   } else if(type==='locate'){
     bank.push({type:'quiz-locate', name:drug.name, brand:drug.brand, cls:drug.class, answer:correct, boxes:currentQuiz.boxes, formula:drug.formula, mw:drug.mw, smiles:drug.smiles});
   }
@@ -2375,11 +2665,14 @@ function renderBankPanel(){
       else if(b.type==='quiz-ro5') sub = RO5_CRITERIA[b.answer];
       else if(b.type==='quiz-degree') sub = `${b.label} — ${b.answer}`;
       else if(b.type==='quiz-basicn') sub = `most basic: N${b.answer}`;
+      else if(b.type==='quiz-contains') sub = `contains ${groupPhrase(b.label)}${b.multi ? ' (select all)' : ''}`;
+      else if(b.type==='quiz-hbrole') sub = `marked atom: ${HB_ROLES[b.answer].toLowerCase()}`;
+      else if(b.type==='quiz-ionize') sub = `at pH ${b.ph}: ${ION_FORMS[b.answer].toLowerCase()}`;
       else if(b.type==='quiz-locate') sub = `click: ${b.answer}`;
       else sub = b.label;
-      const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-stereotap' ? '· Tap stereo' : b.type==='quiz-isomers' ? '· Isomers' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : '';
+      const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-stereotap' ? '· Tap stereo' : b.type==='quiz-isomers' ? '· Isomers' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : b.type==='quiz-contains' ? '· Which drug' : b.type==='quiz-hbrole' ? '· Donor/acceptor' : b.type==='quiz-ionize' ? '· Ionization' : '';
       return `<div class="bank-row">
-      <div class="info"><b>${escHtml(b.name)}</b> — ${escHtml(sub)}<br><span>${escHtml(b.brand)} · ${escHtml(b.cls)} ${tag}</span>${bankOutdated(b) ? '<br><span><b>Out of date:</b> this group’s label was corrected after you saved the question, so it is left out of exports. You can remove it.</span>' : ''}</div>
+      <div class="info"><b>${escHtml(b.name)}</b> — ${escHtml(sub)}<br><span>${escHtml(b.brand)} · ${escHtml(b.cls)} ${tag}</span>${bankOutdated(b) ? '<br><span><b>Out of date:</b> the answer to this question was corrected after you saved it, so it is left out of exports. You can remove it.</span>' : ''}</div>
       <button class="rm" data-i="${i}">Remove</button>
     </div>`;
     }).join("");
@@ -2394,9 +2687,9 @@ function renderBankPanel(){
   document.getElementById('clear-bank').disabled = !bank.length;
   const ready = bankClassQuestions().length, skipped = bank.length - ready;
   document.getElementById('bank-present').disabled = !ready;
-  document.getElementById('bank-present-note').textContent = !bank.length ? '' : !ready ? 'None of these can be presented in class: they have no A–D choices, or are out of date.' :
+  document.getElementById('bank-present-note').textContent = !bank.length ? '' : !ready ? 'None of these can be presented in class: they have no single A–D answer to vote on, or are out of date.' :
     `Present in class shows ${ready} question${ready === 1 ? '' : 's'} on a projector, one at a time, with the answer hidden until you reveal it.` +
-    (skipped ? ` ${skipped} saved item${skipped === 1 ? ' is' : 's are'} skipped (no A–D choices, or out of date).` : '');
+    (skipped ? ` ${skipped} saved item${skipped === 1 ? ' is' : 's are'} skipped (no single A–D answer to vote on, or out of date).` : '');
   ['copy-export','download-export'].forEach(id => { document.getElementById(id).disabled = !usable; });
 }
 
@@ -2415,6 +2708,10 @@ function distractorsFor(label, count, drug, order = shuffle){
 // correctIdx, answerText, highlightLabel} shape for docx export
 function bankEntryToQuizData(b){
   const drug = DRUGS.find(d => d.name === b.name);
+  if(isNewBankType(b)){
+    const q = newTypeFromBank(b);
+    return {drug, type:q.type, stem:stemTextFor(q), options:optionTextsFor(q), letters:answerLetters(q), answerText:newTypeAnswerText(q), svg:newTypeExportSvg(q)};
+  }
   if(b.type === 'browse' || b.type === 'quiz'){
     let options = b.options;
     if(!options){
@@ -2478,7 +2775,10 @@ function bankEntryToQuizData(b){
 function buildExportText(){
   return bank.filter(b => !bankOutdated(b)).map((b,i)=>{
     let s = `${i+1}. ${b.name} (${b.brand}) — ${b.cls}\n   Formula: ${b.formula}   MW: ${b.mw}   SMILES: ${b.smiles}`;
-    if(b.type==='quiz-acidbase'){
+    if(isNewBankType(b)){
+      const q = newTypeFromBank(b);
+      s = `${i+1}. ${stemTextFor(q)}\n   Answer choices: ${optionTextsFor(q).join(' / ')}${b.type === 'quiz-hbrole' ? `\n   Highlighted atom: ${HB_KIND_NAMES[q.atom.kind]}` : ''}\n   Answer: ${newTypeAnswerText(q)}`;
+    } else if(b.type==='quiz-acidbase'){
       s += `\n   Highlighted group: ${b.label}\n   Question: ${abAskable(bankAcidBase(b)) ? 'Is the highlighted group acidic, basic, or neutral?' : 'Describe the acid/base character of the highlighted group.'}\n   Answer: ${abDisplayLabel(bankAcidBase(b).acidBase)} (${bankAcidBase(b).pka})`;
     } else if(b.type==='quiz-hbond'){
       s += `\n   Question: How many ${b.property} does this molecule have?\n   Answer choices: ${b.options.join(" / ")}\n   Correct answer: ${b.answer}`;
@@ -2522,13 +2822,13 @@ async function exportBankToDocx(){
       btn.textContent = `Rendering ${i+1} of ${items.length}…`;
       const b = items[i];
       const qd = bankEntryToQuizData(b);
-      const svgStr = qd.type === 'basicn'
+      const svgStr = qd.svg ? qd.svg : qd.type === 'basicn'
         ? svgWithBakedLetterDots(qd.drug, qd.letterData)
         : qd.highlightLabel ? highlighted(qd.drug, qd.highlightLabel) : SVGS[qd.drug.slug];
-      const pngBytes = await svgToPngBytes(svgStr);
+      const pngBytes = await svgToPngBytes(svgStr, qd.type === 'contains' ? 6 : 3);
       imageFiles.push({name:`word/media/image${i+1}.png`, data:pngBytes});
-      questions.push({stem: qd.stem, options: qd.options, imageRelId: i+1});
-      answerLines.push(qd.correctIdx >= 0
+      questions.push({stem: qd.stem, options: qd.options, imageRelId: i+1, big: qd.type === 'contains'});
+      answerLines.push(qd.letters ? `${i+1}. ${qd.letters} — ${qd.answerText}` : qd.correctIdx >= 0
         ? `${i+1}. ${letters[qd.correctIdx]} — ${qd.answerText}`
         : `${i+1}. ${qd.answerText} (free-response — no lettered choice for this question type)`);
     }
@@ -2579,6 +2879,7 @@ const QUIZ_CAT_NAMES = {
   acidbase:'Acid / Base', hbond:'H-Bond Count', stereo:'Stereocenters', ro5:'Rule of 5',
   degree:'Degree of Substitution', basicn:'Most Basic Nitrogen', locate:'Click the Group',
   stereotap:'Tap the Stereocenters', isomers:'Stereoisomer Count',
+  contains:'Which Drug Contains…?', hbrole:'Donor or Acceptor?', ionize:'Ionization at a pH',
   stereopairs:'Same or different?',
 };
 function mistakeKey(r){ return [r.kind, r.d.slug, r.m ? r.m.label : (r.property || '')].join('|'); }
@@ -2617,6 +2918,12 @@ function recipeFromMistake(mk){
     if(mk.kind === 'identify' && safeDistractorsFor(d, m.label).length < 3) return null;
     return {kind:mk.kind, d, m};
   }
+  if(mk.kind === 'contains'){
+    const m = d.matches.find(x => x.label === mk.g && x.clear);
+    return m && smallEnough(d) ? {kind:'contains', d, m, property:mk.p} : null;
+  }
+  if(mk.kind === 'hbrole') return d.hbRoles.some(a => a[2] === mk.p) ? {kind:'hbrole', d, property:mk.p} : null;
+  if(mk.kind === 'ionize') return d.ionization && d.ionization.forms[mk.p] ? {kind:'ionize', d, property:mk.p} : null;
   if(mk.kind === 'hbond') return {kind:'hbond', d, property:mk.p};
   if(mk.kind === 'basicn' && !d.basicNOptions) return null;
   if(mk.kind === 'stereotap' && !stereoTapEligible(d)) return null;
@@ -2696,7 +3003,7 @@ function startFocusPractice(labels){
   focusLabels = new Set(labels);
   if(!usualCategories) usualCategories = new Set(selectedCategories);
   practiceType = null;
-  selectedCategories = new Set(['Heterocycle','Functional group','acidbase','degree','locate']);
+  selectedCategories = new Set(['Heterocycle','Functional group','acidbase','degree','locate','contains']);
   syncCategoryButtons();
   updatePracticeBanner();
   newQuizQuestion();
@@ -2812,7 +3119,9 @@ function groupFacts(label, d){
 function explanationParts(q, chosen, isRight, withLinks = true){
   const seeAllLinkFor = label => withLinks ? seeAllLink(label) : '';
   const parts = [];
-  if(q.type === 'identify'){
+  if(NEW_TYPES.includes(q.type)){
+    parts.push(...newTypeExplanation(q, q.type === 'contains' && typeof chosen === 'string' ? [chosen] : chosen, isRight, seeAllLinkFor));
+  } else if(q.type === 'identify'){
     parts.push(groupFacts(q.correct, q.drug));
     if(!isRight && chosen && catIndex[chosen]){
       parts.push(`You chose <b>${escHtml(chosen)}</b>, which is a different group. Compare the two: ${seeAllLinkFor(q.correct)} · ${seeAllLinkFor(chosen)}`);
@@ -3062,7 +3371,7 @@ function renderProgress(){
   // weakest groups
   const weak = weakGroups().slice(0, 8);
   html += `<div class="dash-card"><h2>Groups to work on next</h2>
-    <p class="hint">Heterocycles and functional groups where your mastery is below 80% (needs at least 3 answers about a group). Covers the Identify, Click the Group, Acid/Base, and Degree questions.</p>`;
+    <p class="hint">Heterocycles and functional groups where your mastery is below 80% (needs at least 3 answers about a group). Covers the Identify, Click the Group, Which Drug Contains, Acid/Base, and Degree questions.</p>`;
   if(weak.length){
     html += weak.map(w => masteryRow(w.label, w, `<button class="link-btn" data-focus="${escAttr(w.label)}">Practice</button>`, 3)).join('');
     html += `<div class="dash-actions"><button class="btn" data-action="focus-weak">Practice all ${weak.length} of these</button>
@@ -3103,7 +3412,7 @@ function renderProgress(){
     html += recent.map(mk => {
       const d = DRUG_BY_SLUG[mk.s];
       const cat = mk.kind === 'identify' && catIndex[mk.g] ? catIndex[mk.g].category : mk.kind;
-      return `<div class="mistake-row"><div>${escHtml(d ? d.name : mk.s)}${mk.g ? ` <span>· ${escHtml(mk.g)}</span>` : ''}</div><span>${escHtml(QUIZ_CAT_NAMES[cat] || cat)}</span></div>`;
+      return `<div class="mistake-row"><div>${mk.kind === 'contains' ? 'Which drug contains this?' : escHtml(d ? d.name : mk.s)}${mk.g ? ` <span>· ${escHtml(mk.g)}</span>` : ''}</div><span>${escHtml(QUIZ_CAT_NAMES[cat] || cat)}</span></div>`;
     }).join('');
     html += `<div class="dash-actions"><button class="btn" data-action="review">Review all ${progress.mistakes.length}</button></div>`;
   } else {
@@ -3203,8 +3512,9 @@ let classRevealed = new Set(); // positions of the questions already revealed
 let classReturnFocus = null;
 
 function classOpen(){ return document.getElementById('class-mode').classList.contains('show'); }
-// the tap-the-structure questions have no A-D choices to vote on
-function hasChoices(q){ return q.options.length > 0; }
+// Tap-the-structure questions have no A-D choices to vote on, and "select all that
+// apply" needs more than one vote per student, which the class poll doesn't take.
+function hasChoices(q){ return q.options.length > 0 && !q.multi; }
 
 // The same scrambled order every time for the same question, so the letters an
 // instructor writes down while preparing still match in class.
@@ -3226,6 +3536,7 @@ function steadyIdentifyOptions(d, label){
 function bankToClassQuestion(b){
   const d = DRUGS.find(x => x.name === b.name);
   if(!d || bankOutdated(b)) return null;
+  if(isNewBankType(b)) return b.multi ? null : newTypeFromBank(b);
   const m = b.label ? d.matches.find(x => x.label === b.label) : null;
   const numeric = (type, now, extra) => String(now) === String(b.answer) && b.options.map(String).includes(String(now))
     ? {type, drug:d, correct:String(now), options:b.options.map(String), highlightLabel:null, ...extra} : null;
@@ -3270,10 +3581,11 @@ function bankToClassQuestion(b){
 }
 
 function classOptionText(q, o){
-  return q.type === 'acidbase' ? abDisplayLabel(o) : q.type === 'ro5' ? RO5_CRITERIA[o] : q.type === 'basicn' ? `Nitrogen ${o}` : o;
+  return q.type === 'acidbase' ? abDisplayLabel(o) : q.type === 'ro5' ? RO5_CRITERIA[o] : q.type === 'basicn' ? `Nitrogen ${o}` : NEW_TYPES.includes(q.type) ? newTypeOptionText(q.type, o) : o;
 }
 function classStructHtml(q, revealed){
-  const html = q.type === 'basicn' ? structSvgWithLetterDots(q.drug, q.letterData, revealed ? q.correct : null)
+  const html = NEW_TYPES.includes(q.type) ? newTypeStructHtml(q, revealed)
+    : q.type === 'basicn' ? structSvgWithLetterDots(q.drug, q.letterData, revealed ? q.correct : null)
     : revealed && q.type === 'hbond' ? structSvgWithHBondDots(q.drug, true, q.property)
     : revealed && q.type === 'stereo' ? structSvgWithStereoDots(q.drug, true)
     : revealed && q.type === 'isomers' ? structSvgWithIsomerMarks(q.drug)
@@ -3392,6 +3704,12 @@ document.addEventListener('keydown', (e)=>{
       if(btn && !btn.disabled){ e.preventDefault(); btn.click(); }
     } else if(k === 'g'){
       document.getElementById('quiz-guess').click();
+    } else if(k === 'enter' && currentQuiz && currentQuiz.multi && !currentQuiz.answered && !document.getElementById('multi-check').disabled
+              && (!cardButton || e.target.matches('.opt-btn, #quiz-next'))){
+      // Enter checks the picks, even right after clicking a choice or "New question"
+      // with the mouse. Space still switches a focused choice on and off.
+      e.preventDefault();
+      document.getElementById('multi-check').click();
     } else if(k === 'enter' && !cardButton && (!currentQuiz || currentQuiz.answered)){
       e.preventDefault();
       document.getElementById('quiz-next').click();

@@ -435,6 +435,8 @@ NOT_THIS_GROUP = {
 GROUP_EXCEPTIONS = {
     ("Levothyroxine", "Phenol"):
         ('acidic', "pKa ~6.7: much more acidic than a simple phenol (~10), because the two iodines next to the OH pull electron density away and help stabilize the negative charge"),
+    ("Warfarin", "Phenol"):
+        ('acidic', "pKa ~5: much more acidic than a simple phenol (~10), because this OH is really an enol next to a C=O (a 4-hydroxycoumarin), which spreads out the negative charge"),
     **{(drug, "Phenol"):
         ('acidic', "more acidic than a simple phenol (~10): the phenol and the ketone and enol next to it act together as one acid (pKa ~7-8), which spreads out the negative charge")
        for drug in ("Doxycycline", "Sarecycline")},
@@ -950,6 +952,322 @@ QUINAZOLINE = next(q for label, _, q, _, _ in compiled if label == "Quinazoline"
 # Any purine, including ones with C=O groups in the ring (caffeine, acyclovir).
 PURINE = Chem.MolFromSmarts('[#6]1~[#7]~[#6]~[#7]~[#6]2~[#6]~1~[#7]~[#6]~[#7]~2')
 
+# ---------------------------------------------------------------------------
+# "Which of these drugs contains a ...?" (contains_check)
+#
+# The right answer must clearly have the group, and every wrong answer must
+# clearly NOT have it. A tag alone isn't enough for either: indole also matches
+# the pyrrole pattern, and nifedipine's dihydropyridine is not tagged pyridine,
+# though a student could fairly call it one. So:
+#   clear    the drug's copy of the group is a plain, textbook one (it can be the right answer)
+#   maybe    not tagged, but it has something that could be mistaken for the group
+#            (it is never offered as a wrong answer)
+# ---------------------------------------------------------------------------
+DEGREE_LABELS = ("Primary amine", "Secondary amine", "Tertiary amine", "Primary alcohol", "Secondary alcohol", "Tertiary alcohol")
+SATURATED_RINGS = SATURATED_N_RINGS + ("Aziridine", "Tetrahydrofuran", "Oxetane", "Oxirane/Epoxide", "Tetrahydrothiophene")
+# Deliberately broad patterns: anything a student might take for the group.
+LOOKALIKES = {label: Chem.MolFromSmarts(smarts) for label, smarts in {
+    "Carboxylic acid": "[#6](=O)[OH,O-]",
+    "Ester": "[$([#6](=[O,S])~[#8]~*),$([#6](=O)~[#16]~[#6]),$([S,P](=O)[OX2][#6]),$([#6]-[#8]-[#7+](=O)[O-])]",
+    "Thioester": "[#6](=[O,S])~[#16]",
+    "Amide": "[#6]~[#6](=[O,S])~[#7]",
+    "Carbamate": "[#7]~[#6](=[O,S])~[#8,#16]",
+    "Urea": "[#7]~[#6](=[O,S])~[#7]",
+    "Imide": "[#6](=[O,S])~[#7]~[#6]=[O,S]",
+    "Sulfonamide": "[#16](=O)~[#7]",
+    "Acyl sulfonamide": "[#6](=O)~[#7]~[#16]=O",
+    "Sulfonylurea": "[#16](=O)~[#7]~[#6]=[O,S]",
+    "Guanidine": "[#7]~[#6](~[#7])~[#7]",
+    "Amidine": "[#7]~[#6]~[#7]",
+    "Nitrile": "[#6]#[#7]",
+    "Nitro group": "[#7+](=O)[O-]",
+    "Hydrazide/hydrazine": "[#7]~[#7]",
+    "Ether": "[$([o]),$([#6][OX2][!#6;!#1]),$(C(=O)([OX2][#6])[OX2][#6])]",
+    "Phenol": "[$([#6]=,:[#6][OX2H]),$(c~[#8-])]",
+    "Alkyl halide": "[#6;A]~[F,Cl,Br,I]",
+    "Aromatic halide": "[$([#6]=,:[#6][F,Cl,Br,I])]",
+    "Ketone": "[#6]~[#6](=O)~[#6]",
+    "Sulfoxide": "[$([#16;!$([#16](=O)=O)]=O),$([#16+][O-])]",
+    "Sulfide": "[$([#16X2]),$([#16]=[#6])]",
+    "Sulfone": "[#6]~[#16](=O)(=O)~[#6]",
+    "Sulfonic acid": "[#16](=O)(=O)[OH,O-]",
+    "Sulfate ester": "[#16](=O)(=O)[#8]",
+    "Quaternary amine": "[#7+;!$([#7+](=O)[O-])]",
+    "Azide": "[#7]~[#7]~[#7]",
+    "N-oxide": "[$([#7]~[#8-]),$([#7][OX2])]",
+}.items()}
+
+def _exo_double(mol, ring):
+    """True if a ring atom has a double bond leading out of the ring (C=O, C=S, C=N...)."""
+    return any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtomIdx(i) not in ring
+               for i in ring for b in mol.GetAtomWithIdx(i).GetBonds())
+
+def _plain_saturated(mol, ring):
+    return (all(mol.GetAtomWithIdx(i).GetHybridization() == Chem.HybridizationType.SP3
+                for i in ring if mol.GetAtomWithIdx(i).GetSymbol() == 'C') and not _exo_double(mol, ring))
+
+def _plain_aromatic(mol, ring):
+    return (all(mol.GetAtomWithIdx(i).GetIsAromatic() and mol.GetAtomWithIdx(i).GetFormalCharge() == 0 for i in ring)
+            and not _exo_double(mol, ring))
+
+def _fused(mol, ring):
+    info, bonds = mol.GetRingInfo(), [b for b in mol.GetBonds() if b.GetBeginAtomIdx() in ring and b.GetEndAtomIdx() in ring]
+    return any(info.NumBondRings(b.GetIdx()) > 1 for b in bonds)
+
+def _skeleton(smiles):
+    """The ring atoms of a textbook ring as a pattern that ignores double bonds and aromaticity."""
+    ring = Chem.MolFromSmiles(smiles)
+    q = Chem.RWMol()
+    index = {a.GetIdx(): q.AddAtom(Chem.AtomFromSmarts(f"[#{a.GetAtomicNum()};R]")) for a in ring.GetAtoms() if a.IsInRing()}
+    for b in ring.GetBonds():
+        if b.IsInRing():
+            q.AddBond(index[b.GetBeginAtomIdx()], index[b.GetEndAtomIdx()], Chem.BondType.SINGLE)
+            q.ReplaceBond(q.GetNumBonds() - 1, Chem.BondFromSmarts("~"))
+    return q.GetMol()
+
+def contains_check(mol, label, cat, matches):
+    """'clear', 'maybe', 'other' (tagged, but not a textbook copy) or 'no' for one group in one drug."""
+    atom = mol.GetAtomWithIdx
+    if cat == "Heterocycle":
+        parent = Chem.MolFromSmiles(PARENT_RINGS[label]) if label in PARENT_RINGS else None
+        rings = parent.GetRingInfo().NumRings() if parent else 0
+        aromatic = parent is not None and all(a.GetIsAromatic() for a in parent.GetAtoms())
+        if matches:
+            def plain(m):
+                if label in SATURATED_RINGS:
+                    return _plain_saturated(mol, m) and not _fused(mol, m)
+                if aromatic and rings == 1:
+                    return _plain_aromatic(mol, m) and not _fused(mol, m)
+                if aromatic:   # a fused pair of rings, such as indole: not part of something bigger, such as carbazole
+                    return _ring_system(mol, m[0]) == set(m) and (label.startswith("Purine") or _plain_aromatic(mol, m))
+                return True    # hydantoin, beta-lactam...: the pattern itself is specific
+            return 'clear' if any(plain(m) for m in matches) else 'other'
+        if parent is None:
+            return 'maybe'
+        for m in mol.GetSubstructMatches(SKELETONS[label]):
+            # a clean aromatic ring can't be mistaken for a saturated one, or the reverse
+            if rings == 1 and ((label in SATURATED_RINGS and _plain_aromatic(mol, m)) or (aromatic and _plain_saturated(mol, m))):
+                continue
+            return 'maybe'
+        # clobazam, clozapine and others are loosely called benzodiazepines
+        if label.startswith("Benzodiazepine") and any(
+                len(r) == 7 and sum(atom(i).GetSymbol() == 'N' for i in r) >= 2 for r in mol.GetRingInfo().AtomRings()):
+            return 'maybe'
+        return 'no'
+    if not matches:
+        return 'maybe' if mol.HasSubstructMatch(LOOKALIKES[label]) else 'no'
+    if label == "Phenol":     # not a hydroxy group on a heterocycle such as pyridine
+        ok = any(any(set(r) >= {m[0]} and all(atom(i).GetSymbol() == 'C' and atom(i).GetIsAromatic() for i in r)
+                     for r in mol.GetRingInfo().AtomRings()) for m in matches)
+    elif label == "Alkyl halide":   # one halogen on an sp3 carbon; a CF3 is a special case students may not count
+        ok = any(atom(m[0]).GetHybridization() == Chem.HybridizationType.SP3 and
+                 sum(n.GetSymbol() in ('F', 'Cl', 'Br', 'I') for n in atom(m[0]).GetNeighbors()) == 1 for m in matches)
+    elif label == "Quaternary amine":   # four single bonds, not a pyridinium
+        ok = any(atom(i).GetDegree() == 4 for m in matches for i in m if atom(i).GetSymbol() == 'N')
+    elif label == "Imide":     # not the C(=O)-N-C(=O) inside an aromatic ring, as in caffeine and fluorouracil
+        ok = any(not atom(i).GetIsAromatic() for m in matches for i in m if atom(i).GetSymbol() == 'N')
+    elif label == "Aromatic halide":   # on a ring drawn as plainly aromatic, unlike fluorouracil's
+        ok = any(set(m) & set(r) and _plain_aromatic(mol, r) for m in matches for r in mol.GetRingInfo().AtomRings())
+    elif label == "Sulfonamide":   # C-SO2-N; aztreonam's N-SO3H has no carbon on the sulfur
+        ok = any(atom(i).GetSymbol() == 'S' and any(n.GetSymbol() == 'C' for n in atom(i).GetNeighbors())
+                 for m in matches for i in m)
+    else:
+        ok = True
+    return 'clear' if ok else 'other'
+
+# Tagged, but not a fair right answer to "Which drug contains...?"
+NOT_CLEAR = {
+    ("Nitrofurantoin", "Hydrazide/hydrazine"), ("Phenylbutazone", "Hydrazide/hydrazine"),   # a hydrazone and a pyrazolidinedione
+    ("Famotidine", "Amidine"),                      # carries an SO2 on the N, so many would call it a sulfonyl amidine
+    ("Lumateperone Tosylate", "Sulfonic acid"),     # in the salt partner, not the drug
+    ("Daprodustat", "Imide"),                       # a barbiturate ring, like phenobarbital's
+    ("Glimepiride", "Imide"),                       # between a lactam C=O and a urea C=O: an acylurea
+    ("Mirdametinib", "Amide"), ("Givinostat", "Amide"),   # hydroxamates, often taught as their own group
+}
+# Not tagged, but too easily argued about to be offered as a wrong answer
+ALSO_MAYBE = {
+    ("Allopurinol", "Purine (xanthine/guanine core)"),    # widely taught as a purine analog
+}
+
+# ---------------------------------------------------------------------------
+# "Donor, acceptor, both or neither?" for one marked atom (hbond_role)
+#
+# Only atoms every textbook would call the same way are used. Left out on
+# purpose: the OH of an acid (this site counts it as a donor only; many books say
+# both), the single-bonded O of an ester, aromatic O and S, thioethers, anilines,
+# guanidines, substituted pyrrole-type N, S, P and F.
+# The atom is judged as drawn, before it gains or loses a proton.
+# ---------------------------------------------------------------------------
+def hbond_role(mol, atom):
+    """(role, kind) for one atom, or None when it isn't clear-cut. `kind` picks the explanation in app_template.html."""
+    i, nbrs, h = atom.GetIdx(), list(atom.GetNeighbors()), atom.GetTotalNumHs()
+    if atom.GetSymbol() == 'O' and atom.GetFormalCharge() == 0 and not atom.GetIsAromatic():
+        if len(nbrs) == 1 and h == 0:
+            x = nbrs[0]
+            if x.GetSymbol() == 'C' and not x.GetIsAromatic():
+                return ('acceptor', 'carbonyl')
+            if x.GetSymbol() == 'S':
+                return ('acceptor', 'sulfonyl')
+        if len(nbrs) == 1 and h == 1:
+            c = nbrs[0]
+            if c.GetSymbol() == 'C' and c.GetHybridization() == Chem.HybridizationType.SP3:
+                return ('both', 'alcohol')
+            if c.GetIsAromatic() and any(c.GetIdx() in r and all(mol.GetAtomWithIdx(k).GetSymbol() == 'C' and mol.GetAtomWithIdx(k).GetIsAromatic() for k in r)
+                                         for r in mol.GetRingInfo().AtomRings()):
+                return ('both', 'phenol')
+        if len(nbrs) == 2 and all(n.GetSymbol() == 'C' for n in nbrs):
+            def plain(c):   # not an ester, enol ether, or O-CHF2/O-CF3 carbon
+                return c.GetIsAromatic() or (c.GetHybridization() == Chem.HybridizationType.SP3 and
+                                             not any(x.GetSymbol() == 'F' for x in c.GetNeighbors()))
+            if all(plain(c) for c in nbrs) and not all(c.GetIsAromatic() for c in nbrs):
+                return ('acceptor', 'ether')
+        return None
+    if atom.GetSymbol() != 'N':
+        return None
+    if atom.GetFormalCharge() > 0:
+        return ('neither', 'quaternary') if len(nbrs) == 4 and h == 0 else None
+    kind, score = classify_nitrogen(mol, i)
+    if kind.startswith('Nitrile') and len(nbrs) == 1:
+        return ('acceptor', 'nitrile')
+    if atom.GetIsAromatic():
+        if h:
+            return ('donor', 'pyrroleNH')
+        return ('acceptor', 'pyridineN') if atom.GetTotalDegree() == 2 else None
+    acyl = [n for n in nbrs if n.GetSymbol() == 'C' and _has_double(mol, n, 'O')]
+    sulfonyl = [n for n in nbrs if n.GetSymbol() == 'S' and _has_double(mol, n, 'O')]
+    single = all(b.GetBondTypeAsDouble() == 1 for b in atom.GetBonds())
+    if single and all(n.GetSymbol() == 'C' or n in sulfonyl or n.GetIdx() in [x.GetIdx() for x in sulfonyl] for n in nbrs):
+        if sulfonyl:
+            return ('donor', 'sulfonamideNH') if h else ('neither', 'sulfonamideN')
+        if acyl:
+            return ('donor', 'amideNH') if h else ('neither', 'amideN')
+        if score >= 7 and not kind.startswith('Guanidine'):
+            return ('both', 'amineNH') if h else ('acceptor', 'amineN')
+    return None
+
+def hbond_roles(name, mol, points, tap_radius):
+    """[x, y, role, kind] for each atom that can be asked about. Stops the build if a
+    role ever disagrees with the donor and acceptor counts students see elsewhere."""
+    donors = {m[0] for m in mol.GetSubstructMatches(Lipinski.HDonorSmarts)}
+    acceptors = {m[0] for m in mol.GetSubstructMatches(Lipinski.HAcceptorSmarts)}
+    out = []
+    for atom in mol.GetAtoms():
+        found = hbond_role(mol, atom)
+        if not found:
+            continue
+        i, (role, kind) = atom.GetIdx(), found
+        counted = {(True, True): 'both', (True, False): 'donor', (False, True): 'acceptor', (False, False): 'neither'}[i in donors, i in acceptors]
+        if counted != role:
+            sys.exit(f"{name}: atom {i} ({kind}) is called {role!r} by hbond_role() but counted as {counted!r} in the H-bond totals.")
+        x, y = points[i]
+        # drawn too close to another atom to tell which one is marked
+        if tap_radius < 6 or any(p and k != i and ((p[0] - x) ** 2 + (p[1] - y) ** 2) ** 0.5 < tap_radius for k, p in enumerate(points)):
+            continue
+        out.append([x, y, role, kind])
+    return out
+
+# ---------------------------------------------------------------------------
+# "Which form is most common at this pH?" (ionization)
+#
+# pKa values from the literature, rounded to one decimal, listed by hand. For a base
+# the number is the pKa of its protonated form. Published values vary by a few
+# tenths, so a pH is only asked about when it is at least MIN_PH_GAP away from
+# every pKa of the drug (about 90% or more in one form).
+# Add a drug only if EVERY group that ionizes between about pH 1 and 12 is listed,
+# or its pH is ruled out in NOT_AT_PH below.
+# ---------------------------------------------------------------------------
+PH_ASKED = {"7.4": 7.4, "2": 2.0}
+MIN_PH_GAP = 1.0
+# group: (acid or base, pattern whose first atom carries the charge)
+IONIZABLE = {name: (kind, Chem.MolFromSmarts(smarts)) for name, kind, smarts in (
+    ("carboxylic acid", "acid", "[OX2H][CX3]=O"),
+    ("phenol", "acid", "[OX2H]c1ccccc1"),
+    ("enol", "acid", "[OX2H]c1c(C)c(=O)oc2c1cccc2"),
+    ("thiol", "acid", "[SX2H][CX4]"),
+    ("sulfonamide", "acid", "[NX3;H1,H2;!$(NC=O)]S(=O)=O"),
+    ("sulfonylurea", "acid", "[NX3;H1](S(=O)=O)C(=O)N"),
+    ("tetrazole", "acid", "[nH]1nnnc1"),
+    ("hydantoin N–H", "acid", "[NX3;H1](C=O)C=O"),
+    ("amine", "base", "[NX3;!$(N[#6]=[O,S,N]);!$(NS(=O)=O);!$(NC=C);!$(Nc);!$(N[#7])]"),
+    ("biguanide", "base", "[NX2]=C(N)NC(=N)N"),
+    ("pyridine", "base", "[nX2]1ccccc1"),
+    ("imidazole", "base", "[nX2]1ccnc1"),
+    ("imine", "base", "[NX2;$(N(C)=C(c)c)]"),
+    ("diaminopyrimidine", "base", "[nX2]1c(N)ncc(C)c1N"),
+)}
+PKA = {
+    # acids
+    "Aspirin": [("carboxylic acid", 3.5)], "Ibuprofen": [("carboxylic acid", 4.9)], "Naproxen": [("carboxylic acid", 4.2)],
+    "Indomethacin": [("carboxylic acid", 4.5)], "Diclofenac": [("carboxylic acid", 4.0)], "Ketorolac": [("carboxylic acid", 3.5)],
+    "Oxaprozin": [("carboxylic acid", 4.3)], "Valproic acid": [("carboxylic acid", 4.8)],
+    "Penicillin G": [("carboxylic acid", 2.7)], "Dicloxacillin": [("carboxylic acid", 2.8)],
+    "Atorvastatin": [("carboxylic acid", 4.5)], "Pravastatin": [("carboxylic acid", 4.7)], "Rosuvastatin": [("carboxylic acid", 4.6)],
+    "Captopril": [("carboxylic acid", 3.7), ("thiol", 9.8)], "N-acetyl cysteine": [("carboxylic acid", 3.2), ("thiol", 9.5)],
+    "Valsartan": [("carboxylic acid", 3.9), ("tetrazole", 4.7)], "Warfarin": [("enol", 5.0)],
+    "Glyburide": [("sulfonylurea", 5.3)], "Glipizide": [("sulfonylurea", 5.9)], "Phenytoin": [("hydantoin N–H", 8.3)],
+    "Acetaminophen": [("phenol", 9.5)], "Estradiol": [("phenol", 10.5)], "Celecoxib": [("sulfonamide", 11.1)],
+    # bases
+    "Propranolol": [("amine", 9.5)], "Metoprolol": [("amine", 9.7)], "Atenolol": [("amine", 9.6)], "Timolol": [("amine", 9.2)],
+    "Carvedilol": [("amine", 7.8)], "Amlodipine": [("amine", 8.6)], "Verapamil": [("amine", 8.9)], "Diltiazem": [("amine", 8.0)],
+    "Donepezil": [("amine", 8.9)], "Rivastigmine": [("amine", 8.8)], "Fluoxetine": [("amine", 9.8)], "Paroxetine": [("amine", 9.9)],
+    "Sertraline": [("amine", 9.5)], "Citalopram": [("amine", 9.8)], "Venlafaxine": [("amine", 9.4)], "Duloxetine": [("amine", 9.7)],
+    "Amitriptyline": [("amine", 9.4)], "Bupropion": [("amine", 7.9)], "Methylphenidate": [("amine", 8.8)],
+    "Diphenhydramine": [("amine", 9.0)], "Chlorpheniramine": [("amine", 9.1), ("pyridine", 4.0)],
+    "Meperidine": [("amine", 8.6)], "Oxycodone": [("amine", 8.5)], "Tramadol": [("amine", 9.4)], "Loperamide": [("amine", 8.7)],
+    "Haloperidol": [("amine", 8.7)], "Lidocaine": [("amine", 7.9)], "Cocaine": [("amine", 8.6)], "Procainamide": [("amine", 9.3)],
+    "Metoclopramide": [("amine", 9.3)], "Sitagliptin": [("amine", 7.7)], "Oseltamivir": [("amine", 7.7)],
+    "Metformin": [("biguanide", 12.4)], "Trimethoprim": [("diaminopyrimidine", 7.1)], "Cimetidine": [("imidazole", 6.8)],
+    # weak bases: charged in the stomach, uncharged in blood
+    "Loratadine": [("pyridine", 5.0)], "Clotrimazole": [("imidazole", 5.8)], "Diazepam": [("imine", 3.4)],
+    "Midazolam": [("imidazole", 6.0)], "Metronidazole": [("imidazole", 2.6)],
+    # an acid and a base in one drug
+    "Gabapentin": [("carboxylic acid", 3.7), ("amine", 10.7)], "Tiagabine": [("carboxylic acid", 3.3), ("amine", 9.4)],
+    "Ciprofloxacin": [("carboxylic acid", 6.1), ("amine", 8.7)], "Levofloxacin": [("carboxylic acid", 6.2), ("amine", 8.1)],
+    "Albuterol": [("amine", 9.3), ("phenol", 10.3)], "Morphine": [("amine", 8.2), ("phenol", 9.9)],
+}
+# Not asked at this pH although the numbers allow it: {(drug, pH)}
+NOT_AT_PH = {
+    ("Midazolam", "2"),       # its ring opens in acid, so the drawing no longer fits
+    ("Metformin", "2"),       # a second pKa of about 2.8, so much of it carries two + charges
+    ("Procainamide", "2"),    # its aromatic amine also has a pKa of about 2.8
+    ("Haloperidol", "7.4"),   # published pKa values run from about 8.0 to 8.7, too close to 7.4 for some of them
+}
+# Groups that look ionizable but are left out of PKA on purpose, because they
+# stay uncharged at every pH the drug is asked about: {(drug, group)}
+IGNORED_GROUPS = {
+    ("Diclofenac", "Secondary amine"), ("Timolol", "Morpholine"), ("Timolol", "Tertiary amine"),        # attached to an aromatic ring
+    ("Procainamide", "Primary amine"), ("Metoclopramide", "Primary amine"),
+    ("Amlodipine", "Secondary amine"),      # the ring N-H, attached to two C=C
+    ("Trimethoprim", "Primary amine"),      # the proton goes on the ring N instead
+    ("Ciprofloxacin", "Tertiary amine"), ("Levofloxacin", "Tertiary amine"),
+}
+
+def ionization(name, mol, matched, atoms_of, points):
+    """The charge state of a drug in PKA at each pH asked about, or None.
+    `atoms_of` gives the atoms of each tagged group, to check that no ionizable group was forgotten."""
+    if name not in PKA:
+        return None
+    groups, used = [], set()
+    for group, pka in PKA[name]:
+        kind, q = IONIZABLE[group]
+        hits = sorted({m[0] for m in mol.GetSubstructMatches(q)})
+        if len(hits) != 1:
+            sys.exit(f"{name}: PKA in process.py lists one {group}, but the structure has {len(hits)}.")
+        x, y = points[hits[0]]
+        used.add(hits[0])
+        groups.append({"name": group, "kind": kind, "pka": pka, "x": x, "y": y})
+    for m in matched:
+        if m["acidBase"] != 'neutral' and not used & atoms_of[m["label"]] and (name, m["label"]) not in IGNORED_GROUPS:
+            sys.exit(f"{name}: its {m['label']} ({m['acidBase']}) has no pKa in PKA in process.py. Add one, or list it in IGNORED_GROUPS if it never ionizes at the pH values asked.")
+    forms = {}
+    for ph, value in PH_ASKED.items():
+        if (name, ph) in NOT_AT_PH or any(round(abs(value - g["pka"]), 2) < MIN_PH_GAP for g in groups):
+            continue
+        plus = any(g["kind"] == "base" and value < g["pka"] for g in groups)
+        minus = any(g["kind"] == "acid" and value > g["pka"] for g in groups)
+        forms[ph] = "zwitterion" if plus and minus else "cation" if plus else "anion" if minus else "neutral"
+    return {"groups": groups, "forms": forms} if forms else None
+
 # Every icon must contain the group it stands for, by the same pattern used on the drugs.
 icons = {}
 for label, cat, q, _, _ in compiled:
@@ -957,6 +1275,13 @@ for label, cat, q, _, _ in compiled:
         if not Chem.MolFromSmiles(PARENT_RINGS[label]).HasSubstructMatch(q):
             sys.exit(f"The icon ring for {label!r} does not match that group's pattern. Check PARENT_RINGS.")
         icons[label] = ring_icon(PARENT_RINGS[label])
+SKELETONS = {label: _skeleton(smiles) for label, smiles in PARENT_RINGS.items()}
+for label, cat, _, _, _ in compiled:
+    if cat == "Functional group" and label not in DEGREE_LABELS and label not in LOOKALIKES:
+        sys.exit(f"{label!r} has no entry in LOOKALIKES in process.py. Without one, a drug that nearly has this group could be marked wrong.")
+for name in PKA:
+    if name not in {d[0] for d in DRUGS}:
+        sys.exit(f"PKA in process.py lists {name!r}, which is not in drugs.csv.")
 
 results = []
 errors = []
@@ -979,9 +1304,12 @@ for name, brand, cls, smi in DRUGS:
     slug = slugify(RENAMED.get(name, name))
     svg_by_drug[slug] = svg
 
-    matched = []
+    matched, maybe, atoms_of = [], [], {}
     for label, cat, q, acid_base, pka in compiled:
         matches = mol.GetSubstructMatches(q)
+        contains = None if label in DEGREE_LABELS else contains_check(mol, label, cat, matches)
+        if contains == 'maybe' or (name, label) in ALSO_MAYBE:
+            maybe.append(label)
         if not matches or (name, label) in NOT_THIS_GROUP:
             continue
         if label in SATURATED_N_RINGS:
@@ -1013,6 +1341,9 @@ for name, brand, cls, smi in DRUGS:
             "boxes": boxes,
             "hl": "".join(highlight_path(mol, m, xy) for m in matches),
         })
+        atoms_of[label] = {i for m in matches for i in m}
+        if contains == 'clear' and (name, label) not in NOT_CLEAR:
+            matched[-1]["clear"] = True   # can be the right answer to "Which drug contains...?"
 
     stereo_centers, cage_bridgeheads, same_groups, amine_n, adamantane = find_stereocenters(mol)
     stereo_points = []
@@ -1098,7 +1429,12 @@ for name, brand, cls, smi in DRUGS:
         "basicNOptions": basic_n_options,
         "slug": slug,
         "matches": matched,
+        "maybe": maybe,
+        "hbRoles": hbond_roles(name, mol, atom_points, tap_radius),
     })
+    ion = ionization(name, mol, matched, atoms_of, atom_points)
+    if ion:
+        results[-1]["ionization"] = ion
     if cage_bridgeheads:
         # how many cage bridgeheads RDKit marked that are not counted, so the
         # explanation can say why (find_stereocenters)

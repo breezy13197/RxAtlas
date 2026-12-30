@@ -10,6 +10,9 @@ A free practice website for core medicinal chemistry skills. Students look at th
 - primary / secondary / tertiary amines and alcohols
 - picking the most basic nitrogen
 - finding a group by clicking on it
+- picking which of four drugs contains a group (one answer, or select all that apply)
+- deciding whether one marked atom is a hydrogen-bond donor, an acceptor, both, or neither
+- working out a drug's charge in blood (pH 7.4) or an empty stomach (pH 2) from its pKa
 
 The whole site is a single file, `index.html`. It needs no server, no logins, and no internet connection once it has loaded.
 
@@ -45,7 +48,7 @@ The whole site is a single file, `index.html`. It needs no server, no logins, an
 Good to know:
 
 - For a quick set of random questions, use **Quiz me → Quiz settings → Build a quiz set → Present in class**. That set is **not** remembered if you close or refresh the page.
-- "Click the Group" and "Tap the Stereocenters" questions are skipped, because they have no A–D choices.
+- "Click the Group" and "Tap the Stereocenters" questions are skipped, because they have no A–D choices. "Select all that apply" questions are skipped too, because the reusable poll above takes one letter per student. They still appear in the Word file.
 - Some questions have only two or three choices, so nobody should vote for the unused letters.
 - You can press **Download .docx** in the question bank for a printed answer key. The letters match what Class mode shows. If a question was skipped, Class mode also shows its number in the Word file.
 - Nothing you do in Class mode is saved to **My progress**.
@@ -168,6 +171,13 @@ If a check fails, click **Details** next to it to see why.
 
 - **H-bond donors:** each N, O, or S atom with at least one H attached.
 - **H-bond acceptors:** O, S and N atoms, including alcohol and phenol OH. Not counted: an OH or N attached to C=O, S=O or P=O (acids, amides, sulfonamides), an N single-bonded to a C=N outside a ring (guanidines), the S of an S=O group, aromatic N–H, N with a + charge, and F (fluorine bonded to carbon is a very weak acceptor). Exception: in an aromatic ring, an N without an H counts even next to a C=O (as in caffeine). The simpler "count every N and O" rule often gives a slightly higher number. Students see this definition with every question.
+- **Which Drug Contains…?:** one drug (or, for "select all that apply," one to three) has the group and the others don't. Two rules in `contains_check()` in `process.py` keep it fair:
+  - The right answer must have a plain, textbook copy of the group. For example, chloroquine isn't used as the answer for pyridine, because its pyridine is part of a quinoline.
+  - A drug with anything a student could mistake for the group is never offered as a wrong answer. For example, nifedipine's dihydropyridine keeps it out of pyridine questions.
+
+  Very large molecules are left out, because four drawings share the space. Degree of substitution (primary, secondary, tertiary) has its own question type instead.
+- **Donor or Acceptor?:** follows the same definitions as the two counts above, and the build stops if the two ever disagree. Only atoms that textbooks treat the same way are used. Left out: the OH of an acid (counted here as a donor only, but many books say both), the single-bonded O of an ester, O and S in aromatic rings, thioethers, anilines, guanidines, and F. The atom is judged as drawn, before it gains or loses a proton. A protonated amine, for example, can only donate.
+- **Ionization at a pH:** uses published pKa values, listed by hand in `PKA` in `process.py`. For a base, the number is the pKa of its protonated form. Students see the numbers but must work out from the structure whether each belongs to an acid or a base. Published values vary by a few tenths, so a pH is only asked about when it is at least 1 unit from every pKa of the drug, which means about 90% or more is in one form. The build stops if a listed drug has an ionizable group without a pKa.
 - **Stereocenters:** the textbook test: an atom with four different groups attached (usually carbon; a lone pair can be one of the four, as on a sulfoxide S), including ones whose R/S configuration isn't specified. E/Z double bonds aren't counted. RDKit finds the candidates, then `find_stereocenters()` in `process.py` leaves out:
   - **atoms with two identical groups.** Cis/trans ring atoms such as glimepiride's 1,4-cyclohexane carbons and abrocitinib's 1,3-cyclobutane carbons do give different isomers (cis or trans), but two of their groups are the identical paths around the ring, so they fail the test. The same goes for ipratropium's C3 (endo/exo ester) and N8 (its two bridgehead neighbors are identical). These atoms are stereogenic, but they aren't chirality centers, and some textbooks don't call them stereocenters. A phosphorus carrying both P=O and P–OH (fosdenopterin's cyclic phosphate) is left out too: the H moves freely between those oxygens, so they aren't different groups. Phosphorus centers without an OH (sofosbuvir, tenofovir alafenamide) are counted. Cage bridgeheads with two identical bridges (the N1 and C4 of the quinuclidine cage in aceclidine and solifenacin, and both nitrogens of maralixibat's DABCO cage) are left out for the same reason, and they don't give extra isomers at all. Students answering about these drugs are told why the atoms don't count.
   - **a neutral amine nitrogen** (three bonds and a lone pair), as in most textbooks and in quinine's IUPAC name: most amines, open-chain or ring, flip (invert) rapidly, and quinine's caged N1, which can't flip, has its arrangement tied to C4 at the other end of the cage, so it gives no extra stereoisomer. (A few unusual nitrogens can't flip and are true stereocenters, such as those in Tröger's base; `validate.py` warns if the rule ever removes a nitrogen from a drug other than quinine, so a person can check it.) Quinine counts 4 (C3, C4, C8, C9).

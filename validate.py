@@ -290,11 +290,52 @@ def main():
     if meso:
         note(f"{len(meso)} drug(s) are asked about as meso exceptions (3 stereoisomers, not 4)", ", ".join(meso))
 
+    # ---- 5d. "Which drug contains", "Donor or acceptor" and "Ionization" -------
+    by = {d["name"]: d for d in drugs}
+    for d in drugs:
+        both = {m["label"] for m in d["matches"]} & set(d["maybe"])
+        if both:
+            error(f"{d['name']}: {sorted(both)} is both found and 'maybe'", "Check contains_check() in process.py.")
+        ion = d.get("ionization")
+        for ph, form in (ion or {}).get("forms", {}).items():
+            # work the answer out again from the pKa values, independently of process.py
+            charges = {"-" if g["kind"] == "acid" else "+" for g in ion["groups"]
+                       if (float(ph) > g["pka"]) == (g["kind"] == "acid")}
+            want = {"": "neutral", "+": "cation", "-": "anion", "+-": "zwitterion"}["".join(sorted(charges))]
+            if form != want or any(abs(float(ph) - g["pka"]) < 0.99 for g in ion["groups"]):
+                error(f"{d['name']}: the ionization answer at pH {ph} is {form!r}, but its pKa values give {want!r} or are too close to call",
+                      "Check PKA and ionization() in process.py.")
+    # Clear-cut textbook cases: (drug, group) that must, or must never, be offered as containing the group.
+    for (name, label), want in {
+        ("Nicotine", "Pyridine"): "clear", ("Nifedipine", "Pyridine"): "maybe", ("Chloroquine", "Pyridine"): "tagged",
+        ("Ciprofloxacin", "Quinoline"): "tagged", ("Indomethacin", "Pyrrole"): "tagged", ("Ketoconazole", "Imidazole"): "clear",
+        ("Caffeine", "Imide"): "tagged", ("Alprazolam", "Benzodiazepine (7-membered N,N)"): "maybe", ("Diazepam", "Benzodiazepine (7-membered N,N)"): "clear",
+        ("Albendazole", "Ester"): "maybe", ("Zofenopril", "Ester"): "maybe", ("Allopurinol", "Purine (xanthine/guanine core)"): "maybe", ("Fluorouracil", "Aromatic halide"): "tagged", ("Aztreonam", "Sulfonamide"): "tagged", ("Lidocaine", "Ester"): "no", ("Glyburide", "Urea"): "maybe", ("Haloperidol", "Pyridine"): "no",
+        ("Aspirin", "Carboxylic acid"): "clear", ("Bicalutamide", "Sulfoxide"): "no",
+    }.items():
+        if name not in by:
+            continue
+        m = next((m for m in by[name]["matches"] if m["label"] == label), None)
+        got = ("clear" if m.get("clear") else "tagged") if m else "maybe" if label in by[name]["maybe"] else "no"
+        if got != want:
+            error(f"{name}: 'Which drug contains' treats {label} as {got!r}, but it should be {want!r}", "Check contains_check() and LOOKALIKES in process.py.")
+    for (name, kind), want in {
+        ("Propranolol", "alcohol"): "both", ("Propranolol", "amineNH"): "both", ("Propranolol", "ether"): "acceptor",
+        ("Pantoprazole", "pyrroleNH"): "donor", ("Pantoprazole", "pyridineN"): "acceptor", ("Lidocaine", "amideNH"): "donor",
+        ("Diazepam", "amideN"): "neither", ("Neostigmine", "quaternary"): "neither", ("Acetaminophen", "phenol"): "both",
+    }.items():
+        got = {r[2] for r in by[name]["hbRoles"] if r[3] == kind} if name in by else {want}
+        if got != {want}:
+            error(f"{name}: its {kind} atom is called {sorted(got)}, but it should be {want!r}", "Check hbond_role() in process.py.")
+
     # ---- 6. coverage summary ---------------------------------------------
     basic_n = sum(1 for d in drugs if d.get("basicNOptions"))
     stereo = sum(1 for d in drugs if d["stereocenters"])
     ro5_eligible = sum(1 for d in drugs
                        if sum([d["mw"] > 500, d["logp"] > 5, d["hbd"] > 5, d["hba"] > 10]) <= 1)
+    contains = sum(1 for d in drugs for m in d["matches"] if m.get("clear"))
+    roles = sum(1 for d in drugs if len({r[2] for r in d["hbRoles"]}) > 1)
+    ionize = sum(len(d["ionization"]["forms"]) for d in drugs if d.get("ionization"))
     payload = (os.path.getsize(args.data) + os.path.getsize(args.svgs)) / 1e6
 
     print(f"\n{'='*66}")
@@ -302,6 +343,7 @@ def main():
           f"({sum(1 for p in patterns_csv if p.get('category','').strip()=='Heterocycle')} heterocycles, "
           f"{sum(1 for p in patterns_csv if p.get('category','').strip()=='Functional group')} functional groups)")
     print(f"  quiz pools: {basic_n} basic-N | {stereo} stereo | {len(isomer_drugs)} stereoisomer count | {ro5_eligible} Rule-of-5")
+    print(f"              {contains} which-drug-contains | {roles} donor/acceptor drugs | {ionize} ionization")
     print(f"  payload: {payload:.2f} MB uncompressed ({payload/max(len(drugs),1)*1000:.1f} KB per drug)")
     print(f"{'='*66}")
 
