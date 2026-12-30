@@ -90,6 +90,8 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - If a pattern is added or renamed, check `CONFUSE_GROUPS` in
   `app_template.html` (the look-alike groups used for wrong quiz answers);
   `validate.py` compares the two.
+  Also add a new group to `ADDED_LATER` in `app_template.html`, so the A-D letters
+  of drugs already saved from Browse don't change.
 - "Which Drug Contains…?" relies on `contains_check()` in `process.py`: only a
   textbook copy of a group can be the right answer, and a drug with a look-alike
   (`maybe`) is never offered as a wrong one. A new functional group needs an
