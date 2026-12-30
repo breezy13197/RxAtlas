@@ -25,7 +25,7 @@ The whole site is a single file, `index.html`. It needs no server, no logins, an
 |---|---|
 | **Browse** | Every drug in the set. Pick a group to see every drug that contains it, highlighted. On a laptop, the chosen drug's large structure stays in view beside the list; on a phone it opens in a window. |
 | **Learn** | Flashcards: name the highlighted group, flip, and rate yourself. Cards you're still learning come back more often. |
-| **Quiz me** | Practice questions with an explanation after every answer. Students can mark an answer as a guess, review questions they missed, or build a 5–25 question quiz set. |
+| **Quiz me** | Students pick a topic (heterocycles, functional groups, acids & bases, stereochemistry, H-bonds & Rule of 5, or a mix of everything) and get different kinds of questions about it, with an explanation after every answer. They can also choose exact question types, mark an answer as a guess, review questions they missed, or build a 5–25 question quiz set. |
 | **Same or different?** (on a phone, inside **Quiz**) | Guided stereochemistry practice in six levels: compare rotated structures, identify enantiomers or diastereomers, and select which numbered centers (or double bonds) have opposite configurations. Later levels cover cis/trans rings, E/Z double bonds and meso compounds. |
 | **My progress** | A dashboard showing mastery by question type, the groups they struggle with (with a one-click "Practice these" button), a 14-day activity chart, and a list of questions to review. |
 | **Question Bank** | Students save questions here and download them as a Word document. Instructors can present them in class (see below). |
@@ -48,7 +48,7 @@ The whole site is a single file, `index.html`. It needs no server, no logins, an
 
 Good to know:
 
-- For a quick set of random questions, use **Quiz me → Quiz settings → Build a quiz set → Present in class**. That set is **not** remembered if you close or refresh the page.
+- For a quick set of random questions, open **Quiz me**, pick a topic, then press **Quiz set → Generate set → Present in class**. The questions come from the topic you picked. That set is **not** remembered if you close or refresh the page.
 - "Click the Group" and "Tap the Stereocenters" questions are skipped, because they have no A–D choices. "Select all that apply" questions are skipped too, because the reusable poll above takes one letter per student. They still appear in the Word file.
 - Some questions have only two or three choices, so nobody should vote for the unused letters.
 - You can press **Download .docx** in the question bank for a printed answer key. The letters match what Class mode shows. If a question was skipped, Class mode also shows its number in the Word file.

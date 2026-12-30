@@ -4,8 +4,8 @@
  *
  * Opens the built site (index.html) in a real browser, once at phone size and
  * once at laptop size, and does what a student would: opens every tab, opens
- * a drug, flips a flashcard, answers several quiz questions, presents a quiz
- * set in Class mode, then reloads the page to make sure progress was saved. Along the way it records:
+ * a drug, flips a flashcard, starts every quiz topic, answers several quiz
+ * questions, presents a quiz set in Class mode, then reloads the page to make sure progress was saved. Along the way it records:
  *   - JavaScript errors (things that break buttons or leave panels blank)
  *   - anything wider than the screen (causes sideways scrolling on phones)
  *   - buttons too small to tap comfortably on a phone
@@ -191,8 +191,23 @@ async function main() {
     await checkLayout();
     await shot('flashcard-flipped');
 
-    // 4. Answer quiz questions (first offered answer each time)
+    // 4. Start each topic, make sure it opens a question of the right kind,
+    // then go back and pick another. Ends in "Mix of everything".
     await showTab('quiz');
+    const topics = await page.$$eval('#topic-grid [data-topic]', bs => bs.map(b => b.dataset.topic));
+    if (topics.length < 2 || topics[topics.length - 1] !== 'mix') problems.push({ view: view.name, step: 'opening the topic picker', kind: 'quiz topics', detail: `expected several topics ending with "mix", found: ${topics.join(', ') || 'none'}` });
+    for (const topic of topics) {
+      step = `starting the "${topic}" quiz topic`;
+      await page.click(`#topic-grid [data-topic="${topic}"]`, { timeout: 5000 });
+      await page.waitForTimeout(150);
+      const fits = await page.evaluate(t => !!currentQuiz && TOPICS[t].cats.includes(quizCatFor(currentQuiz.recipe)), topic);
+      if (!fits || !(await page.locator('#quiz-card').isVisible()) || await page.locator('#topic-picker').isVisible())
+        problems.push({ view: view.name, step, kind: 'quiz topics', detail: 'no question on that topic appeared' });
+      await checkLayout();
+      if (topic === topics[0]) await shot('topic-question');
+      if (topic !== topics[topics.length - 1]) await page.click('#practice-banner-clear', { timeout: 5000 });
+    }
+    // Answer questions (first offered answer each time)
     const logStart = await page.evaluate(readAnswerLog);
     let answered = 0;
     for (let i = 0; i < QUESTIONS * 2 && answered < QUESTIONS; i++) {

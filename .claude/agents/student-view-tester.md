@@ -30,7 +30,7 @@ It takes about 20 seconds. It opens the site at iPhone 13 size and at
 1280×800 laptop size. At each size it:
 - opens every tab, a drug's details (a window on phones; beside the list on
   laptops) and a flashcard
-- answers six quiz questions
+- starts every quiz topic, then answers six quiz questions
 - reloads the page and checks that progress was saved
 
 It reports:

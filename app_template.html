@@ -234,12 +234,29 @@
   .mode-btn.active{ background:var(--blue-soft); border-color:var(--action); }
   .mode-btn:disabled{ opacity:.5; cursor:default; }
   #learn-panel .quiz-mode-toggle{ margin:0 0 16px; }
-  .quiz-set-panel{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; border-top:2px solid var(--linen); margin-top:18px; padding-top:18px; }
+  .quiz-set-panel{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
   .quiz-set-panel h2, .quiz-set-panel .hint{ flex-basis:100%; margin:0; }
   .quiz-set-input{ width:76px; background:var(--white); text-align:center; padding:0 6px; }
   .quiz-set-status{ font-size:15px; flex-basis:100%; }
   .quiz-set-list{ display:none; flex-basis:100%; max-height:170px; overflow-y:auto; font-size:15px; background:var(--white); border-radius:14px; padding:10px 14px; }
   .quiz-set-list.show{ display:block; }
+  /* topic picker: the first thing a student sees in Quiz me */
+  .topic-picker h2{ font-size:clamp(24px,3vw,32px); }
+  .topic-picker h2 + p{ margin:6px 0 18px; }
+  .topic-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .topic-btn{ display:block; text-align:left; padding:16px 20px; border:3px solid var(--white); border-radius:24px; background:var(--white); font-size:16px; line-height:1.4; }
+  .topic-btn:hover{ border-color:var(--action); }
+  .topic-btn b{ display:block; font-size:19px; line-height:1.25; margin-bottom:4px; }
+  .topic-btn .last{ display:inline-block; font-size:14px; font-weight:700; background:var(--honey-soft); padding:2px 10px; border-radius:10px; margin-top:8px; }
+  .own-types{ margin:16px 0 14px; background:var(--soft); border-radius:24px; padding:4px 20px; }
+  .own-types summary{ cursor:pointer; min-height:44px; padding:10px 0; font-weight:700; }
+  .own-types h3{ font-size:16px; margin-top:16px; }
+  .own-types-foot{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin:20px 0 16px; }
+  .own-types-foot .btn{ margin-left:auto; }
+  .own-types-foot .link-btn{ min-height:44px; }
+  .type-head{ font-size:16px; margin:20px 0 4px; }
+  .practice-banner.topic{ background:var(--soft); }
+  .quiz-stem:focus, .topic-picker h2:focus{ outline:none; }
   .practice-banner{ display:none; align-items:center; gap:10px 16px; flex-wrap:wrap; background:var(--honey-soft); padding:12px 16px; border-radius:18px; margin-bottom:14px; font-size:15px; }
   .practice-banner.show{ display:flex; }
   .practice-banner span{ flex:1 1 220px; }
@@ -484,6 +501,13 @@
     .activity-chart, .activity-labels{ gap:2px; }
     .activity-labels span{ min-width:0; font-size:12px; }
     .quiz-options{ grid-template-columns:minmax(0,1fr); gap:8px; }
+    .topic-grid{ grid-template-columns:minmax(0,1fr); gap:10px; }
+    .topic-btn{ padding:12px 18px; border-radius:20px; font-size:15px; }
+    .topic-btn b{ font-size:18px; margin-bottom:2px; }
+    /* topic and "Change topic" share one line, so the question stays near the top */
+    .practice-banner.topic{ flex-wrap:nowrap; padding:6px 6px 6px 16px; }
+    .practice-banner.topic span{ flex:1 1 auto; min-width:0; }
+    .practice-banner.topic .btn{ flex:none; }
     /* a long group name takes its own line instead of being broken mid-word */
     .mastery-row{ display:flex; flex-wrap:wrap; }
     .mastery-row > :first-child{ flex:1 1 auto; max-width:100%; }
@@ -584,35 +608,34 @@
       __STEREO_ACTIVITY_HTML__
 
       <div id="quiz-panel" style="display:none;">
+        <div class="topic-picker" id="topic-picker">
+          <h2 id="topic-heading" tabindex="-1">What do you want to practice?</h2>
+          <p>Pick a topic and you’ll get a mix of different kinds of questions about it.</p>
+          <div class="topic-grid" id="topic-grid"></div>
+          <details class="own-types" id="own-types">
+            <summary>Choose question types yourself</summary>
+            <div id="own-types-list"></div>
+            <div class="own-types-foot">
+              <button class="link-btn" id="own-types-all">Select all</button>
+              <button class="link-btn" id="own-types-none">Clear all</button>
+              <button class="btn" id="own-types-start">Start</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="practice-banner" id="practice-banner">
+          <span id="practice-banner-text"></span>
+          <button class="btn ghost" id="practice-banner-clear"></button>
+        </div>
+
         <div class="quiz-tools-row" id="quiz-tools">
-          <button class="btn ghost" id="quiz-settings-toggle" aria-expanded="false" aria-controls="quiz-settings">Quiz settings ▾</button>
+          <button class="btn ghost" id="quiz-settings-toggle" aria-expanded="false" aria-controls="quiz-settings">Quiz set ▾</button>
           <button class="btn ghost" id="review-start">Review my mistakes <span class="pill-count zero" id="review-count">0</span></button>
         </div>
         <div id="quiz-settings">
-        <div class="quiz-mode-row">
-          <h2>Question types</h2>
-          <div class="quiz-mode-toggle" id="quiz-mode-toggle">
-            <button class="mode-btn active" data-cat="Heterocycle">Heterocycles</button>
-            <button class="mode-btn active" data-cat="Functional group">Functional groups</button>
-            <button class="mode-btn active" data-cat="acidbase">Acid / Base</button>
-            <button class="mode-btn active" data-cat="hbond">H-Bond Count</button>
-            <button class="mode-btn active" data-cat="stereo">Stereocenters</button>
-            <button class="mode-btn active" data-cat="ro5">Rule of 5</button>
-            <button class="mode-btn active" data-cat="degree">Degree of Substitution</button>
-            <button class="mode-btn active" data-cat="basicn">Most Basic Nitrogen</button>
-            <button class="mode-btn active" data-cat="acidich">Most Acidic Proton</button>
-            <button class="mode-btn active" data-cat="locate">Click the Group</button>
-            <button class="mode-btn active" data-cat="stereotap">Tap the Stereocenters</button>
-            <button class="mode-btn active" data-cat="isomers">Stereoisomer Count</button>
-            <button class="mode-btn active" data-cat="contains">Which Drug Contains…?</button>
-            <button class="mode-btn active" data-cat="hbrole">Donor or Acceptor?</button>
-            <button class="mode-btn active" data-cat="ionize">Ionization at a pH</button>
-          </div>
-        </div>
-
         <div class="quiz-set-panel" id="quiz-set-panel">
           <h2>Build a quiz set</h2>
-          <p class="hint">Get a fixed number of questions (5–25) from the types above. Take it here with a score at the end, or export it to Word with an answer key, or present it on a projector. A set is not kept if you refresh or close the page; to prepare for class ahead of time, save questions to your question bank instead.</p>
+          <p class="hint">Get a fixed number of questions (5–25) on <b id="quiz-set-source"></b>, spread evenly across the kinds of questions. Take it here with a score at the end, export it to Word with an answer key, or present it on a projector. A set is not kept if you change topics, refresh, or close the page; to prepare for class ahead of time, save questions to your question bank instead.</p>
           <label for="quiz-set-count">Questions:</label>
           <input type="number" id="quiz-set-count" class="field quiz-set-input" min="5" max="25" value="10">
           <button class="btn ghost" id="quiz-set-generate">Generate set</button>
@@ -624,11 +647,6 @@
         </div>
         </div>
 
-        <div class="practice-banner" id="practice-banner">
-          <span id="practice-banner-text"></span>
-          <button class="btn ghost" id="practice-banner-clear">Back to regular practice</button>
-        </div>
-
         <div class="quiz-set-progress" id="quiz-set-progress" style="display:none;">
           <span id="quiz-set-progress-text"></span>
           <div class="quiz-set-track" aria-hidden="true"><span id="quiz-set-bar"></span></div>
@@ -636,7 +654,7 @@
         </div>
 
         <div class="quiz-card" id="quiz-card">
-          <div class="quiz-stem" id="quiz-stem"></div>
+          <div class="quiz-stem" id="quiz-stem" tabindex="-1"></div>
           <div class="quiz-struct" id="quiz-struct"></div>
           <div class="quiz-options" id="quiz-options"></div>
           <div class="quiz-result" id="quiz-result">
@@ -786,7 +804,8 @@ function saveProgress(){
 }
 function savePrefs(){
   prefs.tab = currentTab;
-  prefs.cats = [...(usualCategories || selectedCategories)];
+  prefs.cats = [...ownTypes];
+  if(topic) prefs.topic = topic; // only to mark "Your last topic" in the picker
   prefs.knownCats = Object.keys(QUIZ_CAT_NAMES);
   prefs.deck = flashDeck;
   saveJSON(PREFS_KEY, prefs);
@@ -1495,7 +1514,7 @@ function showTab(tab){
     document.getElementById('page-sub').innerHTML = TAB_TEXT[tab][1];
   }
   document.body.dataset.tab = tab;
-  if(tab==='quiz' && !currentQuiz && !quizShowingEmpty && !takingQuizSet) newQuizQuestion();
+  if(tab==='quiz' && !pickingTopic && !currentQuiz && !quizShowingEmpty && !takingQuizSet) newQuizQuestion();
   if(tab==='learn' && !currentCard) newFlashcard();
   if(tab==='stereopairs' && !stereoQueue.length) stereoStart();
   if(tab==='progress') renderProgress();
@@ -1508,8 +1527,9 @@ document.querySelectorAll('.tab-btn, #quiz-switch button').forEach(btn=>{
 
 // ---------- Quiz ----------
 let currentQuiz = null;
-let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereotap','isomers','contains','hbrole','ionize','acidich']); // all on by default
-let usualCategories = null; // the student's own question types, kept safe while a focused practice narrows them
+let pickingTopic = true;    // the topic picker is showing instead of a question
+let topic = null;           // a key of TOPICS, 'own' for the student's own mix, or null before the first pick
+let ownTypes = new Set();   // question types ticked under "Choose question types yourself" (filled in at startup)
 let practiceType = null;    // practicing one question type, started from My progress
 let quizSet = []; // batch-generated questions, populated by generateQuizSet()
 let takingQuizSet = false;
@@ -1534,27 +1554,6 @@ function categoryForQuestion(q){
   if(NEW_TYPES.includes(q.type)) return QUIZ_CAT_NAMES[q.type];
   return q.type;
 }
-
-document.getElementById('quiz-mode-toggle').querySelectorAll('.mode-btn').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    const cat = btn.getAttribute('data-cat');
-    if(selectedCategories.has(cat)){
-      if(selectedCategories.size === 1) return; // keep at least one category selected
-      selectedCategories.delete(cat);
-      btn.classList.remove('active');
-    } else {
-      selectedCategories.add(cat);
-      btn.classList.add('active');
-    }
-    usualCategories = null; // the student just chose their own types
-    practiceType = null;
-    syncCategoryButtons();
-    reviewMode = false;
-    updatePracticeBanner();
-    savePrefs();
-    newQuizQuestion();
-  });
-});
 
 function numericDistractors(correct, count){
   const pool = new Set();
@@ -1936,11 +1935,26 @@ function buildCandidatePool(kind){
     .filter(m => m.category === kind && safeDistractorsFor(d, m.label).length >= 3)
     .map(m => ({kind:'identify', d, m})));
 }
-function buildCandidatePoolForCurrentMode(){
-  let pool = [];
-  selectedCategories.forEach(cat => { pool = pool.concat(buildCandidatePool(cat)); });
-  if(focusLabels.size) pool = pool.filter(r => r.m && focusLabels.has(r.m.label));
-  return pool;
+// What the student is practicing right now: which question types, and (for the
+// ring and functional group topics) which kind of group they may be about.
+const GROUP_TYPES = ['Heterocycle','Functional group','acidbase','degree','locate','contains'];
+function currentSource(){
+  if(focusLabels.size) return {name:'the groups you are practicing', cats:GROUP_TYPES, labels:focusLabels};
+  if(practiceType) return {name:QUIZ_CAT_NAMES[practiceType], cats:[practiceType]};
+  if(topic === 'own') return {name:'the question types you chose', cats:[...ownTypes]};
+  return TOPICS[topic] || TOPICS.mix;
+}
+function fitsSource(r, src){
+  return src.cats.includes(quizCatFor(r))
+    && (!src.group || !r.m || r.m.category === src.group)
+    && (!src.labels || !!(r.m && src.labels.has(r.m.label)));
+}
+// One list of possible questions per question type, leaving out empty ones.
+// Kept apart so each type can come up equally often: there are about 2,000
+// possible "Click the Group" questions but only about 60 "Most Acidic Proton" ones.
+function candidatePools(){
+  const src = currentSource();
+  return src.cats.map(cat => buildCandidatePool(cat).filter(r => fitsSource(r, src))).filter(pool => pool.length);
 }
 
 // every question remembers the recipe it came from, so answers can be logged
@@ -2026,22 +2040,23 @@ function newQuizQuestion(){
     currentQuiz.isRetry = true;
     return renderQuiz();
   }
-  const pool = buildCandidatePoolForCurrentMode();
-  if(pool.length === 0) return showEmptyQuiz(focusLabels.has('Quaternary amine') && focusLabels.size === 1
-    ? 'Quaternary amines are permanently charged, so there is no acid/base question about them. Turn on another question type in Quiz settings.'
-    : 'No eligible questions for this selection — try including another category.');
+  const pools = candidatePools();
+  if(pools.length === 0) return showEmptyQuiz('There are no questions for this selection. Try another topic.');
   // spaced review: now and then, bring back a question missed at least 5 questions ago
   if(!focusLabels.size){
+    const src = currentSource();
     const due = progress.mistakes
       .filter(mk => progress.log.length - mk.at >= 5)
       .map(recipeFromMistake)
-      .filter(r => r && selectedCategories.has(quizCatFor(r)));
+      .filter(r => r && fitsSource(r, src));
     if(due.length && Math.random() < 0.3){
       currentQuiz = questionFromRecipe(due[Math.floor(Math.random()*due.length)]);
       currentQuiz.isRetry = true;
       return renderQuiz();
     }
   }
+  // pick the kind of question first, then the question
+  const pool = pools[Math.floor(Math.random()*pools.length)];
   currentQuiz = questionFromRecipe(pool[Math.floor(Math.random()*pool.length)]);
   renderQuiz();
 }
@@ -2482,25 +2497,36 @@ function svgToPngBytes(svgString, scale){
   });
 }
 
+// n questions, taking turns between the question types so each gets a fair share
+function pickEvenly(pools, n){
+  const left = pools.map(shuffle), chosen = [];
+  while(chosen.length < n && left.some(p => p.length)){
+    shuffle(left.filter(p => p.length)).forEach(p => { if(chosen.length < n) chosen.push(p.pop()); });
+  }
+  const unique = chosen.length;
+  while(chosen.length < n) chosen.push(chosen[chosen.length % unique]);
+  return shuffle(chosen);
+}
+function clearQuizSet(){
+  quizSet = [];
+  document.getElementById('quiz-set-status').textContent = '';
+  document.getElementById('quiz-set-list').classList.remove('show');
+  ['export','take','present'].forEach(b => { document.getElementById('quiz-set-' + b).disabled = true; });
+}
 function generateQuizSet(n){
-  const pool = buildCandidatePoolForCurrentMode();
+  const pools = candidatePools(), available = pools.reduce((sum, p) => sum + p.length, 0);
   const statusEl = document.getElementById('quiz-set-status');
   const listEl = document.getElementById('quiz-set-list');
-  if(pool.length === 0){
-    statusEl.textContent = 'No eligible questions for this selection — try including another category.';
-    listEl.classList.remove('show');
-    document.getElementById('quiz-set-export').disabled = true;
-    document.getElementById('quiz-set-take').disabled = true;
-    document.getElementById('quiz-set-present').disabled = true;
+  if(!available){
+    clearQuizSet();
+    statusEl.textContent = 'There are no questions for this selection. Try another topic.';
     return;
   }
-  const shuffled = shuffle(pool);
-  const chosen = [];
-  for(let i = 0; i < n; i++) chosen.push(shuffled[i % shuffled.length]);
+  const chosen = pickEvenly(pools, n);
   quizSet = chosen.map(questionFromRecipe);
 
   const tapCount = quizSet.filter(q => !hasChoices(q)).length; // tap-the-structure and select-all questions
-  const repeatNote = shuffled.length < n ? ` (only ${shuffled.length} unique questions available for this filter — some repeats included)` : '';
+  const repeatNote = available < n ? ` (only ${available} unique questions available here — some repeats included)` : '';
   statusEl.textContent = `${n}-question set ready${repeatNote}. ${tapCount < n ? 'Take it in the browser, export it to Word, or present it in class.' : 'Take it in the browser, or export it to Word.'}${tapCount === n ? ' None of these can be presented in class, because tap-the-structure and select-all questions have no single A–D answer to vote on.' : tapCount ? ` Class mode skips ${tapCount} tap-the-structure or select-all question${tapCount === 1 ? '' : 's'}, which ${tapCount === 1 ? 'has' : 'have'} no single A–D answer to vote on.` : ''}`;
   listEl.classList.add('show');
   listEl.innerHTML = quizSet.map((q,i) => `<div>${i+1}. ${escHtml(q.type === 'contains' ? q.groupLabel : q.drug.name)} — ${escHtml(categoryForQuestion(q))}</div>`).join('');
@@ -2515,11 +2541,11 @@ function setTakingModeUI(active){
   document.getElementById('quiz-set-export').disabled = active || quizSet.length === 0;
   document.getElementById('quiz-set-take').disabled = active || quizSet.length === 0;
   document.getElementById('quiz-set-present').disabled = active || !quizSet.some(hasChoices);
-  document.querySelectorAll('#quiz-mode-toggle .mode-btn').forEach(b => b.disabled = active);
   document.getElementById('review-start').disabled = active;
   document.getElementById('quiz-set-progress').style.display = active ? 'flex' : 'none';
   document.getElementById('quiz-tools').style.display = active ? 'none' : '';
   if(active) toggleQuizSettings(false);
+  updatePracticeBanner();
 }
 
 function updateQuizSetProgressText(){
@@ -2922,6 +2948,32 @@ const QUIZ_CAT_NAMES = {
   contains:'Which Drug Contains…?', hbrole:'Donor or Acceptor?', ionize:'Ionization at a pH', acidich:'Most Acidic Proton',
   stereopairs:'Same or different?',
 };
+// The topics students choose from. Every question type must be in at least one
+// (checked just below). `group` limits "Click the Group" and "Which Drug
+// Contains" to rings or to functional groups, so they fit the topic picked.
+const TOPICS = {
+  heterocycles: {name:'Heterocycles', text:'Name the ring, find it in a structure, and spot which drugs contain it.',
+    cats:['Heterocycle','locate','contains'], group:'Heterocycle'},
+  groups: {name:'Functional groups', text:'Name the group, find it, spot which drugs contain it, and tell primary, secondary, and tertiary apart.',
+    cats:['Functional group','locate','contains','degree'], group:'Functional group'},
+  acidbase: {name:'Acids & bases', text:'Label groups acidic, basic, or neutral, find the most basic nitrogen or most acidic proton, and predict charge at a given pH.',
+    cats:['acidbase','basicn','acidich','ionize']},
+  stereo: {name:'Stereochemistry', text:'Find and count stereocenters, and work out how many stereoisomers are possible.',
+    cats:['stereo','stereotap','isomers']},
+  hbonds: {name:'H-bonds & Rule of 5', text:'Tell hydrogen bond donors from acceptors, count them, and apply Lipinski’s rules.',
+    cats:['hbrole','hbond','ro5']},
+};
+const QUIZ_TYPES = Object.keys(QUIZ_CAT_NAMES).filter(c => c !== 'stereopairs'); // "Same or different?" has its own page
+TOPICS.mix = {name:'Mix of everything', text:'Every kind of question, from all five topics.', cats:QUIZ_TYPES};
+// Question types under topic headings, for "Choose question types yourself" and My progress.
+// The first two topics share some types, so they share a heading.
+const TYPE_SECTIONS = [
+  ['Heterocycles and functional groups', [...new Set(['Heterocycle', ...TOPICS.groups.cats, ...TOPICS.heterocycles.cats])]],
+  ...['acidbase','stereo','hbonds'].map(t => [TOPICS[t].name, TOPICS[t].cats]),
+];
+QUIZ_TYPES.filter(c => !TYPE_SECTIONS.some(([, cats]) => cats.includes(c)))
+  .forEach(c => console.error(`Question type "${c}" is not in any topic. Add it to TOPICS in app_template.html.`));
+
 function mistakeKey(r){ return [r.kind, r.d.slug, r.m ? r.m.label : (r.property || '')].join('|'); }
 
 function recordAnswer(q, isRight){
@@ -2993,7 +3045,14 @@ function updateReviewCount(){
 function updatePracticeBanner(){
   const el = document.getElementById('practice-banner');
   const txt = document.getElementById('practice-banner-text');
-  if(reviewMode){
+  const inTopic = !reviewMode && !focusLabels.size && !practiceType;
+  el.classList.toggle('topic', inTopic);
+  document.getElementById('practice-banner-clear').textContent = inTopic ? 'Change topic'
+    : topic === 'own' ? 'Back to my question types' : topic ? `Back to ${TOPICS[topic].name}` : 'Pick a topic';
+  document.getElementById('quiz-set-source').textContent = currentSource().name;
+  if(pickingTopic || takingQuizSet){
+    el.classList.remove('show');
+  } else if(reviewMode){
     txt.innerHTML = `<b>Reviewing your mistakes</b>: ${progress.mistakes.length} left. Answer one correctly (without marking it a guess) to clear it.`;
     el.classList.add('show');
   } else if(focusLabels.size){
@@ -3003,31 +3062,86 @@ function updatePracticeBanner(){
     txt.innerHTML = `<b>Practicing one question type:</b> ${escHtml(QUIZ_CAT_NAMES[practiceType])}`;
     el.classList.add('show');
   } else {
-    el.classList.remove('show');
+    txt.innerHTML = `<b>${topic === 'own' ? 'My question types' : escHtml(currentSource().name)}</b>`;
+    el.classList.add('show');
   }
 }
 
-function syncCategoryButtons(){
-  document.querySelectorAll('#quiz-mode-toggle .mode-btn').forEach(b=>{
-    const on = selectedCategories.has(b.getAttribute('data-cat'));
+// ---------- Choosing a topic ----------
+document.getElementById('own-types-list').innerHTML = TYPE_SECTIONS.map(([name, cats]) =>
+  `<h3>${escHtml(name)}</h3><div class="quiz-mode-toggle">${cats.map(c =>
+    `<button class="mode-btn" data-cat="${escAttr(c)}">${escHtml(QUIZ_CAT_NAMES[c])}</button>`).join('')}</div>`).join('');
+function renderTopicPicker(){
+  document.getElementById('topic-grid').innerHTML = Object.entries(TOPICS).map(([key, t]) =>
+    `<button class="topic-btn" data-topic="${key}"><b>${escHtml(t.name)}</b>${escHtml(t.text)}${prefs.topic === key ? '<br><span class="last">Your last topic</span>' : ''}</button>`).join('');
+}
+function syncOwnTypes(){
+  document.querySelectorAll('#own-types-list .mode-btn').forEach(b=>{
+    const on = ownTypes.has(b.dataset.cat);
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', on);
   });
+  document.getElementById('own-types-start').disabled = !ownTypes.size;
 }
+function setOwnTypes(types){
+  ownTypes = new Set(types);
+  syncOwnTypes();
+  savePrefs();
+}
+document.getElementById('own-types-list').addEventListener('click', e => {
+  const btn = e.target.closest('.mode-btn');
+  if(!btn) return;
+  const cat = btn.dataset.cat;
+  setOwnTypes(ownTypes.has(cat) ? [...ownTypes].filter(c => c !== cat) : [...ownTypes, cat]);
+});
+document.getElementById('own-types-all').addEventListener('click', () => setOwnTypes(QUIZ_TYPES));
+document.getElementById('own-types-none').addEventListener('click', () => setOwnTypes([]));
+document.getElementById('own-types-start').addEventListener('click', () => startTopic('own'));
+document.getElementById('topic-grid').addEventListener('click', e => {
+  const btn = e.target.closest('[data-topic]');
+  if(btn) startTopic(btn.dataset.topic);
+});
 
-// Focused practice borrows the question-type buttons; this puts the student's own choices back.
-function restoreTypes(){
-  if(usualCategories) selectedCategories = usualCategories;
-  usualCategories = null;
-  practiceType = null;
-  syncCategoryButtons();
+// Switches Quiz me between the topic picker and a question.
+function showTopicPicker(on){
+  pickingTopic = on;
+  document.getElementById('topic-picker').style.display = on ? '' : 'none';
+  document.getElementById('quiz-card').style.display = on ? 'none' : '';
+  document.getElementById('quiz-settings-toggle').style.display = on ? 'none' : '';
+  document.getElementById('quiz-summary-card').style.display = 'none';
+  if(on){
+    currentQuiz = null;
+    toggleQuizSettings(false);
+    renderTopicPicker();
+    syncOwnTypes();
+  }
+  updatePracticeBanner();
 }
+function startTopic(key){
+  topic = key;
+  reviewMode = false;
+  practiceType = null;
+  focusLabels = new Set();
+  clearQuizSet(); // a set built for another topic would no longer match
+  showTopicPicker(false);
+  savePrefs();
+  newQuizQuestion();
+  window.scrollTo(0, 0);
+  // the button just pressed is gone, so move keyboard and screen-reader users to the question
+  document.getElementById('quiz-stem').focus({preventScroll:true});
+}
+function changeTopic(){
+  showTopicPicker(true);
+  window.scrollTo(0, 0);
+  document.getElementById('topic-heading').focus({preventScroll:true});
+}
+// Ends focused practice or a review: back to the student's topic, or to the picker if they have none yet.
 function regularPractice(){
   reviewMode = false;
+  practiceType = null;
   focusLabels = new Set();
-  restoreTypes();
-  updatePracticeBanner();
-  savePrefs();
+  if(!topic) return changeTopic();
+  showTopicPicker(false);
   newQuizQuestion();
 }
 // Starting something else ends a quiz set, so ask first. False means "stay".
@@ -3042,11 +3156,8 @@ function startFocusPractice(labels){
   if(!okToLeaveQuizSet()) return showTab('quiz');
   reviewMode = false;
   focusLabels = new Set(labels);
-  if(!usualCategories) usualCategories = new Set(selectedCategories);
   practiceType = null;
-  selectedCategories = new Set(['Heterocycle','Functional group','acidbase','degree','locate','contains']);
-  syncCategoryButtons();
-  updatePracticeBanner();
+  showTopicPicker(false);
   newQuizQuestion();
   showTab('quiz');
 }
@@ -3055,31 +3166,30 @@ function startTypePractice(cat){
   if(!okToLeaveQuizSet()) return showTab('quiz');
   reviewMode = false;
   focusLabels = new Set();
-  if(!usualCategories) usualCategories = new Set(selectedCategories);
   practiceType = cat;
-  selectedCategories = new Set([cat]);
-  syncCategoryButtons();
-  updatePracticeBanner();
+  showTopicPicker(false);
   newQuizQuestion();
   showTab('quiz');
 }
 function startReview(){
   if(!okToLeaveQuizSet()) return showTab('quiz');
   pruneMistakes();
-  restoreTypes();
+  practiceType = null;
   reviewMode = true;
   focusLabels = new Set();
-  updatePracticeBanner();
+  showTopicPicker(false);
   newQuizQuestion();
   showTab('quiz');
 }
 document.getElementById('review-start').addEventListener('click', startReview);
-document.getElementById('practice-banner-clear').addEventListener('click', regularPractice);
+document.getElementById('practice-banner-clear').addEventListener('click', () => {
+  if(reviewMode || focusLabels.size || practiceType) regularPractice(); else changeTopic();
+});
 function toggleQuizSettings(force){
   const open = document.getElementById('quiz-settings').classList.toggle('open', force);
   const btn = document.getElementById('quiz-settings-toggle');
   btn.setAttribute('aria-expanded', open);
-  btn.textContent = open ? 'Hide settings ▴' : 'Quiz settings ▾';
+  btn.textContent = open ? 'Hide quiz set ▴' : 'Quiz set ▾';
 }
 document.getElementById('quiz-settings-toggle').addEventListener('click', ()=>toggleQuizSettings());
 
@@ -3424,9 +3534,10 @@ function renderProgress(){
 
   // by question type
   html += `<div class="dash-card"><h2>By question type</h2><p class="hint">Status appears after 5 answers: <b>Strong</b> is 80% or higher, <b>Getting there</b> is 60–79%, <b>Needs work</b> is below 60%.</p>`;
-  html += Object.keys(QUIZ_CAT_NAMES).map(cat =>
-    masteryRow(QUIZ_CAT_NAMES[cat], summarize(log.filter(e => e.c === cat)),
-      `<button class="link-btn" data-type="${escAttr(cat)}">Practice</button>`)).join('');
+  html += TYPE_SECTIONS.map(([name, cats]) => `<h3 class="type-head">${escHtml(name)}</h3>` +
+    (cats === TOPICS.stereo.cats ? [...cats, 'stereopairs'] : cats).map(cat =>
+      masteryRow(QUIZ_CAT_NAMES[cat], summarize(log.filter(e => e.c === cat)),
+        `<button class="link-btn" data-type="${escAttr(cat)}">Practice</button>`)).join('')).join('');
   html += `</div>`;
 
   // activity, last 14 days
@@ -3739,7 +3850,7 @@ document.addEventListener('keydown', (e)=>{
   const k = e.key.toLowerCase();
   // Enter/Space on a button inside the card should just press that button;
   // anywhere else (e.g. a tab button still focused after a click) they act as shortcuts
-  const cardButton = tag === 'button' && e.target.closest('#quiz-card, #flash-card');
+  const cardButton = tag === 'button' && e.target.closest('#quiz-card, #flash-card, #practice-banner, #quiz-tools, #quiz-settings');
   if(currentTab === 'quiz'){
     if(document.getElementById('quiz-card').style.display === 'none') return; // results summary showing
     let idx = ['1','2','3','4'].indexOf(k);
@@ -3770,17 +3881,18 @@ __STEREO_ACTIVITY_JS__
 
 // ---------- init ----------
 document.getElementById('drug-count').textContent = DRUGS.length;
+ownTypes = new Set(QUIZ_TYPES);
 if(Array.isArray(prefs.cats)){
-  const valid = prefs.cats.filter(c => QUIZ_CAT_NAMES[c]);
-  if(valid.length) selectedCategories = new Set(valid);
-  // Question types added since this student's settings were saved start
-  // switched on, like they do for a new student. (Saved settings from before
+  const valid = prefs.cats.filter(c => QUIZ_TYPES.includes(c));
+  if(valid.length) ownTypes = new Set(valid);
+  // Question types added since this student's choices were saved start
+  // switched on, like they do for a new student. (Saved choices from before
   // knownCats existed knew only the original question types.)
   const known = Array.isArray(prefs.knownCats) ? prefs.knownCats
     : ['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereopairs'];
-  Object.keys(QUIZ_CAT_NAMES).forEach(c => { if(c !== 'stereopairs' && !known.includes(c)) selectedCategories.add(c); });
+  QUIZ_TYPES.forEach(c => { if(!known.includes(c)) ownTypes.add(c); });
 }
-syncCategoryButtons();
+showTopicPicker(true);
 if(prefs.deck){
   const deckBtn = document.querySelector(`#flash-deck-toggle [data-deck="${prefs.deck}"]`);
   if(deckBtn){

@@ -107,6 +107,11 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
   drug only if one H on O, N or S clearly wins with the drug as drawn, and have
   the chemistry-checker confirm it. `acidic_proton()` stops the build if the
   winner isn't at least 3 pKa units ahead.
+- Students start a quiz by topic. `TOPICS` in `app_template.html` lists which
+  question types each topic uses. A new question type must be added to a topic
+  there, or students can only meet it in "Mix of everything"; the student-view
+  check fails if one is missing. Within a topic, every question type comes up
+  equally often, however many questions it has (`candidatePools()`).
 - Class mode (`openClass()` in `app_template.html`) must never show an answer
   before "Reveal answer" or save anything to My progress. If a question type is
   added, teach `bankToClassQuestion()` about it, or saved ones are skipped.
