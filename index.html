@@ -244,10 +244,11 @@
   .topic-picker h2{ font-size:clamp(24px,3vw,32px); }
   .topic-picker h2 + p{ margin:6px 0 18px; }
   .topic-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-  .topic-btn{ display:block; text-align:left; padding:16px 20px; border:3px solid var(--white); border-radius:24px; background:var(--white); font-size:16px; line-height:1.4; }
+  .topic-btn{ display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:16px 20px; border:3px solid var(--white); border-radius:24px; background:var(--white); font-size:16px; line-height:1.4; }
   .topic-btn:hover{ border-color:var(--action); }
-  .topic-btn b{ display:block; font-size:19px; line-height:1.25; margin-bottom:4px; }
-  .topic-btn .last{ display:inline-block; font-size:14px; font-weight:700; background:var(--honey-soft); padding:2px 10px; border-radius:10px; margin-top:8px; }
+  .topic-btn b{ font-size:19px; line-height:1.25; margin-bottom:4px; }
+  .topic-picker .last{ display:inline-block; font-size:14px; font-weight:700; background:var(--honey-soft); padding:2px 10px; border-radius:10px; }
+  .topic-btn .last{ margin-top:8px; }
   .own-types{ margin:16px 0 14px; background:var(--soft); border-radius:24px; padding:4px 20px; }
   .own-types summary{ cursor:pointer; min-height:44px; padding:10px 0; font-weight:700; }
   .own-types h3{ font-size:16px; margin-top:16px; }
@@ -662,7 +663,7 @@ body[data-tab="stereopairs"] #topbar{max-width:972px}
           <p>Pick a topic and you’ll get a mix of different kinds of questions about it.</p>
           <div class="topic-grid" id="topic-grid"></div>
           <details class="own-types" id="own-types">
-            <summary>Choose question types yourself</summary>
+            <summary>Choose question types yourself <span class="last" id="own-types-last">Your last choice</span></summary>
             <div id="own-types-list"></div>
             <div class="own-types-foot">
               <button class="link-btn" id="own-types-all">Select all</button>
@@ -681,6 +682,7 @@ body[data-tab="stereopairs"] #topbar{max-width:972px}
           <button class="btn ghost" id="quiz-settings-toggle" aria-expanded="false" aria-controls="quiz-settings">Quiz set ▾</button>
           <button class="btn ghost" id="review-start">Review my mistakes <span class="pill-count zero" id="review-count">0</span></button>
         </div>
+        <p class="hint" id="review-none" role="status"></p>
         <div id="quiz-settings">
         <div class="quiz-set-panel" id="quiz-set-panel">
           <h2>Build a quiz set</h2>
@@ -2089,6 +2091,8 @@ function newQuizQuestion(){
     currentQuiz.isRetry = true;
     return renderQuiz();
   }
+  // nothing chosen to practice (such as after a review started from the picker)
+  if(!focusLabels.size && !practiceType && (!topic || (topic === 'own' && !ownTypes.size))) return changeTopic();
   const pools = candidatePools();
   if(pools.length === 0) return showEmptyQuiz('There are no questions for this selection. Try another topic.');
   // spaced review: now and then, bring back a question missed at least 5 questions ago
@@ -3096,7 +3100,7 @@ function updatePracticeBanner(){
   const txt = document.getElementById('practice-banner-text');
   const inTopic = !reviewMode && !focusLabels.size && !practiceType;
   el.classList.toggle('topic', inTopic);
-  document.getElementById('practice-banner-clear').textContent = inTopic ? 'Change topic'
+  document.getElementById('practice-banner-clear').textContent = inTopic && topic ? 'Change topic'
     : topic === 'own' ? 'Back to my question types' : topic ? `Back to ${TOPICS[topic].name}` : 'Pick a topic';
   document.getElementById('quiz-set-source').textContent = currentSource().name;
   if(pickingTopic || takingQuizSet){
@@ -3111,7 +3115,7 @@ function updatePracticeBanner(){
     txt.innerHTML = `<b>Practicing one question type:</b> ${escHtml(QUIZ_CAT_NAMES[practiceType])}`;
     el.classList.add('show');
   } else {
-    txt.innerHTML = `<b>${topic === 'own' ? 'My question types' : escHtml(currentSource().name)}</b>`;
+    txt.innerHTML = `<b>${!topic ? 'Review finished' : topic === 'own' ? 'My question types' : escHtml(currentSource().name)}</b>`;
     el.classList.add('show');
   }
 }
@@ -3122,7 +3126,8 @@ document.getElementById('own-types-list').innerHTML = TYPE_SECTIONS.map(([name, 
     `<button class="mode-btn" data-cat="${escAttr(c)}">${escHtml(QUIZ_CAT_NAMES[c])}</button>`).join('')}</div>`).join('');
 function renderTopicPicker(){
   document.getElementById('topic-grid').innerHTML = Object.entries(TOPICS).map(([key, t]) =>
-    `<button class="topic-btn" data-topic="${key}"><b>${escHtml(t.name)}</b>${escHtml(t.text)}${prefs.topic === key ? '<br><span class="last">Your last topic</span>' : ''}</button>`).join('');
+    `<button class="topic-btn" data-topic="${key}"><b>${escHtml(t.name)}</b>${escHtml(t.text)}${prefs.topic === key ? '<span class="last">Your last topic</span>' : ''}</button>`).join('');
+  document.getElementById('own-types-last').style.display = prefs.topic === 'own' ? '' : 'none';
 }
 function syncOwnTypes(){
   document.querySelectorAll('#own-types-list .mode-btn').forEach(b=>{
@@ -3154,6 +3159,7 @@ document.getElementById('topic-grid').addEventListener('click', e => {
 // Switches Quiz me between the topic picker and a question.
 function showTopicPicker(on){
   pickingTopic = on;
+  document.getElementById('review-none').textContent = '';
   document.getElementById('topic-picker').style.display = on ? '' : 'none';
   document.getElementById('quiz-card').style.display = on ? 'none' : '';
   document.getElementById('quiz-settings-toggle').style.display = on ? 'none' : '';
@@ -3166,12 +3172,18 @@ function showTopicPicker(on){
   }
   updatePracticeBanner();
 }
-function startTopic(key){
-  topic = key;
+// Ends any focused practice. Its quiz set goes too, because it would no longer
+// match the topic named above it.
+function endFocus(){
+  if(focusLabels.size || practiceType) clearQuizSet();
   reviewMode = false;
   practiceType = null;
   focusLabels = new Set();
-  clearQuizSet(); // a set built for another topic would no longer match
+}
+function startTopic(key){
+  endFocus();
+  topic = key;
+  clearQuizSet();
   showTopicPicker(false);
   savePrefs();
   newQuizQuestion();
@@ -3186,9 +3198,7 @@ function changeTopic(){
 }
 // Ends focused practice or a review: back to the student's topic, or to the picker if they have none yet.
 function regularPractice(){
-  reviewMode = false;
-  practiceType = null;
-  focusLabels = new Set();
+  endFocus();
   if(!topic) return changeTopic();
   showTopicPicker(false);
   newQuizQuestion();
@@ -3203,9 +3213,9 @@ function okToLeaveQuizSet(){
 // launch practice from the dashboard: on specific groups, or on one question type
 function startFocusPractice(labels){
   if(!okToLeaveQuizSet()) return showTab('quiz');
-  reviewMode = false;
+  endFocus();
+  clearQuizSet();
   focusLabels = new Set(labels);
-  practiceType = null;
   showTopicPicker(false);
   newQuizQuestion();
   showTab('quiz');
@@ -3213,8 +3223,8 @@ function startFocusPractice(labels){
 function startTypePractice(cat){
   if(cat === 'stereopairs'){showTab('stereopairs'); return;}
   if(!okToLeaveQuizSet()) return showTab('quiz');
-  reviewMode = false;
-  focusLabels = new Set();
+  endFocus();
+  clearQuizSet();
   practiceType = cat;
   showTopicPicker(false);
   newQuizQuestion();
@@ -3223,9 +3233,12 @@ function startTypePractice(cat){
 function startReview(){
   if(!okToLeaveQuizSet()) return showTab('quiz');
   pruneMistakes();
-  practiceType = null;
+  if(pickingTopic && !progress.mistakes.length){
+    document.getElementById('review-none').textContent = 'No mistakes to review yet. Questions you miss or guess on will be saved here.';
+    return;
+  }
+  endFocus();
   reviewMode = true;
-  focusLabels = new Set();
   showTopicPicker(false);
   newQuizQuestion();
   showTab('quiz');
