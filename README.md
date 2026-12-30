@@ -206,6 +206,7 @@ If a check fails, click **Details** next to it to see why.
 
   - **Sulfonamides, imides and tetrazoles** are acidic only when their nitrogen has an H to lose. Without one (sildenafil's sulfonamide, caffeine's imide) they are neutral. This and the next two rules are in `other_acid_base()` in `process.py`.
   - **Pyridine, quinoline, isoquinoline, imidazole, benzimidazole and purine** are neutral when the ring nitrogen has no free lone pair, such as one next to a C=O in the ring (trazodone, domperidone) or an N-oxide. A pyridine with a permanent positive charge (pyridostigmine) is labeled "permanently charged." When the nitrogen has a free lone pair but an electron-withdrawing group such as a halogen, CF3, nitro or C=O is attached to the ring system (metronidazole, mefloquine, losartan), the site explains why it is less basic and doesn't ask the question. The few that stay basic anyway, such as chloroquine, are listed in `STILL_BASIC`.
+  - **Enols** (an OH on a C=C with a C=O next to it) are acidic in meloxicam, doxycycline and sarecycline. Naldemedine's isn't asked about, because no published pKa was found. An OH on an aromatic ring, such as warfarin's, is still tagged as a phenol.
   - **Hydrazides** (isoniazid) are neutral; **hydrazines** (hydralazine) are basic.
   - **The pyrimidine inside a quinazoline or purine** (prazosin, caffeine) isn't asked about, because the larger ring system already covers it.
   - The few drugs these rules would get wrong, such as aztreonam, are listed by hand in `GROUP_EXCEPTIONS`.

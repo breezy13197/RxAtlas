@@ -440,6 +440,13 @@ GROUP_EXCEPTIONS = {
     **{(drug, "Phenol"):
         ('acidic', "more acidic than a simple phenol (~10): the phenol and the ketone and enol next to it act together as one acid (pKa ~7-8), which spreads out the negative charge")
        for drug in ("Doxycycline", "Sarecycline")},
+    ("Meloxicam", "Enol"):
+        ('acidic', "pKa ~4.1: far more acidic than an alcohol (~16), because the negative charge is shared, through the C=C, with the C=O"),
+    **{(drug, "Enol"):
+        ('acidic', "the OH next to the carbon that holds the CONH2 is the most acidic (pKa ~3.5), because the C=O groups around it share the negative charge. The other enol acts together with the phenol and ketone beside it (pKa ~7-8)")
+       for drug in ("Doxycycline", "Sarecycline")},
+    ("Naldemedine", "Enol"):
+        ('unclear', "probably a weak acid, because the amide C=O next to its C=C helps spread out the negative charge, but no published pKa was found for this group"),
     ("Sotalol", "Sulfonamide"):
         ('acidic', "N-H pKa ~8.3: more acidic than a simple sulfonamide (~10), because the N is attached to an aromatic ring that helps spread out the negative charge"),
     ("Aztreonam", "Sulfonamide"):
@@ -985,6 +992,7 @@ LOOKALIKES = {label: Chem.MolFromSmarts(smarts) for label, smarts in {
     "Hydrazide/hydrazine": "[#7]~[#7]",
     "Ether": "[$([o]),$([#6][OX2][!#6;!#1]),$(C(=O)([OX2][#6])[OX2][#6])]",
     "Phenol": "[$([#6]=,:[#6][OX2H]),$(c~[#8-])]",
+    "Enol": "[#6]=,:[#6][OX2H]",   # every phenol too, so none is offered as a drug without an enol
     "Alkyl halide": "[#6;A]~[F,Cl,Br,I]",
     "Aromatic halide": "[$([#6]=,:[#6][F,Cl,Br,I])]",
     "Ketone": "[#6]~[#6](=O)~[#6]",
@@ -1089,6 +1097,7 @@ NOT_CLEAR = {
 # Not tagged, but too easily argued about to be offered as a wrong answer
 ALSO_MAYBE = {
     ("Allopurinol", "Purine (xanthine/guanine core)"),    # widely taught as a purine analog
+    ("Daprodustat", "Enol"), ("Phenylbutazone", "Enol"),  # drawn as ketones, but each can also exist as an enol
 }
 
 # ---------------------------------------------------------------------------

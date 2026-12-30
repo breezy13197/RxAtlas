@@ -1038,7 +1038,7 @@ const CONFUSE_GROUPS = [
   ["Sulfonamide","Acyl sulfonamide","Sulfonylurea","Sulfone","Sulfonic acid","Sulfate ester","Sulfoxide","Sulfide","Thiol","Thioester"],
   ["Guanidine","Amidine","Hydrazide/hydrazine","Nitrile"],
   ["Nitro group","N-oxide","Azide","Quaternary amine"],
-  ["Ether","Phenol","Ketone","Aromatic halide","Alkyl halide"],
+  ["Ether","Phenol","Enol","Ketone","Aromatic halide","Alkyl halide"],
 ];
 // Labels that match zero drugs are dropped: offering one as a wrong answer
 // teaches students they can always eliminate it.
@@ -1071,7 +1071,9 @@ function locatable(d, label){
 function safeDistractorsFor(d, label){
   return confusablesFor(label).filter(o => !overlapsHighlight(d, label, o) &&
     !(o === "Sulfonamide" && CONTAINS_SULFONAMIDE.includes(label)) &&
-    !(o === "Acyl sulfonamide" && label === "Sulfonylurea"));
+    !(o === "Acyl sulfonamide" && label === "Sulfonylurea") &&
+    // an OH tagged phenol on a ring that isn't benzene-like can also be called an enol (warfarin, raltegravir)
+    !(o === "Enol" && label === "Phenol" && !hasClear(d, "Phenol")));
 }
 const ALL_LABELS = [...new Set(DRUGS.flatMap(d=>d.matches.map(m=>m.label)))];
 
