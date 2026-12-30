@@ -3613,11 +3613,15 @@ function steadyOrder(key){
   return list => [...list].sort((a, b) => rank(a) - rank(b));
 }
 
+// Groups added after students and instructors began saving drugs from Browse. They
+// are never used as wrong choices below, so the letters in a Word answer key made
+// before the group existed still match. Add every new group here.
+const ADDED_LATER = ['Thiol'];
 // Choices for a drug saved from Browse: the same letters in Class mode and in
 // the Word file, so a poll prepared from the Word answer key is right.
 function steadyIdentifyOptions(d, label){
   const order = steadyOrder(d.slug + '|' + label);
-  return order([label, ...distractorsFor(label, 3, d, order)]);
+  return order([label, ...distractorsFor(label, 3, d, list => order(list.filter(l => !ADDED_LATER.includes(l))))]);
 }
 
 // Turns a saved question into the kind Quiz me uses. Answers come from the
