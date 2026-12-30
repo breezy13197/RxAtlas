@@ -600,6 +600,7 @@
             <button class="mode-btn active" data-cat="ro5">Rule of 5</button>
             <button class="mode-btn active" data-cat="degree">Degree of Substitution</button>
             <button class="mode-btn active" data-cat="basicn">Most Basic Nitrogen</button>
+            <button class="mode-btn active" data-cat="acidich">Most Acidic Proton</button>
             <button class="mode-btn active" data-cat="locate">Click the Group</button>
             <button class="mode-btn active" data-cat="stereotap">Tap the Stereocenters</button>
             <button class="mode-btn active" data-cat="isomers">Stereoisomer Count</button>
@@ -1034,7 +1035,7 @@ const CONFUSE_GROUPS = [
   ["Quinoline","Isoquinoline","Quinazoline","Quinoxaline","Purine (xanthine/guanine core)"],
   ["beta-Lactam","Oxazolidinone","Benzodiazepine (7-membered N,N)","Hydantoin","Barbiturate (pyrimidinetrione)","Thiazolidinedione"],
   ["Carboxylic acid","Ester","Amide","Carbamate","Urea","Imide"],
-  ["Sulfonamide","Acyl sulfonamide","Sulfonylurea","Sulfone","Sulfonic acid","Sulfate ester","Sulfoxide","Sulfide","Thioester"],
+  ["Sulfonamide","Acyl sulfonamide","Sulfonylurea","Sulfone","Sulfonic acid","Sulfate ester","Sulfoxide","Sulfide","Thiol","Thioester"],
   ["Guanidine","Amidine","Hydrazide/hydrazine","Nitrile"],
   ["Nitro group","N-oxide","Azide","Quaternary amine"],
   ["Ether","Phenol","Ketone","Aromatic halide","Alkyl halide"],
@@ -1505,7 +1506,7 @@ document.querySelectorAll('.tab-btn, #quiz-switch button').forEach(btn=>{
 
 // ---------- Quiz ----------
 let currentQuiz = null;
-let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereotap','isomers','contains','hbrole','ionize']); // all on by default
+let selectedCategories = new Set(['Heterocycle','Functional group','acidbase','hbond','stereo','ro5','degree','basicn','locate','stereotap','isomers','contains','hbrole','ionize','acidich']); // all on by default
 let usualCategories = null; // the student's own question types, kept safe while a focused practice narrows them
 let practiceType = null;    // practicing one question type, started from My progress
 let quizSet = []; // batch-generated questions, populated by generateQuizSet()
@@ -1618,7 +1619,7 @@ function stereoTapEligible(d){
 }
 
 // ---------- "Which drug contains", "Donor or acceptor" and "Ionization" ----------
-const NEW_TYPES = ['contains', 'hbrole', 'ionize'];
+const NEW_TYPES = ['contains', 'hbrole', 'ionize', 'acidich'];
 
 // Which drug contains...? The right answers come from process.py's "clear" marks,
 // and a drug with something that could be mistaken for the group ("maybe") is
@@ -1739,16 +1740,32 @@ function structSvgWithCharges(d, ph){
   return `<div class="struct-wrap" role="img" aria-label="${structLabel(d)}">${SVGS[d.slug]}${marks}</div>`;
 }
 
-// The structure area for these three types, before and after the answer shows.
+// Most Acidic Proton: d.acidicHOptions comes from the MOST_ACIDIC table in process.py.
+// `marks` are those options in letter order: {letter, x, y (the atom), lx, ly (its letter), name, shown, why, correct}
+function buildAcidicH(d, ordered){
+  const marks = ordered.map((o, i) => ({...o, letter:'ABCD'[i]}));
+  return {type:'acidich', drug:d, correct:marks.find(m => m.correct).letter, options:marks.map(m => m.letter), marks, highlightLabel:null};
+}
+// The atom is shaded behind the drawing and its letter sits beside it, so students can still see whether it is O, N or S.
+function svgWithMarkedH(q, revealed){
+  const r = DATA.letterR;
+  const behind = q.marks.map(m => `<path class="hl" d="M${m.x} ${m.y}L${m.lx} ${m.ly}" fill="none" stroke="#FFD071" stroke-width="9" stroke-linecap="round"/><circle class="hl" cx="${m.x}" cy="${m.y}" r="9" fill="#FFD071"/>`).join('');
+  const letters = q.marks.map(m => `<circle cx="${m.lx}" cy="${m.ly}" r="${r}" fill="${!revealed ? '#1E3338' : m.correct ? '#1D6B62' : '#B5381C'}"/>` +
+    `<text x="${m.lx}" y="${m.ly + 3.6}" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#ffffff">${m.letter}</text>`).join('');
+  return SVGS[q.drug.slug].replace(/^(\s*<svg[^>]*>)/, `$1${behind}`).replace('</svg>', letters + '</svg>');
+}
+
+// The structure area for these types, before and after the answer shows.
 function newTypeStructHtml(q, revealed){
   if(q.type === 'contains') return containsGridHtml(q, revealed);
   if(q.type === 'ionize') return revealed ? structSvgWithCharges(q.drug, q.ph) : structSvgWithBox(q.drug, null);
-  return `<div class="struct-wrap" role="img" aria-label="${structLabel(q.drug)}">${svgWithMarkedAtom(q.drug, q.atom)}</div>`;
+  return `<div class="struct-wrap" role="img" aria-label="${structLabel(q.drug)}">${q.type === 'acidich' ? svgWithMarkedH(q, revealed) : svgWithMarkedAtom(q.drug, q.atom)}</div>`;
 }
 // The picture for the Word files. Four drawings are tiled into one picture.
 function newTypeExportSvg(q){
   if(q.type === 'hbrole') return svgWithMarkedAtom(q.drug, q.atom);
   if(q.type === 'ionize') return SVGS[q.drug.slug];
+  if(q.type === 'acidich') return svgWithMarkedH(q, false);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${CW * 2}px" height="${CH * 2}px" viewBox="0 0 ${CW * 2} ${CH * 2}">` +
     q.options.map((slug, i) => {
       const x = (i % 2) * CW, y = Math.floor(i / 2) * CH;
@@ -1757,28 +1774,35 @@ function newTypeExportSvg(q){
     }).join('') + `</svg>`;
 }
 function newTypeOptionText(type, o){
-  return type === 'contains' ? DRUG_BY_SLUG[o].name : type === 'hbrole' ? HB_ROLES[o] : ION_FORMS[o];
+  return type === 'contains' ? DRUG_BY_SLUG[o].name : type === 'hbrole' ? HB_ROLES[o] : type === 'acidich' ? `Hydrogen ${o}` : ION_FORMS[o];
 }
 function newTypeAnswerText(q){
   if(q.type === 'contains') return containsSummary(q);
   if(q.type === 'hbrole') return HB_ROLES[q.correct];
+  if(q.type === 'acidich') return `Hydrogen ${q.correct} — ${acidicHSummary(q)}`;
   return `${ION_FORMS[q.correct]} at pH ${q.ph} (${pkaLine(q.drug)})`;
 }
+function acidicHSummary(q){ const m = q.marks.find(x => x.correct); return `${m.name}, ${m.shown}`; }
 function answerLetters(q){
   return joinNames(q.type === 'contains' ? q.options.map((o, i) => q.answers.includes(o) ? 'ABCD'[i] : '').filter(Boolean) : ['ABCD'[q.options.indexOf(q.correct)]]);
 }
 function newTypeStem(q){
   if(q.type === 'contains') return `Which of these drugs contain${q.multi ? '' : 's'} ${groupPhrase(q.groupLabel)}?${q.multi ? ' Select all that apply.' : ''}`;
   if(q.type === 'hbrole') return 'Is the highlighted atom a hydrogen bond donor, an acceptor, both, or neither?';
+  if(q.type === 'acidich') return 'Which marked hydrogen is most acidic?';
   return `At ${PH_NAMES[q.ph]}, which form of this drug is most common?`;
 }
 function newTypeNote(q){
   if(q.type === 'hbrole') return HB_ROLE_NOTE;
+  if(q.type === 'acidich') return 'Judge the drug as it is drawn, before it gains or loses a proton. Each letter marks the H on the shaded atom.';
   if(q.type === 'ionize') return `${pkaLine(q.drug)}. Use the structure to decide whether ${q.drug.ionization.groups.length === 1 ? 'it belongs' : 'each one belongs'} to an acid or a base.`;
   return '';
 }
 function newTypeExplanation(q, chosen, isRight, seeAllLinkFor){
   if(q.type === 'hbrole') return [HB_KINDS[q.atom.kind]];
+  if(q.type === 'acidich') return ['How each marked hydrogen compares:<br>' + q.marks.map(m =>
+      `${m.correct ? '<b>' : ''}Hydrogen ${m.letter}: ${escHtml(m.name)}, ${escHtml(m.shown)}.${m.correct ? '</b>' : ''} ${escHtml(m.why)}`).join('<br>'),
+    'The lower the pKa, the stronger the acid. Look for the H whose loss leaves a negative charge that several atoms can share, as in a carboxylic acid, a phenol, or an N beside C=O or SO₂ groups. A charge stuck on one O, as in an alcohol, is not well supported.'];
   if(q.type === 'ionize') return [q.drug.ionization.groups.map(g => ionSentence(g, q.ph)).join('<br>') + (q.correct === 'neutral' ? '' : '<br>The structure is drawn uncharged; the marks show where each charge sits.'),
     'Acids are charged above their pKa, and bases are charged below theirs. (For a base, the pKa listed is that of its protonated form.) The uncharged form crosses membranes more easily; the charged form dissolves better in water.'];
   const parts = [groupFacts(q.groupLabel)];
@@ -1797,6 +1821,13 @@ function newTypeFromBank(b){
   if(b.type === 'quiz-hbrole'){
     const atom = d.hbRoles.find(a => a[0] === b.x && a[1] === b.y && a[2] === b.answer);
     return atom ? buildHbRole(d, atom) : null;
+  }
+  if(b.type === 'quiz-acidich'){
+    // the saved letters must still sit on the same atoms of today's drawing, with the same answer
+    const now = (d.acidicHOptions || []), ordered = b.marks.map(([x, y]) => now.find(o => o.x === x && o.y === y));
+    if(!ordered.length || ordered.length !== now.length || !ordered.every(Boolean)) return null;
+    const q = buildAcidicH(d, ordered);
+    return q.correct === b.answer ? q : null;
   }
   const stillRight = b.options.every(o => DRUG_BY_SLUG[o] && (b.answers.includes(o) ? hasClear : clearlyLacks)(DRUG_BY_SLUG[o], b.label));
   return stillRight ? {type:'contains', drug:d, correct:d.slug, answers:b.answers, multi:b.multi, options:b.options, groupLabel:b.label, highlightLabel:null} : null;
@@ -1887,6 +1918,9 @@ function buildCandidatePool(kind){
   if(kind === 'basicn'){
     return DRUGS.filter(d => d.basicNOptions).map(d => ({kind:'basicn', d}));
   }
+  if(kind === 'acidich'){
+    return DRUGS.filter(d => d.acidicHOptions).map(d => ({kind:'acidich', d}));
+  }
   if(kind === 'locate'){
     // no confusables/distractors needed here -- it's a click interaction, not
     // multiple choice, so any matched heterocycle or functional group qualifies
@@ -1918,6 +1952,7 @@ function buildQuestion(recipe){
   if(recipe.kind === 'contains') return buildContains(recipe);
   if(recipe.kind === 'hbrole') return buildHbRole(recipe.d, shuffle(recipe.d.hbRoles.filter(a => a[2] === recipe.property))[0]);
   if(recipe.kind === 'ionize') return buildIonize(recipe.d, recipe.property);
+  if(recipe.kind === 'acidich') return buildAcidicH(recipe.d, shuffle(recipe.d.acidicHOptions));
   if(recipe.kind === 'identify'){
     const distractors = shuffle(safeDistractorsFor(recipe.d, recipe.m.label)).slice(0,3);
     const options = shuffle([recipe.m.label, ...distractors]);
@@ -2256,6 +2291,7 @@ function renderQuiz(){
         document.getElementById('quiz-struct').innerHTML = newTypeStructHtml(currentQuiz, true);
         const answer = type==='contains' ? `${containsSummary(currentQuiz)} (highlighted above)`
           : type==='hbrole' ? `the highlighted atom is ${{donor:'a donor only', acceptor:'an acceptor only', both:'both a donor and an acceptor', neither:'neither a donor nor an acceptor'}[correct]}`
+          : type==='acidich' ? `hydrogen ${correct} is most acidic: ${acidicHSummary(currentQuiz)}`
           : `at pH ${currentQuiz.ph}, ${drug.name} is mostly ${{cation:'positively charged', anion:'negatively charged', zwitterion:'a zwitterion, with both a + and a − charge', neutral:'uncharged'}[correct]}`;
         feedback = `${isRight ? 'Correct' : 'Not quite'} — ${answer}.`;
       }
@@ -2630,6 +2666,7 @@ document.getElementById('quiz-add-bank').addEventListener('click', ()=>{
   } else if(NEW_TYPES.includes(type)){
     const extra = type==='contains' ? {label:currentQuiz.groupLabel, answers:currentQuiz.answers, options, multi:currentQuiz.multi}
       : type==='hbrole' ? {answer:correct, x:currentQuiz.atom.x, y:currentQuiz.atom.y}
+      : type==='acidich' ? {answer:correct, marks:currentQuiz.marks.map(m => [m.x, m.y])}
       : {answer:correct, ph:currentQuiz.ph};
     bank.push({type:'quiz-' + type, name:drug.name, brand:drug.brand, cls:drug.class, formula:drug.formula, mw:drug.mw, smiles:drug.smiles, ...extra});
   } else if(type==='locate'){
@@ -2668,9 +2705,10 @@ function renderBankPanel(){
       else if(b.type==='quiz-contains') sub = `contains ${groupPhrase(b.label)}${b.multi ? ' (select all)' : ''}`;
       else if(b.type==='quiz-hbrole') sub = `marked atom: ${HB_ROLES[b.answer].toLowerCase()}`;
       else if(b.type==='quiz-ionize') sub = `at pH ${b.ph}: ${ION_FORMS[b.answer].toLowerCase()}`;
+      else if(b.type==='quiz-acidich') sub = `most acidic: hydrogen ${b.answer}`;
       else if(b.type==='quiz-locate') sub = `click: ${b.answer}`;
       else sub = b.label;
-      const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-stereotap' ? '· Tap stereo' : b.type==='quiz-isomers' ? '· Isomers' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : b.type==='quiz-contains' ? '· Which drug' : b.type==='quiz-hbrole' ? '· Donor/acceptor' : b.type==='quiz-ionize' ? '· Ionization' : '';
+      const tag = b.type==='quiz' ? '· ID' : b.type==='quiz-acidbase' ? '· Acid/Base' : b.type==='quiz-hbond' ? '· H-bond' : b.type==='quiz-stereo' ? '· Stereo' : b.type==='quiz-stereotap' ? '· Tap stereo' : b.type==='quiz-isomers' ? '· Isomers' : b.type==='quiz-ro5' ? '· Ro5' : b.type==='quiz-degree' ? '· Degree' : b.type==='quiz-basicn' ? '· Basic N' : b.type==='quiz-locate' ? '· Click' : b.type==='quiz-contains' ? '· Which drug' : b.type==='quiz-hbrole' ? '· Donor/acceptor' : b.type==='quiz-ionize' ? '· Ionization' : b.type==='quiz-acidich' ? '· Acidic H' : '';
       return `<div class="bank-row">
       <div class="info"><b>${escHtml(b.name)}</b> — ${escHtml(sub)}<br><span>${escHtml(b.brand)} · ${escHtml(b.cls)} ${tag}</span>${bankOutdated(b) ? '<br><span><b>Out of date:</b> the answer to this question was corrected after you saved it, so it is left out of exports. You can remove it.</span>' : ''}</div>
       <button class="rm" data-i="${i}">Remove</button>
@@ -2777,7 +2815,7 @@ function buildExportText(){
     let s = `${i+1}. ${b.name} (${b.brand}) — ${b.cls}\n   Formula: ${b.formula}   MW: ${b.mw}   SMILES: ${b.smiles}`;
     if(isNewBankType(b)){
       const q = newTypeFromBank(b);
-      s = `${i+1}. ${stemTextFor(q)}\n   Answer choices: ${optionTextsFor(q).join(' / ')}${b.type === 'quiz-hbrole' ? `\n   Highlighted atom: ${HB_KIND_NAMES[q.atom.kind]}` : ''}\n   Answer: ${newTypeAnswerText(q)}`;
+      s = `${i+1}. ${stemTextFor(q)}\n   Answer choices: ${optionTextsFor(q).join(' / ')}${b.type === 'quiz-hbrole' ? `\n   Highlighted atom: ${HB_KIND_NAMES[q.atom.kind]}` : b.type === 'quiz-acidich' ? `\n   Marked hydrogens: ${q.marks.map(m => `${m.letter} = ${m.name}`).join('; ')}` : ''}\n   Answer: ${newTypeAnswerText(q)}`;
     } else if(b.type==='quiz-acidbase'){
       s += `\n   Highlighted group: ${b.label}\n   Question: ${abAskable(bankAcidBase(b)) ? 'Is the highlighted group acidic, basic, or neutral?' : 'Describe the acid/base character of the highlighted group.'}\n   Answer: ${abDisplayLabel(bankAcidBase(b).acidBase)} (${bankAcidBase(b).pka})`;
     } else if(b.type==='quiz-hbond'){
@@ -2879,7 +2917,7 @@ const QUIZ_CAT_NAMES = {
   acidbase:'Acid / Base', hbond:'H-Bond Count', stereo:'Stereocenters', ro5:'Rule of 5',
   degree:'Degree of Substitution', basicn:'Most Basic Nitrogen', locate:'Click the Group',
   stereotap:'Tap the Stereocenters', isomers:'Stereoisomer Count',
-  contains:'Which Drug Contains…?', hbrole:'Donor or Acceptor?', ionize:'Ionization at a pH',
+  contains:'Which Drug Contains…?', hbrole:'Donor or Acceptor?', ionize:'Ionization at a pH', acidich:'Most Acidic Proton',
   stereopairs:'Same or different?',
 };
 function mistakeKey(r){ return [r.kind, r.d.slug, r.m ? r.m.label : (r.property || '')].join('|'); }
@@ -2924,6 +2962,7 @@ function recipeFromMistake(mk){
   }
   if(mk.kind === 'hbrole') return d.hbRoles.some(a => a[2] === mk.p) ? {kind:'hbrole', d, property:mk.p} : null;
   if(mk.kind === 'ionize') return d.ionization && d.ionization.forms[mk.p] ? {kind:'ionize', d, property:mk.p} : null;
+  if(mk.kind === 'acidich') return d.acidicHOptions ? {kind:'acidich', d} : null;
   if(mk.kind === 'hbond') return {kind:'hbond', d, property:mk.p};
   if(mk.kind === 'basicn' && !d.basicNOptions) return null;
   if(mk.kind === 'stereotap' && !stereoTapEligible(d)) return null;
@@ -3523,11 +3562,15 @@ function steadyOrder(key){
   return list => [...list].sort((a, b) => rank(a) - rank(b));
 }
 
+// Groups added after students and instructors began saving drugs from Browse. They
+// are never used as wrong choices below, so the letters in a Word answer key made
+// before the group existed still match. Add every new group here.
+const ADDED_LATER = ['Thiol'];
 // Choices for a drug saved from Browse: the same letters in Class mode and in
 // the Word file, so a poll prepared from the Word answer key is right.
 function steadyIdentifyOptions(d, label){
   const order = steadyOrder(d.slug + '|' + label);
-  return order([label, ...distractorsFor(label, 3, d, order)]);
+  return order([label, ...distractorsFor(label, 3, d, list => order(list.filter(l => !ADDED_LATER.includes(l))))]);
 }
 
 // Turns a saved question into the kind Quiz me uses. Answers come from the

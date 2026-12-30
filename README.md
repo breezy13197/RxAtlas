@@ -9,6 +9,7 @@ A free practice website for core medicinal chemistry skills. Students look at th
 - applying Lipinski's Rule of Five
 - primary / secondary / tertiary amines and alcohols
 - picking the most basic nitrogen
+- picking the most acidic hydrogen (proton)
 - finding a group by clicking on it
 - picking which of four drugs contains a group (one answer, or select all that apply)
 - deciding whether one marked atom is a hydrogen-bond donor, an acceptor, both, or neither
@@ -213,6 +214,12 @@ If a check fails, click **Details** next to it to see why.
 
   If a label is corrected later, acid/base questions students already saved to their question bank use the corrected answer. If the group itself is no longer listed on that drug, the saved question is marked out of date and left out of exports.
 - **Most basic nitrogen:** a rule-of-thumb ranking, not a calculated pKa. Each nitrogen is scored by roughly the pKa of its conjugate acid (for example, simple amine ≈ 10, imidazole ≈ 6, pyridine ≈ 5). A question is only created when the winning nitrogen is **genuinely basic** (at least pyridine-like) **and** clearly more basic than every other marked nitrogen. Nitrogens with no available lone pair (amide, quaternary or pyridinium, nitro, nitrile), with a delocalized one (aniline, enamine, imine), or in an electron-poor ring (isoxazole, purine, rings carrying a halogen or C=O) never win. Guanidines and amidines are skipped because their charge is shared across several nitrogens. So are drugs whose best nitrogen is weakened by its surroundings in a way the score misses: those in `UNCLEAR_RINGS` (such as aprepitant), lapatinib, alpelisib, and maralixibat, where a permanently charged nitrogen sits in the same ring. The wording students see after answering comes from `classify_nitrogen()` in `process.py`. `validate.py` stops the build if a non-basic nitrogen is ever marked as the correct answer.
+
+- **Most acidic proton:** asked about 58 hand-picked drugs, listed with their pKa values in `MOST_ACIDIC` in `process.py`. Each has one hydrogen that is clearly the most acidic: its pKa is about 10.5 or lower, and at least 3 units below every other marked hydrogen. For a few very weak rivals, a pKa in water can't be measured, so a textbook approximation is used.
+  - The drug is judged **as drawn**, before it gains or loses a proton. That matters for amino acids and other drugs that carry charges in blood.
+  - Only hydrogens on O, N or S are marked, up to four per drug. If a drug has more, its strongest rivals are used. Some drugs have only two to compare.
+  - A pKa marked "estimated" comes from similar compounds because no published value was found. In those drugs it is clear which hydrogen wins, but the exact number is less certain.
+  - The explanations come from `ACID_SITES` in `process.py`. The build stops if a listed drug no longer has one clear winner, or if its pKa disagrees with the one used in "Ionization at a pH."
 
 ## Same or different? stereochemistry activity
 

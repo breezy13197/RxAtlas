@@ -7,7 +7,8 @@ will see differently:
   - drugs added or removed (a removed drug erases students' progress for it)
   - changed answers: formula, MW, logP, H-bond donors/acceptors,
     stereocenters, groups found (with each group's category, acid/base
-    answer and pKa note), and the "most basic nitrogen" answer and choices
+    answer and pKa note), and the "most basic nitrogen" and "most acidic
+    proton" answers and choices
   - how many drawings moved (harmless, but worth knowing)
 
 Usage (from the project folder):
@@ -65,6 +66,8 @@ def summarize(d):
         "donor/acceptor atoms": sorted(f"{kind}: {role}" for _, _, role, kind in d["hbRoles"]) if "hbRoles" in d else None,
         "ionization": (f"{d['ionization']['forms']} from " + ", ".join(f"{g['name']} {g['pka']}" for g in d["ionization"]["groups"])
                        if d.get("ionization") else "(no question)") if "hbRoles" in d else None,
+        "most acidic proton choices": sorted(("CORRECT: " if m["correct"] else "") + f"{m['name']}: {m['shown']}. {m['why']}"
+                                             for m in d.get("acidicHOptions") or []) or "(no question)",
     }
 
 
@@ -114,7 +117,7 @@ if changed:
     for name, diffs in changed:
         print(f"  {name}")
         for k, a, b in diffs:
-            if isinstance(a, list):
+            if isinstance(a, list) and isinstance(b, list):
                 # Show only the entries that changed, not the whole list.
                 print(f"      {k}:")
                 for item in a:

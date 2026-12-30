@@ -77,6 +77,7 @@ Aromatic halide,Functional group,"c[F,Cl,Br,I]",neutral,non-ionizable
 Ketone,Functional group,[#6][CX3](=O)[#6],neutral,non-ionizable at physiological pH
 Sulfoxide,Functional group,[#6][SX3](=O)[#6],neutral,very weakly basic on O — treated as non-ionizable
 Sulfide,Functional group,[#6][SX2H0;!$(SC=O)][#6],neutral,non-ionizable
+Thiol,Functional group,[#6][SX2H],acidic,"weak acid, pKa ~8–10.5 on an ordinary (sp3) carbon, so mostly not ionized at pH 7.4"
 Sulfone,Functional group,[#6]S([#6])(=O)=O,neutral,non-ionizable
 Sulfonic acid,Functional group,"[#6][SX4](=O)(=O)[OX2H,OX1-]",acidic,"pKa ~ -2 to 1 (very strong acid, essentially always ionized at physiological pH)"
 Sulfate ester,Functional group,"[#6][OX2][SX4](=O)(=O)[OX2H,OX1-]",acidic,pKa ~ -3 to 1 (very strong acid); common phase II metabolic conjugate (sulfation)

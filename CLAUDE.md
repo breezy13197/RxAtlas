@@ -3,7 +3,7 @@
 A free medicinal chemistry practice website for pharmacy students. About 400 drug
 structures; students name groups, judge acid/base character, count H-bond
 donors/acceptors and stereocenters, apply Lipinski's rules, pick the most
-basic nitrogen, and work out how a drug is charged at a given pH. The whole site ships as one self-contained file, `index.html`,
+basic nitrogen or most acidic proton, and work out how a drug is charged at a given pH. The whole site ships as one self-contained file, `index.html`,
 hosted on GitHub Pages at https://breezy13197.github.io/RxAtlas/.
 
 ## About the maintainer
@@ -90,6 +90,8 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - If a pattern is added or renamed, check `CONFUSE_GROUPS` in
   `app_template.html` (the look-alike groups used for wrong quiz answers);
   `validate.py` compares the two.
+  Also add a new group to `ADDED_LATER` in `app_template.html`, so the A-D letters
+  of drugs already saved from Browse don't change.
 - "Which Drug Contains…?" relies on `contains_check()` in `process.py`: only a
   textbook copy of a group can be the right answer, and a drug with a look-alike
   (`maybe`) is never offered as a wrong one. A new functional group needs an
@@ -100,6 +102,11 @@ the scripts below recreate them from scratch, so hand edits are lost. Hooks in
 - "Ionization at a pH" uses the hand-listed pKa values in `PKA`. List **every**
   group of the drug that ionizes, use published values, and have the
   chemistry-checker confirm them.
+- "Most Acidic Proton" asks only about the drugs in `MOST_ACIDIC`, whose pKa
+  values are listed by hand (mark a value `True` if it is an estimate). Add a
+  drug only if one H on O, N or S clearly wins with the drug as drawn, and have
+  the chemistry-checker confirm it. `acidic_proton()` stops the build if the
+  winner isn't at least 3 pKa units ahead.
 - Class mode (`openClass()` in `app_template.html`) must never show an answer
   before "Reveal answer" or save anything to My progress. If a question type is
   added, teach `bankToClassQuestion()` about it, or saved ones are skipped.
