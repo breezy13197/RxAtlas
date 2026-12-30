@@ -57,7 +57,7 @@ Carbamate,Functional group,NC(=O)O,neutral,non-ionizable at physiological pH
 Urea,Functional group,[N;!$(NS(=O)=O)][C;!$(C1(=O)NC(=O)CN1);!$(C1(=O)[NH]C(=O)CC(=O)[NH]1)](=O)[N;!$(NS(=O)=O)],neutral,very weakly basic (pKaH ~0.1) — treated as non-ionizable
 Imide,Functional group,[#6](=O)[#7;!$(N1C(=O)CNC1=O);!$(N1C(=O)CSC1=O);!$([NH]1C(=O)CC(=O)[NH]C1=O)][#6](=O),acidic,N-H pKa ~9-10
 Sulfonamide,Functional group,"S(=O)(=O)[N;!$([H1,-]C=O)]",acidic,N-H pKa ~10
-Acyl sulfonamide,Functional group,"[#6][CX3](=O)[NX3;H1,-]S(=O)(=O)",acidic,N-H pKa ~4-5 — a carboxylic acid bioisostere
+Acyl sulfonamide,Functional group,"[#6][CX3](=O)[NX3;H1,-]S(=O)(=O)",acidic,N-H pKa ~3.5-5.5 — a carboxylic acid bioisostere
 Sulfonylurea,Functional group,NC(=O)NS(=O)(=O),acidic,N-H pKa ~5-6
 Guanidine,Functional group,NC(=N)N,basic,"pKaH ~13.6 — strongest common organic base, protonated at all physiological pH"
 Amidine,Functional group,[N;!$(NC=O)]C(=N)[#6],basic,pKaH ~12
