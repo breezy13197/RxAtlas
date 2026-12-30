@@ -66,6 +66,7 @@ Nitro group,Functional group,[N+;!$([N+]O[#6])](=O)[O-],neutral,non-ionizable
 Hydrazide/hydrazine,Functional group,[N;!$(N=N)][N;!$(N=N)],basic,hydrazine pKaH ~8; hydrazides are much weaker bases
 Ether,Functional group,[#6][OX2H0;!$(OC=O)][#6],neutral,non-ionizable
 Phenol,Functional group,c[OH],acidic,pKa ~10
+Enol,Functional group,[OX2H][CX3]=[CX3;$([CX3][CX3]=O)],acidic,"an OH on a C=C that has a C=O next to it, which helps spread out the negative charge. Often much more acidic than an alcohol, but the pKa varies widely"
 Primary amine,Functional group,[NX3;H2;!$(NC=O);!$(N=*);!$(NS(=O)=O);!$(NN);!$(N-[#6]=[#7]);!$(NP)],basic,"pKaH ~9-11 (aliphatic); anilines weaker, ~4-5. Undergoes oxidative deamination (MAO/CYP) to an aldehyde."
 Secondary amine,Functional group,[NX3;H1;!$(NC=O);!$(N=*);!$(NS(=O)=O);!$(NN);!$(N-[#6]=[#7]);!$(NP)],basic,pKaH ~10-11 (aliphatic); anilines weaker. N-dealkylation is a common CYP metabolic route.
 Tertiary amine,Functional group,[NX3;H0;!$(NC=O);!$(N=*);!$(NS(=O)=O);!$(NN);!$(N-[#6]=[#7]);!$(NP)],basic,"pKaH ~9-10 (aliphatic, often slightly lower); anilines weaker. N-dealkylation or N-oxidation are common CYP routes."

@@ -227,6 +227,7 @@ def main():
         ("Metronidazole", "Imidazole"): "unclear", ("Midazolam", "Imidazole"): "basic", ("Caffeine", "Pyrimidine"): "unclear", ("Tenofovir alafenamide", "Pyrimidine"): "unclear",
         ("Azathioprine", "Imidazole"): "unclear", ("Tenofovir alafenamide", "Imidazole"): "unclear", ("Fruquintinib", "Quinazoline"): "unclear", ("Mefloquine", "Quinoline"): "unclear", ("Omeprazole", "Pyridine"): "basic",
         ("Chloroquine", "Quinoline"): "basic", ("Ketoconazole", "Imidazole"): "basic", ("Cimetidine", "Guanidine"): "neutral",
+        ("Meloxicam", "Enol"): "acidic", ("Doxycycline", "Enol"): "acidic", ("Naldemedine", "Enol"): "unclear",
         ("Isoniazid", "Hydrazide/hydrazine"): "neutral", ("Hydralazine", "Hydrazide/hydrazine"): "basic",
     }.items():
         got = by_name.get(name, {}).get(label)
@@ -311,7 +312,7 @@ def main():
         ("Ciprofloxacin", "Quinoline"): "tagged", ("Indomethacin", "Pyrrole"): "tagged", ("Ketoconazole", "Imidazole"): "clear",
         ("Caffeine", "Imide"): "tagged", ("Alprazolam", "Benzodiazepine (7-membered N,N)"): "maybe", ("Diazepam", "Benzodiazepine (7-membered N,N)"): "clear",
         ("Albendazole", "Ester"): "maybe", ("Zofenopril", "Ester"): "maybe", ("Allopurinol", "Purine (xanthine/guanine core)"): "maybe", ("Fluorouracil", "Aromatic halide"): "tagged", ("Aztreonam", "Sulfonamide"): "tagged", ("Lidocaine", "Ester"): "no", ("Glyburide", "Urea"): "maybe", ("Haloperidol", "Pyridine"): "no",
-        ("Aspirin", "Carboxylic acid"): "clear", ("Bicalutamide", "Sulfoxide"): "no",
+        ("Aspirin", "Carboxylic acid"): "clear", ("Bicalutamide", "Sulfoxide"): "no", ("Meloxicam", "Enol"): "clear", ("Warfarin", "Enol"): "maybe",
     }.items():
         if name not in by:
             continue
