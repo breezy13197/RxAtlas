@@ -209,6 +209,8 @@ If a check fails, click **Details** next to it to see why.
   - **Enols** (an OH on a C=C with a C=O next to it) are acidic in meloxicam, doxycycline and sarecycline. Naldemedine's isn't asked about, because no published pKa was found. An OH on an aromatic ring, such as warfarin's, is still tagged as a phenol.
   - **Hydrazides** (isoniazid) are neutral; **hydrazines** (hydralazine) are basic.
   - **The pyrimidine inside a quinazoline or purine** (prazosin, caffeine) isn't asked about, because the larger ring system already covers it.
+  - **A pyrimidine with an amine attached** (imatinib, flucytosine) isn't asked about. The amine pushes electron density into the ring, so it is more basic than plain pyrimidine (pKaH ~1.3), but how much depends on the rest of the drug. An N that is part of an amide or sulfonamide (sulfadiazine) doesn't count as an amine here. Trimethoprim, pyrimethamine and methotrexate carry two amines and are labeled basic (pKaH ~5.7 to 7.3).
+  - **A glutarimide** (vepdegestrant) is a weaker acid (pKa ~11.4) than other imides (~9-10).
   - The few drugs these rules would get wrong, such as aztreonam, are listed by hand in `GROUP_EXCEPTIONS`.
 
   Some groups contain a smaller one, and only the more specific name is used: a sulfonylurea or acyl sulfonamide isn't also tagged as a sulfonamide, and a hydantoin, thiazolidinedione or barbiturate with N–H groups isn't also tagged as an imide or urea.

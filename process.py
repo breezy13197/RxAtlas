@@ -144,6 +144,22 @@ def _acylated(n):
                any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(m).GetSymbol() in ('O', 'S') for b in m.GetBonds())
                for m in n.GetNeighbors())
 
+PYRIMIDINE = Chem.MolFromSmarts('c1cncnc1')
+
+def ring_amines(mol, ring):
+    """The pyrimidine carbons that carry an amine N whose lone pair can feed the ring:
+    {'2'} for the carbon between the two N's, '4' for the carbons next to one N.
+    Amide and sulfonamide N's are not counted, and neither are aromatic N's."""
+    found = set()
+    for i in ring:
+        c = mol.GetAtomWithIdx(i)
+        next_to = sum(1 for n in c.GetNeighbors() if n.GetIdx() in ring and n.GetSymbol() == 'N')
+        for n in c.GetNeighbors():
+            if (next_to and n.GetIdx() not in ring and n.GetSymbol() == 'N' and not n.GetIsAromatic() and
+                    n.GetTotalDegree() == 3 and n.GetFormalCharge() == 0 and not _acylated(n)):
+                found.add('2' if next_to == 2 else '4')
+    return found
+
 def classify_nitrogen(mol, idx):
     atom = mol.GetAtomWithIdx(idx)
     neighbors = atom.GetNeighbors()
@@ -189,6 +205,8 @@ def classify_nitrogen(mol, idx):
         if len(ring) == 6:
             if n_n == 0:
                 return ('Pyridine-type nitrogen — weakly basic (pKaH ~5; lone pair in the plane of the ring)', 5)
+            if n_n == 1 and mol.HasSubstructMatch(PYRIMIDINE) and any(idx in m and len(set(m) & set(ring)) == 6 for m in mol.GetSubstructMatches(PYRIMIDINE)) and ring_amines(mol, ring):
+                return ('Aminopyrimidine-type nitrogen — weakly basic (an amine on the ring pushes electron density into it, raising its pKaH above plain pyrimidine\'s ~1.3)', 1)
             return ('Diazine/triazine-type nitrogen — very weakly basic (the extra ring N lowers pKaH to ~1–2)', 1)
         if n_o:
             return ('Oxazole/isoxazole-type nitrogen — essentially non-basic (the ring O pulls electron density away)', 0)
@@ -383,7 +401,8 @@ WEAKER_CENTER_LABEL = "Aliphatic amine — the most basic N here, though nearby 
 
 # "Most basic nitrogen" isn't asked for these: the winner is right, but the
 # explanation would overstate how basic it is.
-WEAKENED_WINNER = {"Lapatinib", "Alpelisib"}
+WEAKENED_WINNER = {"Lapatinib", "Alpelisib",
+                   "Zongertinib"}   # its benzimidazole N only narrowly beats its aminopyrimidine N's
 
 def amine_acid_base(mol, matches, pka, label):
     """(label, note) for all the primary (or secondary, or tertiary) amine N's in a drug."""
@@ -427,10 +446,12 @@ STILL_BASIC = {("Chloroquine", "Pyridine"), ("Chloroquine", "Quinoline"), ("Hydr
                ("Hydroxychloroquine", "Quinoline"), ("Niacin", "Pyridine"), ("Loratadine", "Pyridine"),
                ("Zidesamtinib", "Pyridine"), ("Baxdrostat", "Pyridine")}
 OTHER_GROUP_NOTES = {
-    **{label: ". It depends on the drug: not acidic when the N has no H to lose" for label in NEEDS_NH},
+    **{label: ". It depends on the drug: not acidic when the N has no H to lose" for label in NEEDS_NH if label != "Imide"},
     **{label: ". It depends on the drug: not basic when the ring N has no free lone pair, such as an N next to a C=O in the ring, and less basic when an "
             "electron-withdrawing group such as a halogen, CF3 or C=O is attached"
        for label in AROMATIC_N_RINGS},
+    "Pyrimidine": ". It depends on the drug: an amine attached to the ring makes it more basic, up to pKaH ~7 with two amines, as in trimethoprim",
+    "Imide": ". It depends on the drug: not acidic when the N has no H to lose, and a weaker acid (~11.4) in a glutarimide ring",
     "Hydrazide/hydrazine": ". It depends on the drug: a hydrazide (N next to a C=O) is treated as neutral",
 }
 
@@ -459,6 +480,25 @@ GROUP_EXCEPTIONS = {
     **{(drug, "Phenol"):
         ('acidic', "more acidic than a simple phenol (~10): the phenol and the ketone and enol next to it act together as one acid (pKa ~7-8), which spreads out the negative charge")
        for drug in ("Doxycycline", "Sarecycline")},
+    ("Cefiderocol", "Phenol"):
+        ('acidic', "more acidic than a simple phenol (~10), because the chlorine and the C=O on the ring pull electron density away and help stabilize the negative charge. This is a catechol: two OH's side by side, which together grip iron"),
+    ("Acetazolamide", "Sulfonamide"):
+        ('acidic', "N-H pKa ~7.2: more acidic than a simple sulfonamide (~10), because the electron-poor thiadiazole ring it is attached to pulls electron density away"),
+    ("Trimethoprim", "Pyrimidine"):
+        ('basic', "pKaH ~7.1: far more basic than plain pyrimidine (~1.3), because the two amines push electron density into the ring. The proton goes on a ring N (N1)"),
+    ("Pyrimethamine", "Pyrimidine"):
+        ('basic', "pKaH ~7.3: far more basic than plain pyrimidine (~1.3), because the two amines push electron density into the ring. The proton goes on a ring N (N1)"),
+    ("Methotrexate", "Pyrimidine"):
+        ('basic', "pKaH ~5.7: far more basic than plain pyrimidine (~1.3), because the two amines push electron density into the ring. The proton goes on a ring N (N1)"),
+    # The F is on another ring of the macrocycle, and the C=O is on the fused pyrazole.
+    ("Repotrectinib", "Pyrimidine"):
+        ('unclear', "this ring is probably more basic than plain pyrimidine (pKaH ~1.3), because the amine attached next to a ring N pushes electron density into the ring. But a C=O attached to the fused ring pulls electron density away, so it is still only a weak base"),
+    ("Sepiapterin", "Pyrimidine"):
+        ('unclear', "this ring is probably more basic than plain pyrimidine (pKaH ~1.3), because the amines attached next to the ring N's push electron density into the ring. But one C=O in the ring and one attached to the fused ring pull electron density away, so it is still only a weak base"),
+    ("Deuruxolitinib", "Pyrimidine"):
+        ('unclear', "more basic than plain pyrimidine (pKaH ~1.3), because the N of the fused pyrrole pushes electron density into the ring"),
+    ("Minoxidil", "Pyrimidine"):
+        ('unclear', "one ring N is an N-oxide, with no free lone pair, but the amines push electron density into the ring, so the drug is still a weak base (pKaH ~4.6)"),
     ("Meloxicam", "Enol"):
         ('acidic', "pKa ~4.1: far more acidic than an alcohol (~16), because the negative charge is shared, through the C=C, with the C=O"),
     **{(drug, "Enol"):
@@ -559,7 +599,10 @@ def withdrawing_groups(mol, system, group):
     found = set()
     for i in system:
         a = mol.GetAtomWithIdx(i)
-        found |= {f"a C={x} in {'the' if i in group else 'a fused'} ring" for x in 'OS' if _has_double(mol, a, x)}
+        if a.GetSymbol() == 'C':
+            found |= {f"a C={x} in {'the' if i in group else 'a fused'} ring" for x in 'OS' if _has_double(mol, a, x)}
+        elif a.GetSymbol() == 'S' and _has_double(mol, a, 'O'):
+            found.add(f"an S=O group in {'the' if i in group else 'a fused'} ring")
         for n in a.GetNeighbors():
             if n.GetIdx() in system:
                 continue
@@ -618,6 +661,8 @@ def other_acid_base(name, mol, matches, label, acid_base, pka):
         if any(k.startswith('Amide') for k in names):
             return ('neutral', "ring N is next to a C=O and its lone pair is delocalized into it, so it is not basic")
         return ('neutral', "ring N has three single bonds and its lone pair is delocalized into the ring, toward the C=O, so it is not basic")
+    if label == "Imide" and all(mol.GetSubstructMatch(GLUTARIMIDE) and set(m) <= set(mol.GetSubstructMatch(GLUTARIMIDE)) for m in matches):
+        return (acid_base, "N-H pKa ~11.4 for the plain ring (a glutarimide): a weaker acid than most imides (~9-10)")
     if label == "Hydrazide/hydrazine" and all(any(_acylated(atom(i)) for i in m) for m in ns):
         return ('neutral', "this is a hydrazide: a C=O next to the N's draws in their lone pairs, so it is not treated as basic")
     if label == "Pyrimidine":
@@ -625,6 +670,25 @@ def other_acid_base(name, mol, matches, label, acid_base, pka):
             whole = mol.GetSubstructMatches(core)
             if whole and all(any(set(m) <= set(w) for w in whole) for m in matches):
                 return ('unclear', f"this ring is part of the drug's {parent}, so its acid/base character is judged there")
+        amines = [(m, ring_amines(mol, m)) for m in matches]
+        amines = [(m, a) for m, a in amines if a and any(atom(i).GetTotalDegree() == 2 for i in m if atom(i).GetSymbol() == 'N')]   # a ring N with a free lone pair
+        if amines:
+            m, places = amines[0]
+            several = len(amines) > 1
+            which = ("each pyrimidine ring here is" if several else "this ring is" if len(matches) == 1 else "the pyrimidine with the amine attached is")
+            n_amines = sum(1 for k in m for n in atom(k).GetNeighbors() if n.GetIdx() not in m and n.GetSymbol() == 'N'
+                           and not n.GetIsAromatic() and n.GetTotalDegree() == 3 and not _acylated(n))
+            push = ("amines attached next to the ring N's push" if n_amines > 1 and len(places) > 1 else "amine attached next to a ring N pushes")
+            start = f"{which} more basic than plain pyrimidine (pKaH ~1.3), because the {push} electron density into the ring"
+            pulling = withdrawing_groups(mol, _ring_system(mol, m[0]), set(m)) if _electron_poor(mol, _ring_system(mol, m[0])) else []
+            if pulling:
+                pulling.sort(key=lambda x: (x.endswith(" ring"), x))
+                return ('unclear', start.replace(" more basic", " probably more basic") + ". But " + (", ".join(pulling[:-1]) + " and " + pulling[-1] if len(pulling) > 1 else pulling[0]) +
+                        (" pull" if len(pulling) > 1 else " pulls") + " electron density away, so it is still only a weak base")
+            if several:
+                return ('unclear', start + ". Other groups on the amine or the ring change the value")
+            plain = {('2',): "2-aminopyrimidine, pKaH ~3.5", ('4',): "4-aminopyrimidine, pKaH ~5.7", ('2', '4'): "2,4-diaminopyrimidine, pKaH ~7.3"}[tuple(sorted(places))]
+            return ('unclear', start + f" (compare {plain}). Other groups on the amine or the ring change the value")
     return (acid_base, pka)
 
 def basic_n_candidates(mol):
@@ -986,6 +1050,7 @@ def ring_icon(smiles):
 
 QUINAZOLINE = next(q for label, _, q, _, _ in compiled if label == "Quinazoline")
 # Any purine, including ones with C=O groups in the ring (caffeine, acyclovir).
+GLUTARIMIDE = Chem.MolFromSmarts('[NX3;H1]1C(=O)[CX4][CX4][CX4]C1=O')
 PURINE = Chem.MolFromSmarts('[#6]1~[#7]~[#6]~[#7]~[#6]2~[#6]~1~[#7]~[#6]~[#7]~2')
 
 # ---------------------------------------------------------------------------
