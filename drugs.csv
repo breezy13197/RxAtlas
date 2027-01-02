@@ -429,3 +429,26 @@ Levofloxacin,Levaquin,Fluoroquinolone antibiotic,C[C@H]1COc2c(N3CCN(C)CC3)c(F)cc
 Penicillin G,Pfizerpen,Penicillin antibiotic,CC1(C)S[C@@H]2[C@H](NC(=O)Cc3ccccc3)C(=O)N2[C@H]1C(=O)O
 Prednisone,Deltasone,Corticosteroid,C[C@]12C=CC(=O)C=C1CC[C@@H]1[C@@H]2C(=O)C[C@@]2(C)[C@H]1CC[C@]2(O)C(=O)CO
 Estradiol,Estrace,Estrogen,C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@H]2O
+Islatravir,Idvynso,"NRTI (HIV, combo w/ doravirine)",C#C[C@]1(CO)O[C@@H](n2cnc3c(N)nc(F)nc32)C[C@@H]1O
+Zidebactam,Zaynich,"Beta-lactamase inhibitor, diazabicyclooctane (UTI, combo w/ cefepime)",O=C(NNC(=O)[C@@H]1CC[C@@H]2CN1C(=O)N2OS(=O)(=O)O)[C@@H]1CCCNC1
+Gedatolisib,Revtorpyk,Kinase inhibitor (HR+/HER2- breast cancer),CN(C)C1CCN(C(=O)c2ccc(NC(=O)Nc3ccc(-c4nc(N5CCOCC5)nc(N5CCOCC5)n4)cc3)cc2)CC1
+Centanafadine,Simtriyo,Norepinephrine/dopamine/serotonin reuptake inhibitor (ADHD),c1ccc2cc([C@]34CNC[C@H]3C4)ccc2c1
+Oveporexton,Orzeyful,Orexin receptor 2 agonist (narcolepsy type 1),CCS(=O)(=O)N[C@@H]1[C@H](Cc2cccc(-c3cc(F)cc(F)c3)c2F)N(C(=O)C(C)(C)O)CC1(F)F
+Iberdomide,Zenbexus,Cereblon-modulating protein degrader (multiple myeloma),O=C1CC[C@H](N2Cc3c(OCc4ccc(CN5CCOCC5)cc4)cccc3C2=O)C(=O)N1
+Daraxonrasib,Rasonque,RAS inhibitor (pancreatic cancer),CCn1c(-c2cc(N3CCN(C)CC3)cnc2[C@H](C)OC)c2c3cc(ccc31)-c1csc(n1)C[C@H](NC(=O)[C@H]1C[C@@H]1C)C(=O)N1CCC[C@H](N1)C(=O)OCC(C)(C)C2
+Brepocitinib,Lisraya,TYK2/JAK1 inhibitor (dermatomyositis),Cn1cc(Nc2nccc(N3C[C@H]4CC[C@@H](C3)N4C(=O)[C@@H]3CC3(F)F)n2)cn1
+Camizestrant,Etcamah,Oral estrogen receptor antagonist (ESR1-mutated breast cancer),C[C@@H]1Cc2c(ccc3[nH]ncc23)[C@@H](c2ccc(NC3CN(CCCF)C3)cn2)N1CC(F)(F)F
+Lirafugratinib,Lyrfigtu,FGFR2 kinase inhibitor (cholangiocarcinoma),C=C(C)C(=O)Nc1ccc(-c2c(-c3ccc(Oc4nccc(C)n4)c(F)c3)c3c(N)ncnc3n2C)cc1
+Tavapadon,Juvmo,Non-ergot dopamine agonist (Parkinson's disease),Cc1cc(Oc2ncccc2C(F)(F)F)ccc1-c1c(C)c(=O)[nH]c(=O)n1C
+Zilurgisertib,Atebrioz,ALK2 inhibitor (fibrodysplasia ossificans progressiva),Nc1ncc(-c2ccc([C@@]34C[C@@H]3CN(C3CCOCC3)C4)cc2)cc1C(=O)NC12CCC(O)(CC1)CC2
+Tiratricol,Emcitate,Thyroid hormone receptor agonist (MCT8 deficiency),O=C(O)Cc1cc(I)c(Oc2ccc(O)c(I)c2)c(I)c1
+Pritelivir,Hovilpri,Helicase-primase inhibitor (herpes simplex virus),Cc1nc(N(C)C(=O)Cc2ccc(-c3ccccn3)cc2)sc1S(N)(=O)=O
+Asundexian,Sunharbo,Factor XIa inhibitor (stroke prevention),CC[C@@H](C(=O)Nc1ccc(C(N)=O)c(F)c1)n1cc(OC)c(-c2cc(Cl)ccc2-n2cc(C(F)(F)F)nn2)cc1=O
+Pimicotinib,Pimjetmi,Kinase inhibitor (tenosynovial giant cell tumor),Cc1nc(NC(=O)N2CCC(C)(C)C2=O)ccc1Oc1ccnc(-c2cnn(C)c2)c1
+Giredestrant,Wilserdly,Oral estrogen receptor antagonist (ER+ breast cancer),C[C@@H]1Cc2c([nH]c3ccccc23)[C@@H](c2c(F)cc(NC3CN(CCCF)C3)cc2F)N1CC(F)(F)CO
+Neladalkib,Nelkarmi,ALK inhibitor (ALK+ non-small cell lung cancer),CCn1nc(Cl)c2c1-c1cnc(N)c(c1)O[C@H](C)c1cc(F)ccc1-c1nn(C)cc1C2
+Venglustat,Infilbray,Glucosylceramide synthase inhibitor (Type 3 Gaucher disease),CC(C)(NC(=O)O[C@@H]1CN2CCC1CC2)c1csc(-c2ccc(F)cc2)n1
+Ribitol,Welgemda,Pentose sugar alcohol (limb-girdle muscular dystrophy 2I/R9),OC[C@@H](O)[C@@H](O)[C@@H](O)CO
+Bezuclastinib,Ekitna,Kinase inhibitor (gastrointestinal stromal tumor),Cc1n[nH]c(C(=O)Nc2cnc3[nH]c(-c4ccccc4)cc3c2)c1C
+Tirabrutinib,Velexbru,BTK inhibitor (primary CNS lymphoma),CC#CC(=O)N1CC[C@@H](n2c(=O)n(-c3ccc(Oc4ccccc4)cc3)c3c(N)ncnc32)C1
+Lorundrostat,Lohypto,Aldosterone synthase inhibitor (hypertension),CC(=O)N[C@H]1CC[C@H](NC(=O)CN2CCN(c3nncc(-c4ccc(C)cc4)n3)CC2)CC1
