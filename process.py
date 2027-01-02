@@ -4,6 +4,7 @@ from rdkit.Chem import rdDepictor, Descriptors, rdMolDescriptors, Lipinski, Find
 from rdkit.Chem.Draw import rdMolDraw2D
 from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers, StereoEnumerationOptions
 import statistics
+from rdkit.Geometry import Point2D
 
 DRUGS_CSV = "drugs.csv"
 PATTERNS_CSV = "patterns.csv"
@@ -54,6 +55,14 @@ def load_patterns(path):
 
 DRUGS = load_drugs(DRUGS_CSV)
 PATTERNS = load_patterns(PATTERNS_CSV)
+
+# Drugs whose automatic drawing puts one part on top of another. The atoms listed
+# (by position in the SMILES) are placed by hand and RDKit draws the rest around them.
+FIXED_LAYOUT = {
+    # bridged ring drawn with one N at the top and the other at the bottom
+    "Brepocitinib": {12: (-1.45, 0), 15: (1.45, 0), 17: (0, 1.0), 11: (-1.35, -1.5), 16: (1.35, -1.5),
+                     10: (0, -2.2), 13: (-0.75, -0.95), 14: (0.75, -0.95)},
+}
 
 # ---------------------------------------------------------------------------
 # "Most basic nitrogen" classifier — a rule-based RELATIVE ranking (not a
@@ -185,7 +194,8 @@ def classify_nitrogen(mol, idx):
             return ('Oxazole/isoxazole-type nitrogen — essentially non-basic (the ring O pulls electron density away)', 0)
         if n_s:
             return ('Thiazole/thiadiazole-type nitrogen — very weakly basic (pKaH ≤ ~2.5)', 1)
-        system_n = sum(1 for i in system if mol.GetAtomWithIdx(i).GetSymbol() == 'N')
+        # only aromatic N's: one in a fused saturated ring (camizestrant) doesn't make it purine-like
+        system_n = sum(1 for i in system if mol.GetAtomWithIdx(i).GetSymbol() == 'N' and mol.GetAtomWithIdx(i).GetIsAromatic())
         if system_n >= 3:
             if len(system) == len(ring):   # a lone triazole or tetrazole, not a fused ring
                 return ('Pyrazole/triazole/tetrazole-type nitrogen — very weakly basic (pKaH ≤ ~2.5)', 3)
@@ -204,6 +214,8 @@ def classify_nitrogen(mol, idx):
     if any(n.GetSymbol() == 'C' and any(b.GetBondTypeAsDouble() == 2 and b.GetOtherAtom(n).GetSymbol() == 'C' for b in n.GetBonds())
            for n in neighbors):
         return ('Enamine-type nitrogen — weakly basic (lone pair delocalized into the C=C)', 1)
+    if any(n.GetSymbol() == 'N' and _acylated(n) for n in neighbors):
+        return ('Hydrazine-type nitrogen next to an N–C=O (a hydrazide) — very weakly basic', 4)
     if any(n.GetSymbol() == 'N' for n in neighbors):
         return ('Hydrazine-type nitrogen — weaker than a simple amine (pKaH ~6–8) and ambiguous to rank', 4)
     if any(n.GetSymbol() in ('O', 'S') for n in neighbors):
@@ -249,6 +261,8 @@ UNCLEAR_RINGS = {
         "ring N is less basic than a simple amine: the morpholine O and the nearby amide pull electron density away, so it is mostly not protonated at pH 7.4",
     ("Pafolacianine", "Pyrrolidine"):
         "ring N is conjugated through the C=C chain to the positively charged N, so the two share the charge and it is not a base",
+    ("Lorundrostat", "Piperazine"):
+        "one ring N is attached to an aromatic ring; the other is one carbon away from an amide C=O. Both are less basic than simple amines",
 }
 
 def ring_acid_base(mol, matches, pka):
@@ -350,7 +364,7 @@ AMINE_EXCEPTIONS = {
         ('basic', "the N on the hydroxypropyl chain is the drug's basic center, though it is less basic than a simple amine; the other N is one carbon away from an amide C=O and is much less basic"),
     **{(drug, "Tertiary amine"):
         ('basic', "the most basic N in this drug, though nearby electron-withdrawing atoms make it less basic than a simple amine")
-       for drug in ("Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib")},
+       for drug in ("Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib", "Iberdomide")},
     ("Elinzanetant", "Tertiary amine"):
         ('unclear', "one N is attached to an aromatic ring; the other is weakened by the nearby morpholine O and piperazine N"),
     ("Maralixibat", "Tertiary amine"):
@@ -364,7 +378,7 @@ RING_N_IS_THE_BASE = {("Trimethoprim", "Primary amine"), ("Pyrimethamine", "Prim
 # The basic center of these drugs is weaker than a simple amine (see their notes in
 # AMINE_EXCEPTIONS), so their piperazine note and their "most basic nitrogen"
 # explanation must not call it one. The answers themselves don't change.
-WEAKER_BASIC_CENTER = {"Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib", "Ranolazine", "Trazodone", "Diltiazem", "Quetiapine", "Aripiprazole", "Olanzapine"}
+WEAKER_BASIC_CENTER = {"Sildenafil", "Eszopiclone", "Mitapivat", "Quizartinib", "Gefitinib", "Iberdomide", "Ranolazine", "Trazodone", "Diltiazem", "Quetiapine", "Aripiprazole", "Olanzapine"}
 WEAKER_CENTER_LABEL = "Aliphatic amine — the most basic N here, though nearby groups make it less basic than a simple amine"
 
 # "Most basic nitrogen" isn't asked for these: the winner is right, but the
@@ -429,12 +443,17 @@ NOT_THIS_GROUP = {
     ("Lorazepam", "Secondary alcohol"),
     # Both OH's share one carbon (a ketone hydrate), which has two carbon neighbors, not three.
     ("Fosdenopterin", "Tertiary alcohol"),
+    # A pyrrolidine fused to a cyclopropane (3-azabicyclo[3.1.0]hexane). The six-atom
+    # path the pattern finds runs around the outside of the cyclopropane; it isn't a ring.
+    ("Centanafadine", "Piperidine"), ("Zilurgisertib", "Piperidine"),
 }
 
 # Cases the rules below would get wrong. {(drug, group): (label, note)}
 GROUP_EXCEPTIONS = {
     ("Levothyroxine", "Phenol"):
         ('acidic', "pKa ~6.7: much more acidic than a simple phenol (~10), because the two iodines next to the OH pull electron density away and help stabilize the negative charge"),
+    ("Tiratricol", "Phenol"):
+        ('acidic', "pKa ~8.5 (estimated from the closely related hormone T3): more acidic than a simple phenol (~10), because the iodine next to the OH pulls electron density away and helps stabilize the negative charge"),
     ("Warfarin", "Phenol"):
         ('acidic', "pKa ~5: much more acidic than a simple phenol (~10), because this OH is really an enol next to a C=O (a 4-hydroxycoumarin), which spreads out the negative charge"),
     **{(drug, "Phenol"):
@@ -498,7 +517,7 @@ GROUP_EXCEPTIONS = {
         ('unclear', "only very weakly basic (pKaH ~2.8): each ring N pulls electron density away from the other"),
     **{(drug, "Imidazole"):
         ('unclear', "this ring is part of the drug's purine and is less basic than plain imidazole, so its acid/base character is judged there")
-       for drug in ("Tenofovir alafenamide", "Duvelisib")},
+       for drug in ("Tenofovir alafenamide", "Duvelisib", "Islatravir")},
     ("Capmatinib", "Imidazole"):
         ('unclear', "less basic than plain imidazole, because it is fused to a ring with more N's, which pull electron density away"),
     **{(drug, "Imidazole"):
@@ -522,6 +541,15 @@ GROUP_EXCEPTIONS = {
     **{(drug, "Amidine"):
         ('unclear', f"much less basic than a simple amidine (~12), because the C=N is attached to an aromatic ring at both ends, which draws in its electrons; the main base in {drug.lower()} is the other piperazine N")
        for drug in ("Quetiapine", "Olanzapine")},
+    # The Cl and F are on other rings of the macrocycle. The pKa is from the Nelkarmi label.
+    ("Neladalkib", "Pyridine"):
+        ('basic', "pKaH ~4.5: weakly basic, a little less than plain pyridine (~5.2)"),
+    ("Zilurgisertib", "Pyridine"):
+        ('unclear', "a C=O pulls electron density away from the ring, but the amine attached next to the ring N gives some back, so the two effects compete"),
+    ("Islatravir", "Purine (xanthine/guanine core)"):
+        ('unclear', "only weakly basic: less basic than adenine (pKaH ~4.2), because the fluorine pulls electron density away from the ring N's"),
+    ("Tirabrutinib", "Purine (xanthine/guanine core)"):
+        ('unclear', "only weakly basic: probably less basic than adenine (pKaH ~4.2), because the C=O in the fused ring pulls electron density away"),
     ("Dordaviprone", "Guanidine"):
         ('unclear', "a C=O is attached to one of the guanidine N's and pulls electron density away, so it is much less basic than a simple guanidine"),
 }
@@ -1092,12 +1120,14 @@ NOT_CLEAR = {
     ("Lumateperone Tosylate", "Sulfonic acid"),     # in the salt partner, not the drug
     ("Daprodustat", "Imide"),                       # a barbiturate ring, like phenobarbital's
     ("Glimepiride", "Imide"),                       # between a lactam C=O and a urea C=O: an acylurea
+    ("Pimicotinib", "Imide"),                       # the same: an acylurea
     ("Mirdametinib", "Amide"), ("Givinostat", "Amide"),   # hydroxamates, often taught as their own group
 }
 # Not tagged, but too easily argued about to be offered as a wrong answer
 ALSO_MAYBE = {
     ("Allopurinol", "Purine (xanthine/guanine core)"),    # widely taught as a purine analog
     ("Daprodustat", "Enol"), ("Phenylbutazone", "Enol"),  # drawn as ketones, but each can also exist as an enol
+    ("Centanafadine", "Piperidine"), ("Zilurgisertib", "Piperidine"),   # see NOT_THIS_GROUP
 }
 
 # ---------------------------------------------------------------------------
@@ -1448,7 +1478,8 @@ for name, brand, cls, smi in DRUGS:
     if mol is None:
         errors.append((name, smi))
         continue
-    rdDepictor.Compute2DCoords(mol)
+    fixed = {i: Point2D(x, y) for i, (x, y) in FIXED_LAYOUT.get(name, {}).items()}
+    rdDepictor.Compute2DCoords(mol, coordMap=fixed)
 
     drawer = rdMolDraw2D.MolDraw2DSVG(W, H)
     opts = drawer.drawOptions()
